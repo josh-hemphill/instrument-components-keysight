@@ -16289,6 +16289,74 @@
         "value": 1,
         "amplitudeUnit": "Vrms"
       }
+    },
+    {
+      "id": "keysight.33210a|X|guard-absolute-duty-no-io-19",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetDutyCycle",
+          "arguments": {
+            "percent": 19
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "InvalidArgument"
+    },
+    {
+      "id": "keysight.33210a|X|guard-absolute-duty-no-io-81",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetDutyCycle",
+          "arguments": {
+            "percent": 81
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "InvalidArgument"
+    },
+    {
+      "id": "keysight.33220a|X|guard-absolute-duty-no-io-19",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetDutyCycle",
+          "arguments": {
+            "percent": 19
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "InvalidArgument"
+    },
+    {
+      "id": "keysight.33220a|X|guard-absolute-duty-no-io-81",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetDutyCycle",
+          "arguments": {
+            "percent": 81
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "InvalidArgument"
     }
   ]
 }

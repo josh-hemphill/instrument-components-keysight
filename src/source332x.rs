@@ -503,6 +503,9 @@ impl Engine for Core {
                 ]);
             }
             FunctionGeneratorSetDutyCycle { percent } => {
+                if !(20.0..=80.0).contains(percent) {
+                    return Err(bad());
+                }
                 s.push(q(":FUNC?", Check::Shape("SQU")));
                 s.push(q(":FREQ?", Check::SquareDuty(*percent)));
                 s.extend(setter(":FUNC:SQU:DCYC", *percent));

@@ -3013,4 +3013,28 @@ new ScriptStep("query", "*STB?", "0", null),
 new ScriptStep("close", "", "", null),
 },
 new CatalogReply.Amplitude(new(1.0,AmplitudeUnit.Vrms))),
+new CatalogCase("keysight.33210a|X|guard-absolute-duty-no-io-19", new CatalogRequest[] {
+new FunctionGeneratorSetDutyCycleRequest(19.0),
+}, new ScriptStep[] {
+new ScriptStep("close", "", "", null),
+},
+null, DriverErrorKind.InvalidArgument),
+new CatalogCase("keysight.33210a|X|guard-absolute-duty-no-io-81", new CatalogRequest[] {
+new FunctionGeneratorSetDutyCycleRequest(81.0),
+}, new ScriptStep[] {
+new ScriptStep("close", "", "", null),
+},
+null, DriverErrorKind.InvalidArgument),
+new CatalogCase("keysight.33220a|X|guard-absolute-duty-no-io-19", new CatalogRequest[] {
+new FunctionGeneratorSetDutyCycleRequest(19.0),
+}, new ScriptStep[] {
+new ScriptStep("close", "", "", null),
+},
+null, DriverErrorKind.InvalidArgument),
+new CatalogCase("keysight.33220a|X|guard-absolute-duty-no-io-81", new CatalogRequest[] {
+new FunctionGeneratorSetDutyCycleRequest(81.0),
+}, new ScriptStep[] {
+new ScriptStep("close", "", "", null),
+},
+null, DriverErrorKind.InvalidArgument),
 }; }

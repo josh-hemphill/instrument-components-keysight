@@ -3010,5 +3010,29 @@ ScriptStep::Query("*STB?".into(), Ok("0".into())),
 ScriptStep::Close(Ok(())),
 ],
 expected: Some(CatalogReply::Amplitude(AmplitudeReading {value:1.0,unit:AmplitudeUnit::Vrms})), expected_error: None },
+CatalogCase { id: "keysight.33210a|X|guard-absolute-duty-no-io-19", calls: vec![
+CatalogRequest::FunctionGeneratorSetDutyCycle { percent: 19.0 },
+], script: vec![
+ScriptStep::Close(Ok(())),
+],
+expected: None, expected_error: Some(ErrorKind::InvalidArgument) },
+CatalogCase { id: "keysight.33210a|X|guard-absolute-duty-no-io-81", calls: vec![
+CatalogRequest::FunctionGeneratorSetDutyCycle { percent: 81.0 },
+], script: vec![
+ScriptStep::Close(Ok(())),
+],
+expected: None, expected_error: Some(ErrorKind::InvalidArgument) },
+CatalogCase { id: "keysight.33220a|X|guard-absolute-duty-no-io-19", calls: vec![
+CatalogRequest::FunctionGeneratorSetDutyCycle { percent: 19.0 },
+], script: vec![
+ScriptStep::Close(Ok(())),
+],
+expected: None, expected_error: Some(ErrorKind::InvalidArgument) },
+CatalogCase { id: "keysight.33220a|X|guard-absolute-duty-no-io-81", calls: vec![
+CatalogRequest::FunctionGeneratorSetDutyCycle { percent: 81.0 },
+], script: vec![
+ScriptStep::Close(Ok(())),
+],
+expected: None, expected_error: Some(ErrorKind::InvalidArgument) },
 ] }
 }
