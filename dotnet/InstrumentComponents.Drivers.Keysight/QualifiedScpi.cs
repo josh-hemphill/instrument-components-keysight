@@ -6,7 +6,7 @@ using InstrumentComponents.Scpi;
 namespace InstrumentComponents.Drivers.Keysight;
 
 public enum QualifiedScpiModel { Agilent34401A, Agilent33120A, Agilent53132A }
-public enum QualifiedScpiCommissioning { Unknown, GpibScpiConfirmed, ContinuousSine50OhmVppOutputChangesAuthorized }
+public enum QualifiedScpiCommissioning { Unknown, GpibScpiConfirmed, GpibScpiRevision2Confirmed, ContinuousSine50OhmVppOutputChangesAuthorized }
 public sealed record QualifiedScpiBinding(Endpoint Endpoint, QualifiedScpiCommissioning Commissioning);
 
 /// <summary>Explicit GPIB commissioning; no probing, reset or output changes during open.</summary>
@@ -14,6 +14,7 @@ public sealed class QualifiedScpiFactory : IDriverFactory
 {
     private readonly QualifiedScpiModel _model;
     private readonly FrozenSet<(string,string)> _routes;
+    private readonly FrozenSet<(string,string)> _revision2;
     private readonly IScpiConnector _connector;
     private readonly IAsyncScpiConnector? _native;
     private static DriverException Error(DriverErrorKind kind,string message)=>new(kind,message);
@@ -30,21 +31,22 @@ public sealed class QualifiedScpiFactory : IDriverFactory
         var frozen=bindings.Take(4097).ToArray();
         if(frozen.Length is 0 or >4096)throw Error(DriverErrorKind.InvalidArgument,"Bind1..4096 endpoints");
         var expected=model==QualifiedScpiModel.Agilent33120A?QualifiedScpiCommissioning.ContinuousSine50OhmVppOutputChangesAuthorized:QualifiedScpiCommissioning.GpibScpiConfirmed;
-        var routes=new HashSet<(string,string)>();
+        var routes=new HashSet<(string,string)>();var revision2=new HashSet<(string,string)>();
         foreach(var binding in frozen)
         {
             if(binding is null)throw Error(DriverErrorKind.InvalidArgument,"Null binding");
             EndpointValid(binding.Endpoint);
-            if(binding.Commissioning!=expected || !routes.Add(NativeMessages.Key(binding.Endpoint)))
+            if(binding.Commissioning!=expected && !(model==QualifiedScpiModel.Agilent34401A&&binding.Commissioning==QualifiedScpiCommissioning.GpibScpiRevision2Confirmed) || !routes.Add(NativeMessages.Key(binding.Endpoint)))
                 throw Error(DriverErrorKind.InvalidArgument,"Explicit matching commissioning and unique endpoints required");
+            if(binding.Commissioning==QualifiedScpiCommissioning.GpibScpiRevision2Confirmed)revision2.Add(NativeMessages.Key(binding.Endpoint));
         }
-        _model=model;_routes=routes.ToFrozenSet();_connector=connector;_native=nativeConnector;
+        _model=model;_routes=routes.ToFrozenSet();_revision2=revision2.ToFrozenSet();_connector=connector;_native=nativeConnector;
     }
     private static IReadOnlySet<Operation> Operations(QualifiedScpiModel model)=>(model switch
     {
-        QualifiedScpiModel.Agilent34401A=>new[]{Operation.CatalogDmmMeasureVoltageDc,Operation.CatalogDmmMeasureVoltageAc,Operation.CatalogDmmMeasureCurrentDc,Operation.CatalogDmmMeasureCurrentAc,Operation.CatalogDmmMeasureResistance,Operation.CatalogDmmMeasureResistance2Wire,Operation.CatalogDmmMeasureResistance4Wire},
+        QualifiedScpiModel.Agilent34401A=>new[]{Operation.CatalogDmmMeasureVoltageDc,Operation.CatalogDmmMeasureVoltageAc,Operation.CatalogDmmMeasureCurrentDc,Operation.CatalogDmmMeasureCurrentAc,Operation.CatalogDmmMeasureResistance,Operation.CatalogDmmMeasureResistance2Wire,Operation.CatalogDmmMeasureResistance4Wire,Operation.CatalogDmmConfigureVoltageDcIntegration,Operation.CatalogDmmConfigureVoltageAcBandwidth,Operation.CatalogDmmRead,Operation.CatalogDmmFetch,Operation.CatalogDmmInitiate,Operation.CatalogDmmArmImmediate,Operation.CatalogDmmReadNplc,Operation.CatalogDmmReadAcBandwidth,Operation.CatalogAbort,Operation.CatalogAbortAndReset,Operation.CatalogDeviceClear,Operation.CatalogReset,Operation.CatalogClearStatus},
         QualifiedScpiModel.Agilent33120A=>new[]{Operation.CatalogFunctionGeneratorSetFrequency,Operation.CatalogFunctionGeneratorSetAmplitude,Operation.CatalogFunctionGeneratorSetOffset,Operation.CatalogFunctionGeneratorReadFrequency},
-        _=>new[]{Operation.CatalogCounterSelectChannel,Operation.CatalogCounterSetGateTime,Operation.CatalogCounterMeasureFrequency,Operation.CatalogCounterMeasurePeriod},
+        _=>new[]{Operation.CatalogCounterSelectChannel,Operation.CatalogCounterSetGateTime,Operation.CatalogCounterMeasureFrequency,Operation.CatalogCounterMeasurePeriod,Operation.CatalogCounterConfigureInput,Operation.CatalogCounterMeasureTimeInterval,Operation.CatalogReset,Operation.CatalogClearStatus,Operation.CatalogDeviceClear,Operation.CatalogAbort,Operation.CatalogAbortAndReset},
     }).ToFrozenSet();
     public DriverDescriptor Descriptor
     {
@@ -62,7 +64,7 @@ public sealed class QualifiedScpiFactory : IDriverFactory
         if(!Enum.IsDefined(context.Ownership))throw Error(DriverErrorKind.InvalidArgument,"Unknown ownership");
         if(!_routes.Contains(NativeMessages.Key(context.Candidate.Endpoint)))throw Error(DriverErrorKind.InvalidArgument,"Unbound commissioned endpoint");
         if(context.RequiredOperations is{} required&&!required.IsSubsetOf(Operations(_model)))throw Error(DriverErrorKind.UnsupportedOperation,"Required operation unavailable");
-        return new(_model);
+        return new(_model,_revision2.Contains(NativeMessages.Key(context.Candidate.Endpoint)));
     }
     public IDeviceBackend Open(DriverOpenContext context)
     {
@@ -116,9 +118,38 @@ public sealed class QualifiedScpiFactory : IDriverFactory
         }
         throw Error(DriverErrorKind.InvalidArgument,"Gate requires1..1000000 integer milliseconds");
     }
-    private sealed class Core(QualifiedScpiModel model):IMessageEngine
+    private sealed class Core(QualifiedScpiModel model,bool revision2):IMessageEngine
     {
         private uint _channel=1,_gateMilliseconds=100;
+        private Unit? _dmmUnit;private CatalogRequest? _dmmConfiguration;
+        private bool _pending,_continuous;
+        private readonly Dictionary<uint,CounterConfigureInputRequest> _inputs=[];
+        public void Invalidate(){_dmmUnit=null;_dmmConfiguration=null;_pending=_continuous=false;_inputs.Clear();_channel=1;_gateMilliseconds=100;}
+        public bool IsRecovery(CatalogRequest request)=>request is DeviceClearRequest or AbortAndResetRequest;
+        public MessageCapabilities Requirements(CatalogOperation operation)=>new(operation==CatalogOperation.DeviceClear||model==QualifiedScpiModel.Agilent34401A&&operation==CatalogOperation.Abort?0:256,ExclusiveSession:model==QualifiedScpiModel.Agilent34401A&&operation is(CatalogOperation.DmmConfigureVoltageDcIntegration or CatalogOperation.DmmConfigureVoltageAcBandwidth or CatalogOperation.DmmRead or CatalogOperation.DmmFetch or CatalogOperation.DmmInitiate or CatalogOperation.DmmArmImmediate),AddressedClear:operation is CatalogOperation.DeviceClear or CatalogOperation.AbortAndReset||model==QualifiedScpiModel.Agilent34401A&&operation is(CatalogOperation.Abort or CatalogOperation.DmmArmImmediate));
+        private static MessageStep DeviceClear()=>new("",Action:InstrumentComponents.Scpi.Procedural.MessageAction.DeviceClear);
+        private static MessageStep Errors()=>new(":SYST:ERR?",body=>{var comma=body.IndexOf(',');if(comma<1||comma+2>=body.Length||body[comma+1]!='"'||body[^1]!='"')throw Parse();var code=Decimal(body[..comma]);if(code!=0)throw Device();return null;});
+        private static void Input(CounterConfigureInputRequest input) {
+            if(input.Channel is not(1 or 2)||input.Attenuation is not(1 or 10))throw Error(DriverErrorKind.InvalidArgument,"Input1/2 and attenuation1/10 required");
+            var ticks=200/input.Attenuation;var maximum=5.125*input.Attenuation;
+            if(!Within(input.LevelVolts,-maximum,maximum)||input.LevelVolts!=Math.Round(input.LevelVolts*ticks)/ticks)throw Error(DriverErrorKind.InvalidArgument,"Trigger center outside attenuator range/grid");
+        }
+        private static IEnumerable<MessageStep> Conditioning(CounterConfigureInputRequest input) {
+            var n=input.Channel.ToString(CultureInfo.InvariantCulture);var attenuation=input.Attenuation.ToString(CultureInfo.InvariantCulture);
+            return [new(":INP"+n+":ATT "+attenuation),new(":INP"+n+":COUP "+(input.Coupling==SignalCoupling.Ac?"AC":"DC")),new(":INP"+n+":FILT:STAT "+(input.LowPassEnabled?"ON":"OFF")),new(":SENS:EVEN"+n+":SLOP "+(input.Slope==EdgeSlope.Positive?"POS":"NEG")),new(":SENS:EVEN"+n+":LEV:ABS "+Real12(input.LevelVolts)+"V"),ExactNumber(":INP"+n+":ATT?",input.Attenuation),ExactText(":INP"+n+":COUP?",input.Coupling==SignalCoupling.Ac?"AC":"DC"),ExactNumber(":INP"+n+":FILT:STAT?",input.LowPassEnabled?1:0),ExactText(":SENS:EVEN"+n+":SLOP?",input.Slope==EdgeSlope.Positive?"POS":"NEG"),ExactNumber(":SENS:EVEN"+n+":LEV:ABS:AUTO?",0),ExactNumber(":SENS:EVEN"+n+":LEV:ABS?",input.LevelVolts),ExactNumber(":INP"+n+":FILT:LPAS:FREQ?",100000),Errors()];
+        }
+        private static MessageStep ExactNumber(string command,double expected)=>new(command,b=>Decimal(b)==expected?null:throw Device());
+        private static MessageStep ExactText(string command,string expected)=>new(command,b=>(b==expected||expected=="\"VOLT\""&&b=="\"VOLT:DC\"")?null:throw Device());
+        private static MessageStep CounterIdle()=>new(":STAT:OPER:COND?",b=>{var v=Decimal(b);if(v<0||v>65535||v!=Math.Truncate(v))throw Parse();if(((ushort)v&16)!=0)throw Device();return null;});
+        private IEnumerable<MessageStep> ResetGuards()=>model==QualifiedScpiModel.Agilent34401A?[ExactText(":FUNC?","\"VOLT\""),ExactText(":TRIG:SOUR?","IMM"),ExactNumber(":TRIG:COUN?",1)]:[ExactNumber(":INIT:CONT?",0),ExactText(":FORM?","ASC"),CounterIdle()];
+        private List<MessageStep> DmmGuards(){var(root,range,value,setting,function)=_dmmConfiguration switch{DmmConfigureVoltageDcIntegrationRequest p=>(":VOLT:DC",p.Range,p.Nplc,":VOLT:DC:NPLC?","\"VOLT\""),DmmConfigureVoltageAcBandwidthRequest p=>(":VOLT:AC",p.Range,p.MinimumBandwidthHz,":DET:BAND?","\"VOLT:AC\""),_=>throw BadConfiguration()};List<MessageStep> steps=[ExactText(":FUNC?",function),ExactNumber(root+":RANG:AUTO?",range is null?1:0),ExactNumber(setting,value)];if(range is {} r){var buckets=root==":VOLT:DC"?new[]{.1,1,10,100,1000}:new[]{.1,1,10,100,750};steps.Add(ExactNumber(root+":RANG?",buckets.First(v=>v>=r)));}return steps;}
+        private static DriverException BadConfiguration()=>Error(DriverErrorKind.InvalidArgument,"Configure DMM before split-phase operation");
+        private List<MessageStep> FiniteDmm() {
+            List<MessageStep> steps=[];
+            if(revision2)steps.Add(new(":DATA:FEED RDG_STORE,\"CALC\""));
+            steps.AddRange([new(":SAMP:COUN 1"),new(":TRIG:SOUR IMM"),new(":TRIG:COUN 1"),ExactNumber(":SAMP:COUN?",1),ExactText(":TRIG:SOUR?","IMM"),ExactNumber(":TRIG:COUN?",1),Errors()]);return steps;
+        }
+
         public IReadOnlySet<Operation> Operations=>QualifiedScpiFactory.Operations(model);
         private static DriverException Parse()=>Error(DriverErrorKind.Parse,"Unexpected scalar grammar");
         private static DriverException Device()=>Error(DriverErrorKind.Device,"Device setting/result outside commissioned contract");
@@ -135,26 +166,59 @@ public sealed class QualifiedScpiFactory : IDriverFactory
         public IReadOnlyList<MessageStep> Prepare(CatalogRequest request)
         {
             if(!Operations.Contains(request.Operation.Runtime()))throw Error(DriverErrorKind.UnsupportedOperation,"Operation outside qualified subset");
-            if(model==QualifiedScpiModel.Agilent34401A)
-            {
-                var(root,range,max,unit)=request switch
-                {
+            if(model is QualifiedScpiModel.Agilent34401A or QualifiedScpiModel.Agilent53132A) {
+                if(request is DeviceClearRequest or AbortAndResetRequest||model==QualifiedScpiModel.Agilent34401A&&request is AbortRequest)
+                    return request is AbortAndResetRequest?[DeviceClear(),new("*RST"),..ResetGuards()]:[DeviceClear()];
+                if(model==QualifiedScpiModel.Agilent34401A&&(_continuous||_pending)&&request is not DmmFetchRequest)throw Error(DriverErrorKind.InvalidArgument,"Abort active acquisition before changing settings or reading");
+                if(request is ClearStatusRequest)return [new("*CLS")];
+                if(request is ResetRequest)return [new("*RST"),..ResetGuards()];
+            }
+            if(model==QualifiedScpiModel.Agilent34401A) {
+                if(_continuous)throw Error(DriverErrorKind.InvalidArgument,"Continuous arm has no scalar FETCH/READ stream");
+                if(request is DmmConfigureVoltageDcIntegrationRequest dc) {
+                    if(dc.Range is {} r&&!Within(r,double.Epsilon,1000)||!new[]{.02,.2,1,10,100}.Contains(dc.Nplc))throw Error(DriverErrorKind.InvalidArgument,"Invalid DC range/NPLC");
+                    List<MessageStep> configured=[new(":CONF:VOLT:DC "+(dc.Range is {} range?Real12(new[]{.1,1,10,100,1000}.First(v=>v>=range)):"DEF")+",DEF"),new(":VOLT:DC:NPLC "+Real12(dc.Nplc)),ExactText(":FUNC?","\"VOLT\""),ExactNumber(":VOLT:DC:RANG:AUTO?",dc.Range is null?1:0),ExactNumber(":VOLT:DC:NPLC?",dc.Nplc)];if(dc.Range is {} requested)configured.Add(ExactNumber(":VOLT:DC:RANG?",new[]{.1,1,10,100,1000}.First(v=>v>=requested)));configured.Add(Errors());return configured;
+                }
+                if(request is DmmConfigureVoltageAcBandwidthRequest ac) {
+                    if(ac.Range is {} r&&!Within(r,double.Epsilon,750)||!new[]{3.0,20,200}.Contains(ac.MinimumBandwidthHz))throw Error(DriverErrorKind.InvalidArgument,"Invalid AC range/minimum bandwidth");
+                    List<MessageStep> configured=[new(":CONF:VOLT:AC "+(ac.Range is {} range?Real12(new[]{.1,1,10,100,750}.First(v=>v>=range)):"DEF")+",DEF"),new(":DET:BAND "+Real12(ac.MinimumBandwidthHz)),ExactText(":FUNC?","\"VOLT:AC\""),ExactNumber(":VOLT:AC:RANG:AUTO?",ac.Range is null?1:0),new(":DET:BAND?",b=>Bounded(b)==ac.MinimumBandwidthHz?null:throw Device())];if(ac.Range is {} requested)configured.Add(ExactNumber(":VOLT:AC:RANG?",new[]{.1,1,10,100,750}.First(v=>v>=requested)));configured.Add(Errors());return configured;
+                }
+                if(request is DmmReadNplcRequest)return [new(":VOLT:DC:NPLC?",b=>{var n=Bounded(b);if(!new[]{.02,.2,1,10,100}.Contains(n))throw Device();return Numeric(n,Unit.PowerLineCycle);})];
+                if(request is DmmReadAcBandwidthRequest)return [new(":DET:BAND?",b=>{var n=Bounded(b);if(!new[]{3.0,20,200}.Contains(n))throw Device();return Numeric(n,Unit.Hertz);})];
+                if(request is DmmArmImmediateRequest arm||request is DmmInitiateRequest) {
+                    if(_dmmUnit is null)throw Error(DriverErrorKind.InvalidArgument,"Configure function before arming");
+                    var continuous=request is DmmArmImmediateRequest{Continuous:true};
+                    if(continuous) {if(!revision2)throw Error(DriverErrorKind.UnsupportedOperation,"Non-storage arming requires commissioned measurement firmware revision2+");return [..DmmGuards(),new(":DATA:FEED RDG_STORE,\"\""),new(":SAMP:COUN 1"),new(":TRIG:SOUR IMM"),new(":TRIG:COUN INF"),ExactText(":DATA:FEED?","\"\""),ExactNumber(":SAMP:COUN?",1),ExactText(":TRIG:SOUR?","IMM"),ExactNumber(":TRIG:COUN?",9.9e37),Errors(),new(":INIT")];}
+                    var steps=DmmGuards();steps.AddRange(FiniteDmm());steps.Add(new(":INIT"));return steps;
+                }
+                if(request is DmmReadRequest or DmmFetchRequest) {
+                    var unit=_dmmUnit??throw Error(DriverErrorKind.InvalidArgument,"Configure function before reading");
+                    if(request is DmmFetchRequest) {if(!_pending)throw Error(DriverErrorKind.InvalidArgument,"No finite initiated acquisition");return [ExactNumber("*OPC?",1),..DmmGuards(),new(":FETC?",b=>Dmm(b,unit),MutatesState:true)];}
+                    var steps=DmmGuards();steps.AddRange(FiniteDmm());steps.Add(new(":READ?",b=>Dmm(b,unit),MutatesState:true));return steps;
+                }
+                var(root,oneShotRange,max,oneShotUnit)=request switch {
                     DmmMeasureVoltageDcRequest p=>(":MEAS:VOLT:DC?",p.Range,1000.0,Unit.Volt),DmmMeasureVoltageAcRequest p=>(":MEAS:VOLT:AC?",p.Range,750.0,Unit.Volt),
                     DmmMeasureCurrentDcRequest p=>(":MEAS:CURR:DC?",p.Range,3.0,Unit.Ampere),DmmMeasureCurrentAcRequest p=>(":MEAS:CURR:AC?",p.Range,3.0,Unit.Ampere),
                     DmmMeasureResistanceRequest p=>(":MEAS:RES?",p.Range,1e8,Unit.Ohm),DmmMeasureResistance2WireRequest p=>(":MEAS:RES?",p.Range,1e8,Unit.Ohm),DmmMeasureResistance4WireRequest p=>(":MEAS:FRES?",p.Range,1e8,Unit.Ohm),
-                    _=>throw Error(DriverErrorKind.UnsupportedOperation,"Unsupported DMM method")
-                };
-                if(range is{} r&&!Within(r,double.Epsilon,max))throw Error(DriverErrorKind.InvalidArgument,"Range outside qualified software bound");
-                return[new(root+" "+(range is{} value?Real12(value):"DEF")+",DEF",b=>Dmm(b,unit))];
+                    _=>throw Error(DriverErrorKind.UnsupportedOperation,"Unsupported DMM method") };
+                if(oneShotRange is{} v&&!Within(v,double.Epsilon,max))throw Error(DriverErrorKind.InvalidArgument,"Range outside documented bound");
+                return [new(root+" "+(oneShotRange is{} value?Real12(value):"DEF")+",DEF",b=>Dmm(b,oneShotUnit),MutatesState:true)];
             }
-            if(model==QualifiedScpiModel.Agilent53132A)
-            {
-                if(request is CounterSelectChannelRequest channel){if(channel.Channel is not(1 or 2))throw Error(DriverErrorKind.InvalidArgument,"Only channels1/2");return[];}
-                if(request is CounterSetGateTimeRequest gate){GateMilliseconds(gate.Seconds);return[];}
+            if(model==QualifiedScpiModel.Agilent53132A) {
+                if(request is CounterConfigureInputRequest input){Input(input);return [];}
+                if(request is CounterSelectChannelRequest channel){if(channel.Channel is not(1 or 2))throw Error(DriverErrorKind.InvalidArgument,"Only channels1/2");return [];}
+                if(request is CounterSetGateTimeRequest gate){GateMilliseconds(gate.Seconds);return [];}
+                if(request is AbortRequest)return [ExactNumber(":INIT:CONT?",0),new(":ABOR"),ExactNumber(":INIT:CONT?",0),CounterIdle(),Errors()];
+                if(request is CounterMeasureTimeIntervalRequest ti) {
+                    if(ti.StartChannel!=1||ti.StopChannel!=2)throw Error(DriverErrorKind.InvalidArgument,"Only separate-input1-to2 interval supported");
+                    List<MessageStep> steps=[new(":CONF:TINT (@1),(@2)")];
+                    foreach(var n in new uint[]{1,2})if(_inputs.TryGetValue(n,out var intent))steps.AddRange(Conditioning(intent));
+                    steps.AddRange([new(":FORM ASC"),ExactText(":FORM?","ASC"),Errors(),new(":READ:TINT?",b=>Counter(b,Unit.Second,true),MutatesState:true)]);return steps;
+                }
                 var(function,unit)=request is CounterMeasureFrequencyRequest?("FREQ",Unit.Hertz):("PER",Unit.Second);
-                var channelText=_channel.ToString(CultureInfo.InvariantCulture);
-                var gateText=(_gateMilliseconds/1000).ToString(CultureInfo.InvariantCulture)+"."+(_gateMilliseconds%1000).ToString("000",CultureInfo.InvariantCulture);
-                return[new(":CONF:"+function+" DEF,DEF,(@"+channelText+")"),new(":SENS:FREQ:ARM:STAR:SOUR IMM"),new(":SENS:FREQ:ARM:STOP:SOUR TIM"),new(":SENS:FREQ:ARM:STOP:TIM "+gateText),new(":FORM ASC"),new(":READ?",b=>Counter(b,unit))];
+                List<MessageStep> actions=[new(":CONF:"+function+" DEF,DEF,(@"+_channel.ToString(CultureInfo.InvariantCulture)+")")];
+                if(_inputs.TryGetValue(_channel,out var configured))actions.AddRange(Conditioning(configured));
+                actions.AddRange([new(":SENS:FREQ:ARM:STAR:SOUR IMM"),new(":SENS:FREQ:ARM:STOP:SOUR TIM"),new(":SENS:FREQ:ARM:STOP:TIM "+(_gateMilliseconds/1000).ToString(CultureInfo.InvariantCulture)+"."+(_gateMilliseconds%1000).ToString("000",CultureInfo.InvariantCulture)),ExactText(":SENS:FREQ:ARM:STAR:SOUR?","IMM"),ExactText(":SENS:FREQ:ARM:STOP:SOUR?","TIM"),ExactNumber(":SENS:FREQ:ARM:STOP:TIM?",_gateMilliseconds/1000.0),new(":FORM ASC"),ExactText(":FORM?","ASC"),Errors(),new(":READ:"+function+"?",b=>Counter(b,unit),MutatesState:true)]);return actions;
             }
             MessageStep[] tail;
             switch(request)
@@ -172,13 +236,24 @@ public sealed class QualifiedScpiFactory : IDriverFactory
                     tail=[new(":VOLT?",b=>{var vpp=Bounded(b);if(!Within(vpp,.05,10))throw Device();if(!Pair(vpp,p.Volts)||!Pair(vpp,roundedOffset))throw Error(DriverErrorKind.InvalidArgument,"Requested offset conflicts with current amplitude");return null;}),new(":VOLT:OFFS "+offsetText)];break;
                 default:tail=[new(":FREQ?",b=>{var value=Bounded(b);if(!Within(value,.0001,15e6))throw Device();return Numeric(value,Unit.Hertz);})];break;
             }
-            var steps=Guards();steps.AddRange(tail);return steps;
+            var sourceSteps=Guards();sourceSteps.AddRange(tail);return sourceSteps;
         }
-        public void Commit(CatalogRequest request)
-        {
+        public void Commit(CatalogRequest request) {
+            if(request is ResetRequest or DeviceClearRequest or AbortAndResetRequest||model==QualifiedScpiModel.Agilent34401A&&request is AbortRequest) {
+                _dmmUnit=null;_dmmConfiguration=null;_pending=_continuous=false;
+                if(request is ResetRequest or AbortAndResetRequest){_inputs.Clear();_channel=1;_gateMilliseconds=100;}return;
+            }
+            if(model==QualifiedScpiModel.Agilent34401A) {
+                if(request is DmmConfigureVoltageDcIntegrationRequest or DmmConfigureVoltageAcBandwidthRequest){_dmmUnit=Unit.Volt;_dmmConfiguration=request;}
+                if(request is DmmArmImmediateRequest arm){_pending=true;_continuous=arm.Continuous;}
+                if(request is DmmInitiateRequest)_pending=true;
+                if(request is DmmFetchRequest or DmmReadRequest)_pending=false;
+                if(request.Operation.ToString().StartsWith("DmmMeasure",StringComparison.Ordinal)){_dmmUnit=null;_dmmConfiguration=null;}
+            }
             if(model!=QualifiedScpiModel.Agilent53132A)return;
             if(request is CounterSelectChannelRequest channel)_channel=channel.Channel;
             if(request is CounterSetGateTimeRequest gate)_gateMilliseconds=GateMilliseconds(gate.Seconds);
+            if(request is CounterConfigureInputRequest input)_inputs[input.Channel]=input;
         }
         private static CatalogReply Dmm(string body,Unit unit)
         {
@@ -186,14 +261,14 @@ public sealed class QualifiedScpiFactory : IDriverFactory
             if(body=="+9.90000000E+37")return new CatalogReply.Numeric(new(0,unit,MeasurementStatus.Overload));
             return Numeric(Bounded(body),unit);
         }
-        private static CatalogReply Counter(string body,Unit unit)
+        private static CatalogReply Counter(string body,Unit unit,bool interval=false)
         {
             var split=body.IndexOfAny(['E','e']);if(split<0)throw Parse();
             var exponent=body[(split+1)..].TrimStart('+','-');
             if(exponent.Length is <1 or >3||exponent.Any(c=>!char.IsAsciiDigit(c)))throw Parse();
             var digits=new string(body[..split].Where(char.IsAsciiDigit).ToArray()).TrimStart('0');
             if(digits.Length>15)throw Parse();
-            var value=Decimal(body);if(value<=0||value==9.91e37)throw Device();return Numeric(value,unit);
+            var value=Decimal(body);if(value==9.91e37||(interval?(value < -1e-9||value>100000):unit==Unit.Hertz?(value<.1||value>225e6):(value<4.44e-9||value>10)))throw Device();return Numeric(value,unit);
         }
     }
 }

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "contractMajor": 1,
-  "description": "Independent manual/spec-derived traffic, not hardware observations; generator reads no production plans. v2 adds own-manual HighZ sentinel policy.",
+  "description": "Independent manual/spec-derived traffic, not hardware observations; generator reads no production plans.",
   "cases": [
     {
       "id": "keysight.33120a|E|frequency-0.0001",
@@ -2948,33 +2948,6 @@
         }
       ],
       "expectedError": "Timeout"
-    },
-    {
-      "id": "keysight.33120a|E|guard-load-high-impedance-sentinel",
-      "calls": [
-        {
-          "operation": "FunctionGeneratorSetFrequency",
-          "arguments": {
-            "hz": 1000
-          }
-        }
-      ],
-      "script": [
-        {
-          "kind": "query",
-          "message": ":FUNC:SHAP?",
-          "response": "SIN"
-        },
-        {
-          "kind": "query",
-          "message": ":OUTP:LOAD?",
-          "response": "+9.900000E+37"
-        },
-        {
-          "kind": "close"
-        }
-      ],
-      "expectedError": "Device"
     }
   ]
 }

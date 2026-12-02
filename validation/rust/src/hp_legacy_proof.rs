@@ -42,7 +42,7 @@ fn invalid<T>(result: Result<T>) {
 }
 pub fn synchronous() -> Result<()> {
     for model in [rf::Model::Hp8920A, rf::Model::Hp8920B, rf::Model::Hp8921A] {
-        let empty = Script::new([]);
+        let empty = crate::trusted_script([]);
         let valid = config(model);
         for firmware in [
             "", "a.99.00", "A.9.00", "A.99.00 ", "A.+9.00", "A.99.0X", "C.99.00", "A.00.00",
@@ -185,7 +185,7 @@ pub fn synchronous() -> Result<()> {
         assert_eq!(empty.closes(), 0);
         empty.assert_complete()?;
     }
-    let empty = Script::new([]);
+    let empty = crate::trusted_script([]);
     let base = daq::Configuration {
         option001: true,
         normal_dvm_routing_confirmed: true,
@@ -280,8 +280,12 @@ pub fn synchronous() -> Result<()> {
                     ),
                 ]);
             }
+            steps.push(ScriptStep::Recover(Err(DriverError::new(
+                ErrorKind::SessionNeedsRecovery,
+                "No configured clean-boundary strategy",
+            ))));
             steps.push(ScriptStep::Close(Ok(())));
-            let script = Script::new(steps);
+            let script = crate::trusted_script(steps);
             let factory = super::hp_fixture::factory(id, &script, false)?.unwrap();
             let registry = DriverRegistry::new(vec![factory])?;
             let candidate = Candidate {

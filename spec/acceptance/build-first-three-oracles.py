@@ -34,7 +34,7 @@ for error in ['Transport','Timeout']:
 save('34401a',a)
 
 def counter_steps(kind='FREQ',channel=1,gate='0.100',body='+1.2500000000000E+06'):
- return [w(f':CONF:{kind} DEF,DEF,(@{channel})'),w(':SENS:FREQ:ARM:STAR:SOUR IMM'),w(':SENS:FREQ:ARM:STOP:SOUR TIM'),w(':SENS:FREQ:ARM:STOP:TIM '+gate),w(':FORM ASC'),q(':READ?',body)]
+ return [w(f':CONF:{kind} DEF,DEF,(@{channel})'),w(':SENS:FREQ:ARM:STAR:SOUR IMM'),w(':SENS:FREQ:ARM:STOP:SOUR TIM'),w(':SENS:FREQ:ARM:STOP:TIM '+gate),q(':SENS:FREQ:ARM:STAR:SOUR?','IMM'),q(':SENS:FREQ:ARM:STOP:SOUR?','TIM'),q(':SENS:FREQ:ARM:STOP:TIM?',gate),w(':FORM ASC'),q(':FORM?','ASC'),q(':SYST:ERR?','+0,"No error"'),q(':READ:'+kind+'?',body)]
 a=[]
 for channel in [1,2]:
  for name,wire,body,value,unit in [('Frequency','FREQ','+1.2500000000000E+06',1250000,'Hertz'),('Period','PER','+8.0000000000000E-07',8e-7,'Second')]:

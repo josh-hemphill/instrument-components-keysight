@@ -1,3 +1,5 @@
+#[cfg(feature = "async")]
+mod extended_proof;
 use instrument_api::{catalog::*, *};
 use instrument_driver_keysight as driver;
 use instrument_runtime::*;
@@ -104,7 +106,7 @@ fn check(actual: Result<CatalogReply>, case: &CatalogCase, last: bool) {
     }
 }
 fn identities() -> Result<()> {
-    let script = Script::new([]);
+    let script = crate::trusted_script([]);
     let registry = DriverRegistry::new(driver::sync_factories(
         Arc::new(script.clone()),
         &BTreeMap::new(),
@@ -209,7 +211,7 @@ fn synchronous() -> Result<()> {
     hp_legacy_proof::synchronous()?;
     hp_admission_proof::synchronous()?;
     for case in generated_cases::cases() {
-        let script = Script::new(case.script.clone());
+        let script = crate::trusted_script(case.script.clone());
         let registry = DriverRegistry::new(case_factories(&case, &script, false)?)?;
         let h = registry.open(
             &case_candidate(&case),
@@ -244,7 +246,7 @@ async fn asynchronous() -> Result<()> {
     hp_admission_proof::asynchronous().await?;
     for mode in 0..3 {
         for case in generated_cases::cases() {
-            let script = Script::new(case.script.clone());
+            let script = crate::trusted_script(case.script.clone());
             let factories = case_factories(&case, &script, mode == 0)?;
             let registry = DriverRegistry::new(factories)?;
             let native = if mode == 0 {
@@ -317,7 +319,10 @@ fn run() -> Result<()> {
         .enable_time()
         .build()
         .unwrap()
-        .block_on(asynchronous())?;
+        .block_on(async {
+            asynchronous().await?;
+            extended_proof::run().await
+        })?;
     println!("PASS Keysight package: {} independent cases; exact traffic, values, units, errors and resource lifetime",generated_cases::cases().len());
     Ok(())
 }
@@ -332,4 +337,11 @@ fn main() -> Result<()> {
         .expect("create bounded fixture proof thread")
         .join()
         .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
+}
+
+fn trusted_script(steps: impl IntoIterator<Item = ScriptStep>) -> Script {
+    Script::new(steps).with_capabilities(instrument_scpi::MessageCapabilities {
+        exclusive_session: true,
+        ..Default::default()
+    })
 }

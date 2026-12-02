@@ -4,7 +4,7 @@
   "description": "Source-derived independent traffic/value expectations; no physical device evidence",
   "cases": [
     {
-      "id": "keysight.33220a|B|FunctionGeneratorSetWaveform-0",
+      "id": "keysight.33220a|B|passive-profile-reject-FunctionGeneratorSetWaveform-0",
       "calls": [
         {
           "operation": "FunctionGeneratorSetWaveform",
@@ -15,19 +15,13 @@
       ],
       "script": [
         {
-          "kind": "write",
-          "message": ":SOUR:FUNC SIN"
-        },
-        {
           "kind": "close"
         }
       ],
-      "expected": {
-        "kind": "unit"
-      }
+      "expectedError": "UnsupportedOperation"
     },
     {
-      "id": "keysight.33220a|B|FunctionGeneratorSetFrequency-0",
+      "id": "keysight.33220a|B|passive-profile-reject-FunctionGeneratorSetFrequency-0",
       "calls": [
         {
           "operation": "FunctionGeneratorSetFrequency",
@@ -38,19 +32,13 @@
       ],
       "script": [
         {
-          "kind": "write",
-          "message": ":SOUR:FREQ 2.5"
-        },
-        {
           "kind": "close"
         }
       ],
-      "expected": {
-        "kind": "unit"
-      }
+      "expectedError": "UnsupportedOperation"
     },
     {
-      "id": "keysight.33220a|B|FunctionGeneratorSetAmplitude-0",
+      "id": "keysight.33220a|B|passive-profile-reject-FunctionGeneratorSetAmplitude-0",
       "calls": [
         {
           "operation": "FunctionGeneratorSetAmplitude",
@@ -61,19 +49,13 @@
       ],
       "script": [
         {
-          "kind": "write",
-          "message": ":SOUR:VOLT 2.5"
-        },
-        {
           "kind": "close"
         }
       ],
-      "expected": {
-        "kind": "unit"
-      }
+      "expectedError": "UnsupportedOperation"
     },
     {
-      "id": "keysight.33220a|B|FunctionGeneratorSetOffset-0",
+      "id": "keysight.33220a|B|passive-profile-reject-FunctionGeneratorSetOffset-0",
       "calls": [
         {
           "operation": "FunctionGeneratorSetOffset",
@@ -84,19 +66,13 @@
       ],
       "script": [
         {
-          "kind": "write",
-          "message": ":SOUR:VOLT:OFFS 2.5"
-        },
-        {
           "kind": "close"
         }
       ],
-      "expected": {
-        "kind": "unit"
-      }
+      "expectedError": "UnsupportedOperation"
     },
     {
-      "id": "keysight.33220a|B|FunctionGeneratorSetDutyCycle-0",
+      "id": "keysight.33220a|B|passive-profile-reject-FunctionGeneratorSetDutyCycle-0",
       "calls": [
         {
           "operation": "FunctionGeneratorSetDutyCycle",
@@ -107,19 +83,13 @@
       ],
       "script": [
         {
-          "kind": "write",
-          "message": ":SOUR:FUNC:SQU:DCYC 2.5"
-        },
-        {
           "kind": "close"
         }
       ],
-      "expected": {
-        "kind": "unit"
-      }
+      "expectedError": "UnsupportedOperation"
     },
     {
-      "id": "keysight.33220a|B|FunctionGeneratorSetLoad-0",
+      "id": "keysight.33220a|B|passive-profile-reject-FunctionGeneratorSetLoad-0",
       "calls": [
         {
           "operation": "FunctionGeneratorSetLoad",
@@ -130,19 +100,13 @@
       ],
       "script": [
         {
-          "kind": "write",
-          "message": ":OUTP:LOAD 2.5"
-        },
-        {
           "kind": "close"
         }
       ],
-      "expected": {
-        "kind": "unit"
-      }
+      "expectedError": "UnsupportedOperation"
     },
     {
-      "id": "keysight.33220a|B|FunctionGeneratorOutputEnable-0",
+      "id": "keysight.33220a|B|passive-profile-reject-FunctionGeneratorOutputEnable-0",
       "calls": [
         {
           "operation": "FunctionGeneratorOutputEnable",
@@ -153,19 +117,13 @@
       ],
       "script": [
         {
-          "kind": "write",
-          "message": ":OUTP ON"
-        },
-        {
           "kind": "close"
         }
       ],
-      "expected": {
-        "kind": "unit"
-      }
+      "expectedError": "UnsupportedOperation"
     },
     {
-      "id": "keysight.33220a|B|FunctionGeneratorOutputEnable-1",
+      "id": "keysight.33220a|B|passive-profile-reject-FunctionGeneratorOutputEnable-1",
       "calls": [
         {
           "operation": "FunctionGeneratorOutputEnable",
@@ -176,19 +134,13 @@
       ],
       "script": [
         {
-          "kind": "write",
-          "message": ":OUTP OFF"
-        },
-        {
           "kind": "close"
         }
       ],
-      "expected": {
-        "kind": "unit"
-      }
+      "expectedError": "UnsupportedOperation"
     },
     {
-      "id": "keysight.33220a|B|FunctionGeneratorSetBurstCount-0",
+      "id": "keysight.33220a|B|passive-profile-reject-FunctionGeneratorSetBurstCount-0",
       "calls": [
         {
           "operation": "FunctionGeneratorSetBurstCount",
@@ -199,19 +151,13 @@
       ],
       "script": [
         {
-          "kind": "write",
-          "message": ":SOUR:BURS:NCYC 1"
-        },
-        {
           "kind": "close"
         }
       ],
-      "expected": {
-        "kind": "unit"
-      }
+      "expectedError": "UnsupportedOperation"
     },
     {
-      "id": "keysight.33220a|B|FunctionGeneratorSetBurstState-0",
+      "id": "keysight.33220a|B|passive-profile-reject-FunctionGeneratorSetBurstState-0",
       "calls": [
         {
           "operation": "FunctionGeneratorSetBurstState",
@@ -222,19 +168,13 @@
       ],
       "script": [
         {
-          "kind": "write",
-          "message": ":SOUR:BURS:STAT ON"
-        },
-        {
           "kind": "close"
         }
       ],
-      "expected": {
-        "kind": "unit"
-      }
+      "expectedError": "UnsupportedOperation"
     },
     {
-      "id": "keysight.33220a|B|FunctionGeneratorSetBurstState-1",
+      "id": "keysight.33220a|B|passive-profile-reject-FunctionGeneratorSetBurstState-1",
       "calls": [
         {
           "operation": "FunctionGeneratorSetBurstState",
@@ -245,19 +185,13 @@
       ],
       "script": [
         {
-          "kind": "write",
-          "message": ":SOUR:BURS:STAT OFF"
-        },
-        {
           "kind": "close"
         }
       ],
-      "expected": {
-        "kind": "unit"
-      }
+      "expectedError": "UnsupportedOperation"
     },
     {
-      "id": "keysight.33220a|B|FunctionGeneratorSetBurstTriggerSource-0",
+      "id": "keysight.33220a|B|passive-profile-reject-FunctionGeneratorSetBurstTriggerSource-0",
       "calls": [
         {
           "operation": "FunctionGeneratorSetBurstTriggerSource",
@@ -268,19 +202,13 @@
       ],
       "script": [
         {
-          "kind": "write",
-          "message": ":TRIG:SOUR IMM"
-        },
-        {
           "kind": "close"
         }
       ],
-      "expected": {
-        "kind": "unit"
-      }
+      "expectedError": "UnsupportedOperation"
     },
     {
-      "id": "keysight.33220a|B|FunctionGeneratorReadFrequency-0",
+      "id": "keysight.33220a|B|passive-profile-reject-FunctionGeneratorReadFrequency-0",
       "calls": [
         {
           "operation": "FunctionGeneratorReadFrequency",
@@ -289,19 +217,10 @@
       ],
       "script": [
         {
-          "kind": "query",
-          "message": ":SOUR:FREQ?",
-          "response": "3.3"
-        },
-        {
           "kind": "close"
         }
       ],
-      "expected": {
-        "kind": "quantity",
-        "value": 3.3,
-        "unit": "Hertz"
-      }
+      "expectedError": "UnsupportedOperation"
     },
     {
       "id": "keysight.33220a|B|QueryIdentity-0",
@@ -330,7 +249,7 @@
       }
     },
     {
-      "id": "keysight.33220a|B|Reset-0",
+      "id": "keysight.33220a|B|passive-profile-reject-Reset-0",
       "calls": [
         {
           "operation": "Reset",
@@ -339,19 +258,13 @@
       ],
       "script": [
         {
-          "kind": "write",
-          "message": "*RST"
-        },
-        {
           "kind": "close"
         }
       ],
-      "expected": {
-        "kind": "unit"
-      }
+      "expectedError": "UnsupportedOperation"
     },
     {
-      "id": "keysight.33220a|B|Shutdown-0",
+      "id": "keysight.33220a|B|passive-empty-inventory-shutdown-0",
       "calls": [
         {
           "operation": "Shutdown",
@@ -360,10 +273,6 @@
       ],
       "script": [
         {
-          "kind": "write",
-          "message": ":OUTP OFF"
-        },
-        {
           "kind": "close"
         }
       ],
@@ -372,7 +281,7 @@
       }
     },
     {
-      "id": "keysight.33220a|U|unknown-Shutdown",
+      "id": "keysight.33220a|U|passive-profile-reject-unknown-Shutdown",
       "calls": [
         {
           "operation": "Shutdown",
@@ -387,7 +296,7 @@
       "expectedError": "UnsupportedOperation"
     },
     {
-      "id": "keysight.33220a|B|invalid-FunctionGeneratorSetFrequency",
+      "id": "keysight.33220a|B|passive-profile-reject-invalid-FunctionGeneratorSetFrequency",
       "calls": [
         {
           "operation": "FunctionGeneratorSetFrequency",
@@ -11709,7 +11618,7 @@
       }
     },
     {
-      "id": "keysight.33220a|B|FunctionGeneratorSetWaveform-0-transport-failure",
+      "id": "keysight.33220a|B|passive-profile-reject-FunctionGeneratorSetWaveform-0-transport-failure",
       "calls": [
         {
           "operation": "FunctionGeneratorSetWaveform",
@@ -11720,18 +11629,13 @@
       ],
       "script": [
         {
-          "kind": "write",
-          "message": ":SOUR:FUNC SIN",
-          "error": "Transport"
-        },
-        {
           "kind": "close"
         }
       ],
-      "expectedError": "Transport"
+      "expectedError": "UnsupportedOperation"
     },
     {
-      "id": "keysight.33220a|B|FunctionGeneratorSetFrequency-0-transport-failure",
+      "id": "keysight.33220a|B|passive-profile-reject-FunctionGeneratorSetFrequency-0-transport-failure",
       "calls": [
         {
           "operation": "FunctionGeneratorSetFrequency",
@@ -11742,18 +11646,13 @@
       ],
       "script": [
         {
-          "kind": "write",
-          "message": ":SOUR:FREQ 2.5",
-          "error": "Transport"
-        },
-        {
           "kind": "close"
         }
       ],
-      "expectedError": "Transport"
+      "expectedError": "UnsupportedOperation"
     },
     {
-      "id": "keysight.33220a|B|FunctionGeneratorSetAmplitude-0-transport-failure",
+      "id": "keysight.33220a|B|passive-profile-reject-FunctionGeneratorSetAmplitude-0-transport-failure",
       "calls": [
         {
           "operation": "FunctionGeneratorSetAmplitude",
@@ -11764,18 +11663,13 @@
       ],
       "script": [
         {
-          "kind": "write",
-          "message": ":SOUR:VOLT 2.5",
-          "error": "Transport"
-        },
-        {
           "kind": "close"
         }
       ],
-      "expectedError": "Transport"
+      "expectedError": "UnsupportedOperation"
     },
     {
-      "id": "keysight.33220a|B|FunctionGeneratorSetOffset-0-transport-failure",
+      "id": "keysight.33220a|B|passive-profile-reject-FunctionGeneratorSetOffset-0-transport-failure",
       "calls": [
         {
           "operation": "FunctionGeneratorSetOffset",
@@ -11786,18 +11680,13 @@
       ],
       "script": [
         {
-          "kind": "write",
-          "message": ":SOUR:VOLT:OFFS 2.5",
-          "error": "Transport"
-        },
-        {
           "kind": "close"
         }
       ],
-      "expectedError": "Transport"
+      "expectedError": "UnsupportedOperation"
     },
     {
-      "id": "keysight.33220a|B|FunctionGeneratorSetDutyCycle-0-transport-failure",
+      "id": "keysight.33220a|B|passive-profile-reject-FunctionGeneratorSetDutyCycle-0-transport-failure",
       "calls": [
         {
           "operation": "FunctionGeneratorSetDutyCycle",
@@ -11808,18 +11697,13 @@
       ],
       "script": [
         {
-          "kind": "write",
-          "message": ":SOUR:FUNC:SQU:DCYC 2.5",
-          "error": "Transport"
-        },
-        {
           "kind": "close"
         }
       ],
-      "expectedError": "Transport"
+      "expectedError": "UnsupportedOperation"
     },
     {
-      "id": "keysight.33220a|B|FunctionGeneratorSetLoad-0-transport-failure",
+      "id": "keysight.33220a|B|passive-profile-reject-FunctionGeneratorSetLoad-0-transport-failure",
       "calls": [
         {
           "operation": "FunctionGeneratorSetLoad",
@@ -11830,18 +11714,13 @@
       ],
       "script": [
         {
-          "kind": "write",
-          "message": ":OUTP:LOAD 2.5",
-          "error": "Transport"
-        },
-        {
           "kind": "close"
         }
       ],
-      "expectedError": "Transport"
+      "expectedError": "UnsupportedOperation"
     },
     {
-      "id": "keysight.33220a|B|FunctionGeneratorOutputEnable-0-transport-failure",
+      "id": "keysight.33220a|B|passive-profile-reject-FunctionGeneratorOutputEnable-0-transport-failure",
       "calls": [
         {
           "operation": "FunctionGeneratorOutputEnable",
@@ -11852,18 +11731,13 @@
       ],
       "script": [
         {
-          "kind": "write",
-          "message": ":OUTP ON",
-          "error": "Transport"
-        },
-        {
           "kind": "close"
         }
       ],
-      "expectedError": "Transport"
+      "expectedError": "UnsupportedOperation"
     },
     {
-      "id": "keysight.33220a|B|FunctionGeneratorSetBurstCount-0-transport-failure",
+      "id": "keysight.33220a|B|passive-profile-reject-FunctionGeneratorSetBurstCount-0-transport-failure",
       "calls": [
         {
           "operation": "FunctionGeneratorSetBurstCount",
@@ -11874,18 +11748,13 @@
       ],
       "script": [
         {
-          "kind": "write",
-          "message": ":SOUR:BURS:NCYC 1",
-          "error": "Transport"
-        },
-        {
           "kind": "close"
         }
       ],
-      "expectedError": "Transport"
+      "expectedError": "UnsupportedOperation"
     },
     {
-      "id": "keysight.33220a|B|FunctionGeneratorSetBurstState-0-transport-failure",
+      "id": "keysight.33220a|B|passive-profile-reject-FunctionGeneratorSetBurstState-0-transport-failure",
       "calls": [
         {
           "operation": "FunctionGeneratorSetBurstState",
@@ -11896,18 +11765,13 @@
       ],
       "script": [
         {
-          "kind": "write",
-          "message": ":SOUR:BURS:STAT ON",
-          "error": "Transport"
-        },
-        {
           "kind": "close"
         }
       ],
-      "expectedError": "Transport"
+      "expectedError": "UnsupportedOperation"
     },
     {
-      "id": "keysight.33220a|B|FunctionGeneratorSetBurstTriggerSource-0-transport-failure",
+      "id": "keysight.33220a|B|passive-profile-reject-FunctionGeneratorSetBurstTriggerSource-0-transport-failure",
       "calls": [
         {
           "operation": "FunctionGeneratorSetBurstTriggerSource",
@@ -11918,18 +11782,13 @@
       ],
       "script": [
         {
-          "kind": "write",
-          "message": ":TRIG:SOUR IMM",
-          "error": "Transport"
-        },
-        {
           "kind": "close"
         }
       ],
-      "expectedError": "Transport"
+      "expectedError": "UnsupportedOperation"
     },
     {
-      "id": "keysight.33220a|B|FunctionGeneratorReadFrequency-0-transport-failure",
+      "id": "keysight.33220a|B|passive-profile-reject-FunctionGeneratorReadFrequency-0-transport-failure",
       "calls": [
         {
           "operation": "FunctionGeneratorReadFrequency",
@@ -11938,16 +11797,10 @@
       ],
       "script": [
         {
-          "kind": "query",
-          "message": ":SOUR:FREQ?",
-          "response": "3.3",
-          "error": "Transport"
-        },
-        {
           "kind": "close"
         }
       ],
-      "expectedError": "Transport"
+      "expectedError": "UnsupportedOperation"
     },
     {
       "id": "keysight.33220a|B|QueryIdentity-0-transport-failure",
@@ -11971,7 +11824,7 @@
       "expectedError": "Transport"
     },
     {
-      "id": "keysight.33220a|B|Reset-0-transport-failure",
+      "id": "keysight.33220a|B|passive-profile-reject-Reset-0-transport-failure",
       "calls": [
         {
           "operation": "Reset",
@@ -11980,18 +11833,13 @@
       ],
       "script": [
         {
-          "kind": "write",
-          "message": "*RST",
-          "error": "Transport"
-        },
-        {
           "kind": "close"
         }
       ],
-      "expectedError": "Transport"
+      "expectedError": "UnsupportedOperation"
     },
     {
-      "id": "keysight.33220a|B|Shutdown-0-transport-failure",
+      "id": "keysight.33220a|B|passive-empty-inventory-shutdown-0-transport-failure",
       "calls": [
         {
           "operation": "Shutdown",
@@ -12000,15 +11848,12 @@
       ],
       "script": [
         {
-          "kind": "write",
-          "message": ":OUTP OFF",
-          "error": "Transport"
-        },
-        {
           "kind": "close"
         }
       ],
-      "expectedError": "Shutdown"
+      "expected": {
+        "kind": "unit"
+      }
     },
     {
       "id": "keysight.33522b|B|FunctionGeneratorSetWaveform-0-transport-failure",
@@ -21142,6 +20987,553 @@
         }
       ],
       "expectedError": "Parse"
+    },
+    {
+      "id": "keysight.33210a|B|passive-profile-reject-FunctionGeneratorSetWaveform-0",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetWaveform",
+          "arguments": {
+            "waveform": "Sine"
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "UnsupportedOperation"
+    },
+    {
+      "id": "keysight.33210a|B|passive-profile-reject-FunctionGeneratorSetFrequency-0",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetFrequency",
+          "arguments": {
+            "hz": 2.5
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "UnsupportedOperation"
+    },
+    {
+      "id": "keysight.33210a|B|passive-profile-reject-FunctionGeneratorSetAmplitude-0",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetAmplitude",
+          "arguments": {
+            "vpp": 2.5
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "UnsupportedOperation"
+    },
+    {
+      "id": "keysight.33210a|B|passive-profile-reject-FunctionGeneratorSetOffset-0",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetOffset",
+          "arguments": {
+            "volts": 2.5
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "UnsupportedOperation"
+    },
+    {
+      "id": "keysight.33210a|B|passive-profile-reject-FunctionGeneratorSetDutyCycle-0",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetDutyCycle",
+          "arguments": {
+            "percent": 2.5
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "UnsupportedOperation"
+    },
+    {
+      "id": "keysight.33210a|B|passive-profile-reject-FunctionGeneratorSetLoad-0",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetLoad",
+          "arguments": {
+            "ohms": 2.5
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "UnsupportedOperation"
+    },
+    {
+      "id": "keysight.33210a|B|passive-profile-reject-FunctionGeneratorOutputEnable-0",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorOutputEnable",
+          "arguments": {
+            "enabled": true
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "UnsupportedOperation"
+    },
+    {
+      "id": "keysight.33210a|B|passive-profile-reject-FunctionGeneratorOutputEnable-1",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorOutputEnable",
+          "arguments": {
+            "enabled": false
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "UnsupportedOperation"
+    },
+    {
+      "id": "keysight.33210a|B|passive-profile-reject-FunctionGeneratorSetBurstCount-0",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetBurstCount",
+          "arguments": {
+            "count": 1
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "UnsupportedOperation"
+    },
+    {
+      "id": "keysight.33210a|B|passive-profile-reject-FunctionGeneratorSetBurstState-0",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetBurstState",
+          "arguments": {
+            "enabled": true
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "UnsupportedOperation"
+    },
+    {
+      "id": "keysight.33210a|B|passive-profile-reject-FunctionGeneratorSetBurstState-1",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetBurstState",
+          "arguments": {
+            "enabled": false
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "UnsupportedOperation"
+    },
+    {
+      "id": "keysight.33210a|B|passive-profile-reject-FunctionGeneratorSetBurstTriggerSource-0",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetBurstTriggerSource",
+          "arguments": {
+            "source": "IMM"
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "UnsupportedOperation"
+    },
+    {
+      "id": "keysight.33210a|B|passive-profile-reject-FunctionGeneratorReadFrequency-0",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorReadFrequency",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "UnsupportedOperation"
+    },
+    {
+      "id": "keysight.33210a|B|QueryIdentity-0",
+      "calls": [
+        {
+          "operation": "QueryIdentity",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*IDN?",
+          "response": "Validation,33210A,SN,1"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expected": {
+        "kind": "identity",
+        "manufacturer": "Validation",
+        "model": "33210A",
+        "serial": "SN",
+        "revision": "1"
+      }
+    },
+    {
+      "id": "keysight.33210a|B|passive-profile-reject-Reset-0",
+      "calls": [
+        {
+          "operation": "Reset",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "UnsupportedOperation"
+    },
+    {
+      "id": "keysight.33210a|B|passive-empty-inventory-shutdown-0",
+      "calls": [
+        {
+          "operation": "Shutdown",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "close"
+        }
+      ],
+      "expected": {
+        "kind": "unit"
+      }
+    },
+    {
+      "id": "keysight.33210a|U|passive-profile-reject-unknown-Shutdown",
+      "calls": [
+        {
+          "operation": "Shutdown",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "UnsupportedOperation"
+    },
+    {
+      "id": "keysight.33210a|B|passive-profile-reject-invalid-FunctionGeneratorSetFrequency",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetFrequency",
+          "arguments": {
+            "hz": -1.0
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "InvalidArgument"
+    },
+    {
+      "id": "keysight.33210a|B|passive-profile-reject-FunctionGeneratorSetWaveform-0-transport-failure",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetWaveform",
+          "arguments": {
+            "waveform": "Sine"
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "UnsupportedOperation"
+    },
+    {
+      "id": "keysight.33210a|B|passive-profile-reject-FunctionGeneratorSetFrequency-0-transport-failure",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetFrequency",
+          "arguments": {
+            "hz": 2.5
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "UnsupportedOperation"
+    },
+    {
+      "id": "keysight.33210a|B|passive-profile-reject-FunctionGeneratorSetAmplitude-0-transport-failure",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetAmplitude",
+          "arguments": {
+            "vpp": 2.5
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "UnsupportedOperation"
+    },
+    {
+      "id": "keysight.33210a|B|passive-profile-reject-FunctionGeneratorSetOffset-0-transport-failure",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetOffset",
+          "arguments": {
+            "volts": 2.5
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "UnsupportedOperation"
+    },
+    {
+      "id": "keysight.33210a|B|passive-profile-reject-FunctionGeneratorSetDutyCycle-0-transport-failure",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetDutyCycle",
+          "arguments": {
+            "percent": 2.5
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "UnsupportedOperation"
+    },
+    {
+      "id": "keysight.33210a|B|passive-profile-reject-FunctionGeneratorSetLoad-0-transport-failure",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetLoad",
+          "arguments": {
+            "ohms": 2.5
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "UnsupportedOperation"
+    },
+    {
+      "id": "keysight.33210a|B|passive-profile-reject-FunctionGeneratorOutputEnable-0-transport-failure",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorOutputEnable",
+          "arguments": {
+            "enabled": true
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "UnsupportedOperation"
+    },
+    {
+      "id": "keysight.33210a|B|passive-profile-reject-FunctionGeneratorSetBurstCount-0-transport-failure",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetBurstCount",
+          "arguments": {
+            "count": 1
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "UnsupportedOperation"
+    },
+    {
+      "id": "keysight.33210a|B|passive-profile-reject-FunctionGeneratorSetBurstState-0-transport-failure",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetBurstState",
+          "arguments": {
+            "enabled": true
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "UnsupportedOperation"
+    },
+    {
+      "id": "keysight.33210a|B|passive-profile-reject-FunctionGeneratorSetBurstTriggerSource-0-transport-failure",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetBurstTriggerSource",
+          "arguments": {
+            "source": "IMM"
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "UnsupportedOperation"
+    },
+    {
+      "id": "keysight.33210a|B|passive-profile-reject-FunctionGeneratorReadFrequency-0-transport-failure",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorReadFrequency",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "UnsupportedOperation"
+    },
+    {
+      "id": "keysight.33210a|B|QueryIdentity-0-transport-failure",
+      "calls": [
+        {
+          "operation": "QueryIdentity",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*IDN?",
+          "response": "Validation,Device,SN,1",
+          "error": "Transport"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Transport"
+    },
+    {
+      "id": "keysight.33210a|B|passive-profile-reject-Reset-0-transport-failure",
+      "calls": [
+        {
+          "operation": "Reset",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "UnsupportedOperation"
+    },
+    {
+      "id": "keysight.33210a|B|passive-empty-inventory-shutdown-0-transport-failure",
+      "calls": [
+        {
+          "operation": "Shutdown",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "close"
+        }
+      ],
+      "expected": {
+        "kind": "unit"
+      }
     },
     {
       "id": "keysight.hp3497a|D|range-0.1",
@@ -70255,33 +70647,6 @@
       "expectedError": "Timeout"
     },
     {
-      "id": "keysight.33120a|E|guard-load-high-impedance-sentinel",
-      "calls": [
-        {
-          "operation": "FunctionGeneratorSetFrequency",
-          "arguments": {
-            "hz": 1000
-          }
-        }
-      ],
-      "script": [
-        {
-          "kind": "query",
-          "message": ":FUNC:SHAP?",
-          "response": "SIN"
-        },
-        {
-          "kind": "query",
-          "message": ":OUTP:LOAD?",
-          "response": "+9.900000E+37"
-        },
-        {
-          "kind": "close"
-        }
-      ],
-      "expectedError": "Device"
-    },
-    {
       "id": "keysight.53132a|E|Frequency-channel-1",
       "calls": [
         {
@@ -70307,12 +70672,37 @@
           "message": ":SENS:FREQ:ARM:STOP:TIM 0.100"
         },
         {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "response": "0.100"
+        },
+        {
           "kind": "write",
           "message": ":FORM ASC"
         },
         {
           "kind": "query",
-          "message": ":READ?",
+          "message": ":FORM?",
+          "response": "ASC"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "+0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ:FREQ?",
           "response": "+1.2500000000000E+06"
         },
         {
@@ -70352,12 +70742,37 @@
           "message": ":SENS:FREQ:ARM:STOP:TIM 0.100"
         },
         {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "response": "0.100"
+        },
+        {
           "kind": "write",
           "message": ":FORM ASC"
         },
         {
           "kind": "query",
-          "message": ":READ?",
+          "message": ":FORM?",
+          "response": "ASC"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "+0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ:PER?",
           "response": "+8.0000000000000E-07"
         },
         {
@@ -70403,12 +70818,37 @@
           "message": ":SENS:FREQ:ARM:STOP:TIM 0.100"
         },
         {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "response": "0.100"
+        },
+        {
           "kind": "write",
           "message": ":FORM ASC"
         },
         {
           "kind": "query",
-          "message": ":READ?",
+          "message": ":FORM?",
+          "response": "ASC"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "+0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ:FREQ?",
           "response": "+1.2500000000000E+06"
         },
         {
@@ -70454,12 +70894,37 @@
           "message": ":SENS:FREQ:ARM:STOP:TIM 0.100"
         },
         {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "response": "0.100"
+        },
+        {
           "kind": "write",
           "message": ":FORM ASC"
         },
         {
           "kind": "query",
-          "message": ":READ?",
+          "message": ":FORM?",
+          "response": "ASC"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "+0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ:PER?",
           "response": "+8.0000000000000E-07"
         },
         {
@@ -70505,12 +70970,37 @@
           "message": ":SENS:FREQ:ARM:STOP:TIM 0.001"
         },
         {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "response": "0.001"
+        },
+        {
           "kind": "write",
           "message": ":FORM ASC"
         },
         {
           "kind": "query",
-          "message": ":READ?",
+          "message": ":FORM?",
+          "response": "ASC"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "+0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ:FREQ?",
           "response": "+1.2500000000000E+06"
         },
         {
@@ -70556,12 +71046,37 @@
           "message": ":SENS:FREQ:ARM:STOP:TIM 0.029"
         },
         {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "response": "0.029"
+        },
+        {
           "kind": "write",
           "message": ":FORM ASC"
         },
         {
           "kind": "query",
-          "message": ":READ?",
+          "message": ":FORM?",
+          "response": "ASC"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "+0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ:FREQ?",
           "response": "+1.2500000000000E+06"
         },
         {
@@ -70607,12 +71122,37 @@
           "message": ":SENS:FREQ:ARM:STOP:TIM 0.100"
         },
         {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "response": "0.100"
+        },
+        {
           "kind": "write",
           "message": ":FORM ASC"
         },
         {
           "kind": "query",
-          "message": ":READ?",
+          "message": ":FORM?",
+          "response": "ASC"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "+0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ:FREQ?",
           "response": "+1.2500000000000E+06"
         },
         {
@@ -70658,12 +71198,37 @@
           "message": ":SENS:FREQ:ARM:STOP:TIM 1000.000"
         },
         {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "response": "1000.000"
+        },
+        {
           "kind": "write",
           "message": ":FORM ASC"
         },
         {
           "kind": "query",
-          "message": ":READ?",
+          "message": ":FORM?",
+          "response": "ASC"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "+0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ:FREQ?",
           "response": "+1.2500000000000E+06"
         },
         {
@@ -70725,12 +71290,37 @@
           "message": ":SENS:FREQ:ARM:STOP:TIM 0.010"
         },
         {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "response": "0.010"
+        },
+        {
           "kind": "write",
           "message": ":FORM ASC"
         },
         {
           "kind": "query",
-          "message": ":READ?",
+          "message": ":FORM?",
+          "response": "ASC"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "+0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ:FREQ?",
           "response": "+1.2500000000000E+06"
         },
         {
@@ -70750,12 +71340,37 @@
           "message": ":SENS:FREQ:ARM:STOP:TIM 0.010"
         },
         {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "response": "0.010"
+        },
+        {
           "kind": "write",
           "message": ":FORM ASC"
         },
         {
           "kind": "query",
-          "message": ":READ?",
+          "message": ":FORM?",
+          "response": "ASC"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "+0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ:PER?",
           "response": "+8.0000000000000E-07"
         },
         {
@@ -70931,12 +71546,37 @@
           "message": ":SENS:FREQ:ARM:STOP:TIM 0.100"
         },
         {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "response": "0.100"
+        },
+        {
           "kind": "write",
           "message": ":FORM ASC"
         },
         {
           "kind": "query",
-          "message": ":READ?",
+          "message": ":FORM?",
+          "response": "ASC"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "+0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ:FREQ?",
           "response": "1E0"
         },
         {
@@ -70976,12 +71616,37 @@
           "message": ":SENS:FREQ:ARM:STOP:TIM 0.100"
         },
         {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "response": "0.100"
+        },
+        {
           "kind": "write",
           "message": ":FORM ASC"
         },
         {
           "kind": "query",
-          "message": ":READ?",
+          "message": ":FORM?",
+          "response": "ASC"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "+0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ:FREQ?",
           "response": "1.25E+3"
         },
         {
@@ -71021,12 +71686,37 @@
           "message": ":SENS:FREQ:ARM:STOP:TIM 0.100"
         },
         {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "response": "0.100"
+        },
+        {
           "kind": "write",
           "message": ":FORM ASC"
         },
         {
           "kind": "query",
-          "message": ":READ?",
+          "message": ":FORM?",
+          "response": "ASC"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "+0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ:FREQ?",
           "response": "1.25e3"
         },
         {
@@ -71066,12 +71756,37 @@
           "message": ":SENS:FREQ:ARM:STOP:TIM 0.100"
         },
         {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "response": "0.100"
+        },
+        {
           "kind": "write",
           "message": ":FORM ASC"
         },
         {
           "kind": "query",
-          "message": ":READ?",
+          "message": ":FORM?",
+          "response": "ASC"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "+0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ:FREQ?",
           "response": "1.23456789012345E+0"
         },
         {
@@ -71111,12 +71826,37 @@
           "message": ":SENS:FREQ:ARM:STOP:TIM 0.100"
         },
         {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "response": "0.100"
+        },
+        {
           "kind": "write",
           "message": ":FORM ASC"
         },
         {
           "kind": "query",
-          "message": ":READ?",
+          "message": ":FORM?",
+          "response": "ASC"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "+0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ:FREQ?",
           "response": "0001.25E+0"
         },
         {
@@ -71156,12 +71896,37 @@
           "message": ":SENS:FREQ:ARM:STOP:TIM 0.100"
         },
         {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "response": "0.100"
+        },
+        {
           "kind": "write",
           "message": ":FORM ASC"
         },
         {
           "kind": "query",
-          "message": ":READ?",
+          "message": ":FORM?",
+          "response": "ASC"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "+0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ:FREQ?",
           "response": "+9.91E+37"
         },
         {
@@ -71196,12 +71961,37 @@
           "message": ":SENS:FREQ:ARM:STOP:TIM 0.100"
         },
         {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "response": "0.100"
+        },
+        {
           "kind": "write",
           "message": ":FORM ASC"
         },
         {
           "kind": "query",
-          "message": ":READ?",
+          "message": ":FORM?",
+          "response": "ASC"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "+0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ:FREQ?",
           "response": "0E0"
         },
         {
@@ -71236,12 +72026,37 @@
           "message": ":SENS:FREQ:ARM:STOP:TIM 0.100"
         },
         {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "response": "0.100"
+        },
+        {
           "kind": "write",
           "message": ":FORM ASC"
         },
         {
           "kind": "query",
-          "message": ":READ?",
+          "message": ":FORM?",
+          "response": "ASC"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "+0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ:FREQ?",
           "response": "-1.25E3"
         },
         {
@@ -71276,12 +72091,37 @@
           "message": ":SENS:FREQ:ARM:STOP:TIM 0.100"
         },
         {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "response": "0.100"
+        },
+        {
           "kind": "write",
           "message": ":FORM ASC"
         },
         {
           "kind": "query",
-          "message": ":READ?",
+          "message": ":FORM?",
+          "response": "ASC"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "+0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ:FREQ?",
           "response": "1E-999"
         },
         {
@@ -71316,12 +72156,37 @@
           "message": ":SENS:FREQ:ARM:STOP:TIM 0.100"
         },
         {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "response": "0.100"
+        },
+        {
           "kind": "write",
           "message": ":FORM ASC"
         },
         {
           "kind": "query",
-          "message": ":READ?",
+          "message": ":FORM?",
+          "response": "ASC"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "+0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ:FREQ?",
           "response": "1.25"
         },
         {
@@ -71356,12 +72221,37 @@
           "message": ":SENS:FREQ:ARM:STOP:TIM 0.100"
         },
         {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "response": "0.100"
+        },
+        {
           "kind": "write",
           "message": ":FORM ASC"
         },
         {
           "kind": "query",
-          "message": ":READ?",
+          "message": ":FORM?",
+          "response": "ASC"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "+0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ:FREQ?",
           "response": "1.234567890123456E+0"
         },
         {
@@ -71396,12 +72286,37 @@
           "message": ":SENS:FREQ:ARM:STOP:TIM 0.100"
         },
         {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "response": "0.100"
+        },
+        {
           "kind": "write",
           "message": ":FORM ASC"
         },
         {
           "kind": "query",
-          "message": ":READ?",
+          "message": ":FORM?",
+          "response": "ASC"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "+0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ:FREQ?",
           "response": " 1E0"
         },
         {
@@ -71436,12 +72351,37 @@
           "message": ":SENS:FREQ:ARM:STOP:TIM 0.100"
         },
         {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "response": "0.100"
+        },
+        {
           "kind": "write",
           "message": ":FORM ASC"
         },
         {
           "kind": "query",
-          "message": ":READ?",
+          "message": ":FORM?",
+          "response": "ASC"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "+0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ:FREQ?",
           "response": "1E0 "
         },
         {
@@ -71476,12 +72416,37 @@
           "message": ":SENS:FREQ:ARM:STOP:TIM 0.100"
         },
         {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "response": "0.100"
+        },
+        {
           "kind": "write",
           "message": ":FORM ASC"
         },
         {
           "kind": "query",
-          "message": ":READ?",
+          "message": ":FORM?",
+          "response": "ASC"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "+0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ:FREQ?",
           "response": "1.E0"
         },
         {
@@ -71516,12 +72481,37 @@
           "message": ":SENS:FREQ:ARM:STOP:TIM 0.100"
         },
         {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "response": "0.100"
+        },
+        {
           "kind": "write",
           "message": ":FORM ASC"
         },
         {
           "kind": "query",
-          "message": ":READ?",
+          "message": ":FORM?",
+          "response": "ASC"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "+0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ:FREQ?",
           "response": ".1E0"
         },
         {
@@ -71556,12 +72546,37 @@
           "message": ":SENS:FREQ:ARM:STOP:TIM 0.100"
         },
         {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "response": "0.100"
+        },
+        {
           "kind": "write",
           "message": ":FORM ASC"
         },
         {
           "kind": "query",
-          "message": ":READ?",
+          "message": ":FORM?",
+          "response": "ASC"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "+0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ:FREQ?",
           "response": "1E0HZ"
         },
         {
@@ -71596,12 +72611,37 @@
           "message": ":SENS:FREQ:ARM:STOP:TIM 0.100"
         },
         {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "response": "0.100"
+        },
+        {
           "kind": "write",
           "message": ":FORM ASC"
         },
         {
           "kind": "query",
-          "message": ":READ?",
+          "message": ":FORM?",
+          "response": "ASC"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "+0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ:FREQ?",
           "response": "1E0,2E0"
         },
         {
@@ -71636,12 +72676,37 @@
           "message": ":SENS:FREQ:ARM:STOP:TIM 0.100"
         },
         {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "response": "0.100"
+        },
+        {
           "kind": "write",
           "message": ":FORM ASC"
         },
         {
           "kind": "query",
-          "message": ":READ?",
+          "message": ":FORM?",
+          "response": "ASC"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "+0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ:FREQ?",
           "response": "NaN"
         },
         {
@@ -71676,12 +72741,37 @@
           "message": ":SENS:FREQ:ARM:STOP:TIM 0.100"
         },
         {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "response": "0.100"
+        },
+        {
           "kind": "write",
           "message": ":FORM ASC"
         },
         {
           "kind": "query",
-          "message": ":READ?",
+          "message": ":FORM?",
+          "response": "ASC"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "+0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ:FREQ?",
           "response": "Inf"
         },
         {
@@ -71716,12 +72806,37 @@
           "message": ":SENS:FREQ:ARM:STOP:TIM 0.100"
         },
         {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "response": "0.100"
+        },
+        {
           "kind": "write",
           "message": ":FORM ASC"
         },
         {
           "kind": "query",
-          "message": ":READ?",
+          "message": ":FORM?",
+          "response": "ASC"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "+0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ:FREQ?",
           "response": "1E999"
         },
         {
@@ -71756,12 +72871,37 @@
           "message": ":SENS:FREQ:ARM:STOP:TIM 0.100"
         },
         {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "response": "0.100"
+        },
+        {
           "kind": "write",
           "message": ":FORM ASC"
         },
         {
           "kind": "query",
-          "message": ":READ?",
+          "message": ":FORM?",
+          "response": "ASC"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "+0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ:FREQ?",
           "response": "#131E0"
         },
         {
@@ -72004,8 +73144,8 @@
           "message": ":SENS:FREQ:ARM:STOP:TIM 0.100"
         },
         {
-          "kind": "write",
-          "message": ":FORM ASC",
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
           "error": "Transport"
         },
         {
@@ -72040,8 +73180,8 @@
           "message": ":SENS:FREQ:ARM:STOP:TIM 0.100"
         },
         {
-          "kind": "write",
-          "message": ":FORM ASC",
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
           "error": "Timeout"
         },
         {
@@ -72076,12 +73216,13 @@
           "message": ":SENS:FREQ:ARM:STOP:TIM 0.100"
         },
         {
-          "kind": "write",
-          "message": ":FORM ASC"
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
         },
         {
           "kind": "query",
-          "message": ":READ?",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
           "error": "Transport"
         },
         {
@@ -72116,12 +73257,567 @@
           "message": ":SENS:FREQ:ARM:STOP:TIM 0.100"
         },
         {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "error": "Timeout"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Timeout"
+    },
+    {
+      "id": "keysight.53132a|E|failure-step-6-Transport",
+      "calls": [
+        {
+          "operation": "CounterMeasureFrequency",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "write",
+          "message": ":CONF:FREQ DEF,DEF,(@1)"
+        },
+        {
+          "kind": "write",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR IMM"
+        },
+        {
+          "kind": "write",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR TIM"
+        },
+        {
+          "kind": "write",
+          "message": ":SENS:FREQ:ARM:STOP:TIM 0.100"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "error": "Transport"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Transport"
+    },
+    {
+      "id": "keysight.53132a|E|failure-step-6-Timeout",
+      "calls": [
+        {
+          "operation": "CounterMeasureFrequency",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "write",
+          "message": ":CONF:FREQ DEF,DEF,(@1)"
+        },
+        {
+          "kind": "write",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR IMM"
+        },
+        {
+          "kind": "write",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR TIM"
+        },
+        {
+          "kind": "write",
+          "message": ":SENS:FREQ:ARM:STOP:TIM 0.100"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "error": "Timeout"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Timeout"
+    },
+    {
+      "id": "keysight.53132a|E|failure-step-7-Transport",
+      "calls": [
+        {
+          "operation": "CounterMeasureFrequency",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "write",
+          "message": ":CONF:FREQ DEF,DEF,(@1)"
+        },
+        {
+          "kind": "write",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR IMM"
+        },
+        {
+          "kind": "write",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR TIM"
+        },
+        {
+          "kind": "write",
+          "message": ":SENS:FREQ:ARM:STOP:TIM 0.100"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "response": "0.100"
+        },
+        {
+          "kind": "write",
+          "message": ":FORM ASC",
+          "error": "Transport"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Transport"
+    },
+    {
+      "id": "keysight.53132a|E|failure-step-7-Timeout",
+      "calls": [
+        {
+          "operation": "CounterMeasureFrequency",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "write",
+          "message": ":CONF:FREQ DEF,DEF,(@1)"
+        },
+        {
+          "kind": "write",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR IMM"
+        },
+        {
+          "kind": "write",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR TIM"
+        },
+        {
+          "kind": "write",
+          "message": ":SENS:FREQ:ARM:STOP:TIM 0.100"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "response": "0.100"
+        },
+        {
+          "kind": "write",
+          "message": ":FORM ASC",
+          "error": "Timeout"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Timeout"
+    },
+    {
+      "id": "keysight.53132a|E|failure-step-8-Transport",
+      "calls": [
+        {
+          "operation": "CounterMeasureFrequency",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "write",
+          "message": ":CONF:FREQ DEF,DEF,(@1)"
+        },
+        {
+          "kind": "write",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR IMM"
+        },
+        {
+          "kind": "write",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR TIM"
+        },
+        {
+          "kind": "write",
+          "message": ":SENS:FREQ:ARM:STOP:TIM 0.100"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "response": "0.100"
+        },
+        {
           "kind": "write",
           "message": ":FORM ASC"
         },
         {
           "kind": "query",
-          "message": ":READ?",
+          "message": ":FORM?",
+          "error": "Transport"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Transport"
+    },
+    {
+      "id": "keysight.53132a|E|failure-step-8-Timeout",
+      "calls": [
+        {
+          "operation": "CounterMeasureFrequency",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "write",
+          "message": ":CONF:FREQ DEF,DEF,(@1)"
+        },
+        {
+          "kind": "write",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR IMM"
+        },
+        {
+          "kind": "write",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR TIM"
+        },
+        {
+          "kind": "write",
+          "message": ":SENS:FREQ:ARM:STOP:TIM 0.100"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "response": "0.100"
+        },
+        {
+          "kind": "write",
+          "message": ":FORM ASC"
+        },
+        {
+          "kind": "query",
+          "message": ":FORM?",
+          "error": "Timeout"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Timeout"
+    },
+    {
+      "id": "keysight.53132a|E|failure-step-9-Transport",
+      "calls": [
+        {
+          "operation": "CounterMeasureFrequency",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "write",
+          "message": ":CONF:FREQ DEF,DEF,(@1)"
+        },
+        {
+          "kind": "write",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR IMM"
+        },
+        {
+          "kind": "write",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR TIM"
+        },
+        {
+          "kind": "write",
+          "message": ":SENS:FREQ:ARM:STOP:TIM 0.100"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "response": "0.100"
+        },
+        {
+          "kind": "write",
+          "message": ":FORM ASC"
+        },
+        {
+          "kind": "query",
+          "message": ":FORM?",
+          "response": "ASC"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "error": "Transport"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Transport"
+    },
+    {
+      "id": "keysight.53132a|E|failure-step-9-Timeout",
+      "calls": [
+        {
+          "operation": "CounterMeasureFrequency",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "write",
+          "message": ":CONF:FREQ DEF,DEF,(@1)"
+        },
+        {
+          "kind": "write",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR IMM"
+        },
+        {
+          "kind": "write",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR TIM"
+        },
+        {
+          "kind": "write",
+          "message": ":SENS:FREQ:ARM:STOP:TIM 0.100"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "response": "0.100"
+        },
+        {
+          "kind": "write",
+          "message": ":FORM ASC"
+        },
+        {
+          "kind": "query",
+          "message": ":FORM?",
+          "response": "ASC"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "error": "Timeout"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Timeout"
+    },
+    {
+      "id": "keysight.53132a|E|failure-step-10-Transport",
+      "calls": [
+        {
+          "operation": "CounterMeasureFrequency",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "write",
+          "message": ":CONF:FREQ DEF,DEF,(@1)"
+        },
+        {
+          "kind": "write",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR IMM"
+        },
+        {
+          "kind": "write",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR TIM"
+        },
+        {
+          "kind": "write",
+          "message": ":SENS:FREQ:ARM:STOP:TIM 0.100"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "response": "0.100"
+        },
+        {
+          "kind": "write",
+          "message": ":FORM ASC"
+        },
+        {
+          "kind": "query",
+          "message": ":FORM?",
+          "response": "ASC"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "+0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ:FREQ?",
+          "error": "Transport"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Transport"
+    },
+    {
+      "id": "keysight.53132a|E|failure-step-10-Timeout",
+      "calls": [
+        {
+          "operation": "CounterMeasureFrequency",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "write",
+          "message": ":CONF:FREQ DEF,DEF,(@1)"
+        },
+        {
+          "kind": "write",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR IMM"
+        },
+        {
+          "kind": "write",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR TIM"
+        },
+        {
+          "kind": "write",
+          "message": ":SENS:FREQ:ARM:STOP:TIM 0.100"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:SOUR?",
+          "response": "TIM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:FREQ:ARM:STOP:TIM?",
+          "response": "0.100"
+        },
+        {
+          "kind": "write",
+          "message": ":FORM ASC"
+        },
+        {
+          "kind": "query",
+          "message": ":FORM?",
+          "response": "ASC"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "+0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ:FREQ?",
           "error": "Timeout"
         },
         {
@@ -72256,8 +73952,38 @@
       ],
       "script": [
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
           "kind": "write",
           "message": ":ROUT:CLOS (@1001)"
+        },
+        {
+          "kind": "query",
+          "message": "*OPC?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
         },
         {
           "kind": "query",
@@ -72316,7 +74042,27 @@
         },
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@2001)",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
           "response": "0"
         },
         {
@@ -72340,8 +74086,33 @@
       ],
       "script": [
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
           "kind": "write",
           "message": ":ROUT:CLOS (@1001)"
+        },
+        {
+          "kind": "query",
+          "message": "*OPC?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
         },
         {
           "kind": "close"
@@ -72363,8 +74134,33 @@
       ],
       "script": [
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
           "kind": "write",
           "message": ":ROUT:OPEN (@1001)"
+        },
+        {
+          "kind": "query",
+          "message": "*OPC?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
         },
         {
           "kind": "close"
@@ -72387,7 +74183,22 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@1001)",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
           "response": "0"
         },
         {
@@ -72412,8 +74223,23 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@1001)",
           "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
         },
         {
           "kind": "close"
@@ -72436,8 +74262,33 @@
       ],
       "script": [
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
           "kind": "write",
           "message": ":ROUT:CLOS (@1028)"
+        },
+        {
+          "kind": "query",
+          "message": "*OPC?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
         },
         {
           "kind": "close"
@@ -72459,8 +74310,33 @@
       ],
       "script": [
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
           "kind": "write",
           "message": ":ROUT:OPEN (@1028)"
+        },
+        {
+          "kind": "query",
+          "message": "*OPC?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
         },
         {
           "kind": "close"
@@ -72483,7 +74359,22 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@1028)",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
           "response": "0"
         },
         {
@@ -72508,8 +74399,23 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@1028)",
           "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
         },
         {
           "kind": "close"
@@ -72532,8 +74438,33 @@
       ],
       "script": [
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
           "kind": "write",
           "message": ":ROUT:CLOS (@1029)"
+        },
+        {
+          "kind": "query",
+          "message": "*OPC?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
         },
         {
           "kind": "close"
@@ -72555,8 +74486,33 @@
       ],
       "script": [
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
           "kind": "write",
           "message": ":ROUT:OPEN (@1029)"
+        },
+        {
+          "kind": "query",
+          "message": "*OPC?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
         },
         {
           "kind": "close"
@@ -72579,7 +74535,22 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@1029)",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
           "response": "0"
         },
         {
@@ -72604,8 +74575,23 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@1029)",
           "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
         },
         {
           "kind": "close"
@@ -72628,8 +74614,33 @@
       ],
       "script": [
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
           "kind": "write",
           "message": ":ROUT:CLOS (@1032)"
+        },
+        {
+          "kind": "query",
+          "message": "*OPC?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
         },
         {
           "kind": "close"
@@ -72651,8 +74662,33 @@
       ],
       "script": [
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
           "kind": "write",
           "message": ":ROUT:OPEN (@1032)"
+        },
+        {
+          "kind": "query",
+          "message": "*OPC?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
         },
         {
           "kind": "close"
@@ -72675,7 +74711,22 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@1032)",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
           "response": "0"
         },
         {
@@ -72700,8 +74751,23 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@1032)",
           "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
         },
         {
           "kind": "close"
@@ -72723,6 +74789,16 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":ROUT:CLOS? (@1001)",
@@ -72747,6 +74823,16 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@1001)",
           "response": "+1"
         },
@@ -72767,6 +74853,16 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":ROUT:CLOS? (@1001)",
@@ -72791,6 +74887,16 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@1001)",
           "response": "1,0"
         },
@@ -72811,6 +74917,16 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":ROUT:CLOS? (@1001)",
@@ -72835,6 +74951,16 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@1001)",
           "response": "1 "
         },
@@ -72855,6 +74981,16 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":ROUT:CLOS? (@1001)",
@@ -72879,6 +75015,16 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@1001)",
           "response": "2"
         },
@@ -72899,6 +75045,16 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":ROUT:CLOS? (@1001)",
@@ -72923,6 +75079,16 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@1001)",
           "response": "\uff11"
         },
@@ -72943,6 +75109,16 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
         {
           "kind": "write",
           "message": ":ROUT:CLOS (@1001)",
@@ -72966,6 +75142,16 @@
       ],
       "script": [
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
           "kind": "write",
           "message": ":ROUT:CLOS (@1001)",
           "error": "Timeout"
@@ -72988,6 +75174,16 @@
       ],
       "script": [
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
           "kind": "write",
           "message": ":ROUT:OPEN (@1001)",
           "error": "Transport"
@@ -73009,6 +75205,16 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
         {
           "kind": "write",
           "message": ":ROUT:OPEN (@1001)",
@@ -73033,6 +75239,16 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@1001)",
           "error": "Transport"
         },
@@ -73053,6 +75269,16 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":ROUT:CLOS? (@1001)",
@@ -73076,8 +75302,33 @@
       ],
       "script": [
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
           "kind": "write",
           "message": ":ROUT:CLOS (@2001)"
+        },
+        {
+          "kind": "query",
+          "message": "*OPC?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
         },
         {
           "kind": "close"
@@ -73099,8 +75350,33 @@
       ],
       "script": [
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
           "kind": "write",
           "message": ":ROUT:OPEN (@2001)"
+        },
+        {
+          "kind": "query",
+          "message": "*OPC?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
         },
         {
           "kind": "close"
@@ -73123,7 +75399,22 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@2001)",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
           "response": "0"
         },
         {
@@ -73148,8 +75439,23 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@2001)",
           "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
         },
         {
           "kind": "close"
@@ -73172,8 +75478,33 @@
       ],
       "script": [
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
           "kind": "write",
           "message": ":ROUT:CLOS (@2035)"
+        },
+        {
+          "kind": "query",
+          "message": "*OPC?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
         },
         {
           "kind": "close"
@@ -73195,8 +75526,33 @@
       ],
       "script": [
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
           "kind": "write",
           "message": ":ROUT:OPEN (@2035)"
+        },
+        {
+          "kind": "query",
+          "message": "*OPC?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
         },
         {
           "kind": "close"
@@ -73219,7 +75575,22 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@2035)",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
           "response": "0"
         },
         {
@@ -73244,8 +75615,23 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@2035)",
           "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
         },
         {
           "kind": "close"
@@ -73268,8 +75654,33 @@
       ],
       "script": [
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
           "kind": "write",
           "message": ":ROUT:CLOS (@2036)"
+        },
+        {
+          "kind": "query",
+          "message": "*OPC?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
         },
         {
           "kind": "close"
@@ -73291,8 +75702,33 @@
       ],
       "script": [
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
           "kind": "write",
           "message": ":ROUT:OPEN (@2036)"
+        },
+        {
+          "kind": "query",
+          "message": "*OPC?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
         },
         {
           "kind": "close"
@@ -73315,7 +75751,22 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@2036)",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
           "response": "0"
         },
         {
@@ -73340,8 +75791,23 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@2036)",
           "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
         },
         {
           "kind": "close"
@@ -73364,8 +75830,33 @@
       ],
       "script": [
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
           "kind": "write",
           "message": ":ROUT:CLOS (@2070)"
+        },
+        {
+          "kind": "query",
+          "message": "*OPC?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
         },
         {
           "kind": "close"
@@ -73387,8 +75878,33 @@
       ],
       "script": [
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
           "kind": "write",
           "message": ":ROUT:OPEN (@2070)"
+        },
+        {
+          "kind": "query",
+          "message": "*OPC?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
         },
         {
           "kind": "close"
@@ -73411,7 +75927,22 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@2070)",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
           "response": "0"
         },
         {
@@ -73436,8 +75967,23 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@2070)",
           "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
         },
         {
           "kind": "close"
@@ -73459,6 +76005,16 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":ROUT:CLOS? (@2001)",
@@ -73483,6 +76039,16 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@2001)",
           "response": "+1"
         },
@@ -73503,6 +76069,16 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":ROUT:CLOS? (@2001)",
@@ -73527,6 +76103,16 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@2001)",
           "response": "1,0"
         },
@@ -73547,6 +76133,16 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":ROUT:CLOS? (@2001)",
@@ -73571,6 +76167,16 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@2001)",
           "response": "1 "
         },
@@ -73591,6 +76197,16 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":ROUT:CLOS? (@2001)",
@@ -73615,6 +76231,16 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@2001)",
           "response": "2"
         },
@@ -73635,6 +76261,16 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":ROUT:CLOS? (@2001)",
@@ -73659,6 +76295,16 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@2001)",
           "response": "\uff11"
         },
@@ -73679,6 +76325,16 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
         {
           "kind": "write",
           "message": ":ROUT:CLOS (@2001)",
@@ -73702,6 +76358,16 @@
       ],
       "script": [
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
           "kind": "write",
           "message": ":ROUT:CLOS (@2001)",
           "error": "Timeout"
@@ -73724,6 +76390,16 @@
       ],
       "script": [
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
           "kind": "write",
           "message": ":ROUT:OPEN (@2001)",
           "error": "Transport"
@@ -73745,6 +76421,16 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
         {
           "kind": "write",
           "message": ":ROUT:OPEN (@2001)",
@@ -73769,6 +76455,16 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@2001)",
           "error": "Transport"
         },
@@ -73789,6 +76485,16 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":ROUT:CLOS? (@2001)",
@@ -73824,8 +76530,43 @@
       ],
       "script": [
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
           "kind": "write",
           "message": ":ROUT:CLOS (@2001)"
+        },
+        {
+          "kind": "query",
+          "message": "*OPC?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
         },
         {
           "kind": "write",
@@ -73833,8 +76574,38 @@
         },
         {
           "kind": "query",
+          "message": "*OPC?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@2001)",
           "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
         },
         {
           "kind": "close"
@@ -73856,6 +76627,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -73909,6 +76685,11 @@
         {
           "kind": "query",
           "message": ":SENS:DIG:DATA:BYTE? DEC,(@3101)",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
           "response": "0"
         },
         {
@@ -73933,6 +76714,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -73987,6 +76773,11 @@
           "response": "165"
         },
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
           "kind": "close"
         }
       ],
@@ -74006,6 +76797,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -74062,6 +76858,11 @@
           "response": "255"
         },
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
           "kind": "close"
         }
       ],
@@ -74081,6 +76882,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -74137,6 +76943,11 @@
           "response": "007"
         },
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
           "kind": "close"
         }
       ],
@@ -74156,6 +76967,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3201)",
@@ -74209,6 +77025,11 @@
         {
           "kind": "query",
           "message": ":SENS:DIG:DATA:BYTE? DEC,(@3201)",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
           "response": "0"
         },
         {
@@ -74233,6 +77054,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3201)",
           "response": "1"
         },
@@ -74287,6 +77113,11 @@
           "response": "165"
         },
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
           "kind": "close"
         }
       ],
@@ -74306,6 +77137,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3201)",
@@ -74362,6 +77198,11 @@
           "response": "255"
         },
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
           "kind": "close"
         }
       ],
@@ -74381,6 +77222,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3201)",
@@ -74437,6 +77283,11 @@
           "response": "007"
         },
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
           "kind": "close"
         }
       ],
@@ -74457,6 +77308,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -74517,6 +77373,11 @@
           "message": ":SOUR:DIG:DATA:BYTE 0,(@3104)"
         },
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
           "kind": "close"
         }
       ],
@@ -74536,6 +77397,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -74596,6 +77462,11 @@
           "message": ":SOUR:DIG:DATA:BYTE 165,(@3104)"
         },
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
           "kind": "close"
         }
       ],
@@ -74615,6 +77486,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -74675,6 +77551,11 @@
           "message": ":SOUR:DIG:DATA:BYTE 255,(@3104)"
         },
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
           "kind": "close"
         }
       ],
@@ -74694,6 +77575,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3201)",
@@ -74754,6 +77640,11 @@
           "message": ":SOUR:DIG:DATA:BYTE 0,(@3204)"
         },
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
           "kind": "close"
         }
       ],
@@ -74773,6 +77664,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3201)",
@@ -74833,6 +77729,11 @@
           "message": ":SOUR:DIG:DATA:BYTE 165,(@3204)"
         },
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
           "kind": "close"
         }
       ],
@@ -74852,6 +77753,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3201)",
@@ -74910,6 +77816,11 @@
         {
           "kind": "write",
           "message": ":SOUR:DIG:DATA:BYTE 255,(@3204)"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
         },
         {
           "kind": "close"
@@ -75108,6 +78019,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -75178,6 +78094,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -75252,6 +78173,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -75322,6 +78248,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -75396,6 +78327,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -75466,6 +78402,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -75540,6 +78481,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -75610,6 +78556,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -75684,6 +78635,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -75754,6 +78710,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -75828,6 +78789,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -75898,6 +78864,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -75972,6 +78943,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -76044,6 +79020,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "2"
         },
@@ -76064,6 +79045,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -76088,6 +79074,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "BYTE"
         },
@@ -76108,6 +79099,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -76135,6 +79131,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -76167,6 +79168,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -76204,6 +79210,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -76248,6 +79259,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -76288,6 +79304,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -76337,6 +79358,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -76382,6 +79408,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -76436,6 +79467,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -76488,6 +79524,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -76538,6 +79579,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -76597,6 +79643,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -76652,6 +79703,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -76716,6 +79772,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -76776,6 +79837,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -76845,6 +79911,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -76912,6 +79983,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "error": "Transport"
         },
@@ -76934,6 +80010,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "error": "Timeout"
         },
@@ -76954,6 +80035,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -76983,6 +80069,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -77008,6 +80099,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -77042,6 +80138,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -77072,6 +80173,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -77111,6 +80217,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -77146,6 +80257,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -77190,6 +80306,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -77230,6 +80351,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -77279,6 +80405,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -77324,6 +80455,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -77378,6 +80514,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -77428,6 +80569,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -77487,6 +80633,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -77542,6 +80693,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -77606,6 +80762,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -77666,6 +80827,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -77735,6 +80901,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -77800,6 +80971,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -77872,6 +81048,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -77947,6 +81128,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "2"
         },
@@ -77968,6 +81154,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -77993,6 +81184,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "BYTE"
         },
@@ -78014,6 +81210,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -78042,6 +81243,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -78075,6 +81281,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -78113,6 +81324,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -78158,6 +81374,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -78199,6 +81420,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -78249,6 +81475,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -78295,6 +81526,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -78350,6 +81586,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -78403,6 +81644,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -78454,6 +81700,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -78514,6 +81765,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -78570,6 +81826,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -78635,6 +81896,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -78696,6 +81962,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -78766,6 +82037,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -78832,6 +82108,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -78907,6 +82188,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -78980,6 +82266,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "error": "Transport"
         },
@@ -79003,6 +82294,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "error": "Timeout"
         },
@@ -79024,6 +82320,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -79054,6 +82355,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -79080,6 +82386,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -79115,6 +82426,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -79146,6 +82462,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -79186,6 +82507,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -79222,6 +82548,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -79267,6 +82598,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -79308,6 +82644,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -79358,6 +82699,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -79404,6 +82750,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -79459,6 +82810,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -79510,6 +82866,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -79570,6 +82931,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -79626,6 +82992,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -79691,6 +83062,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -79752,6 +83128,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -79822,6 +83203,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -79888,6 +83274,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -79963,6 +83354,11 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
           "response": "1"
         },
@@ -80034,6 +83430,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",
@@ -80112,6 +83513,11 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":CONF:DIG:WIDT? (@3101)",

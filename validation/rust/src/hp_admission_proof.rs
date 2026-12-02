@@ -43,7 +43,7 @@ fn rejected<T>(result: Result<T>, kind: ErrorKind) {
     assert!(matches!(result,Err(e) if e.kind==kind));
 }
 pub fn synchronous() -> Result<()> {
-    let empty = Script::new([]);
+    let empty = crate::trusted_script([]);
     let base = daq_config();
     let make = |configuration| {
         daq::Factory::new(
@@ -112,7 +112,7 @@ pub fn synchronous() -> Result<()> {
         .contains(&ExecutionMode::NativeAsync));
     assert_eq!(empty.opens(), 0);
     // Rust caller retains a clone which is mutated after factory construction.
-    let script = Script::new([
+    let script = crate::trusted_script([
         ScriptStep::Query(
             "VT4AE0VC0VS0VF1VN1VW0SO1VR5AI0".into(),
             Ok("+1.25000E+0".into()),
@@ -149,7 +149,7 @@ pub fn synchronous() -> Result<()> {
     handle.close(false)?;
     script.assert_complete()?;
     for model in [rf::Model::Hp8920A, rf::Model::Hp8920B, rf::Model::Hp8921A] {
-        let empty = Script::new([]);
+        let empty = crate::trusted_script([]);
         let valid = radio_config(model);
         rejected(
             rf::Factory::new(model, vec![], Arc::new(empty.clone())),
@@ -196,7 +196,7 @@ pub fn synchronous() -> Result<()> {
         )?;
         assert!(!f.execution_modes().contains(&ExecutionMode::NativeAsync));
         assert_eq!(empty.opens(), 0);
-        let script = Script::new([
+        let script = crate::trusted_script([
             ScriptStep::Write("DISP RFG".into()),
             ScriptStep::Write("RFG:AMPL:STAT OFF".into()),
             ScriptStep::Query("RFG:AMPL:STAT?".into(), Ok("0".into())),
@@ -244,7 +244,7 @@ pub fn synchronous() -> Result<()> {
 #[cfg(feature = "async")]
 pub async fn asynchronous() -> Result<()> {
     for model in [rf::Model::Hp8920A, rf::Model::Hp8920B, rf::Model::Hp8921A] {
-        let script = Script::new([]);
+        let script = crate::trusted_script([]);
         let valid = radio_config(model);
         let mut ant = valid.clone();
         ant.receiver_input = rf::ReceiverInput::Antenna;
@@ -304,7 +304,7 @@ pub async fn asynchronous() -> Result<()> {
         }
         script.assert_complete()?;
     }
-    let script = Script::new([]);
+    let script = crate::trusted_script([]);
     let f = daq::Factory::new(
         vec![daq::Binding {
             endpoint: endpoint("fixture"),

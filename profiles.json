@@ -3,153 +3,30 @@
   "contractMajor": 1,
   "profiles": [
     {
-      "id": "keysight.33220a",
+      "id": "keysight.33210a",
       "channels": [
         1
       ],
-      "outputs": null,
+      "outputs": [],
       "rules": [
         {
           "manufacturer": "Agilent Technologies",
-          "model": "33220A"
+          "model": "33210A"
+        },
+        {
+          "manufacturer": "Keysight Technologies",
+          "model": "33210A"
+        },
+        {
+          "manufacturer": "Agilent",
+          "model": "33210A"
+        },
+        {
+          "manufacturer": "Keysight",
+          "model": "33210A"
         }
       ],
       "plans": [
-        {
-          "operation": "FunctionGeneratorSetWaveform",
-          "steps": [
-            {
-              "command": ":SOUR:FUNC {waveform}",
-              "response": "Write"
-            }
-          ],
-          "tokens": {
-            "waveform": {
-              "Sine": "SIN",
-              "Square": "SQU",
-              "Ramp": "RAMP",
-              "Pulse": "PULS",
-              "Noise": "NOIS",
-              "Dc": "DC"
-            }
-          }
-        },
-        {
-          "operation": "FunctionGeneratorSetFrequency",
-          "steps": [
-            {
-              "command": ":SOUR:FREQ {hz}",
-              "response": "Write"
-            }
-          ],
-          "tokens": {}
-        },
-        {
-          "operation": "FunctionGeneratorSetAmplitude",
-          "steps": [
-            {
-              "command": ":SOUR:VOLT {vpp}",
-              "response": "Write"
-            }
-          ],
-          "tokens": {}
-        },
-        {
-          "operation": "FunctionGeneratorSetOffset",
-          "steps": [
-            {
-              "command": ":SOUR:VOLT:OFFS {volts}",
-              "response": "Write"
-            }
-          ],
-          "tokens": {}
-        },
-        {
-          "operation": "FunctionGeneratorSetDutyCycle",
-          "steps": [
-            {
-              "command": ":SOUR:FUNC:SQU:DCYC {percent}",
-              "response": "Write"
-            }
-          ],
-          "tokens": {}
-        },
-        {
-          "operation": "FunctionGeneratorSetLoad",
-          "steps": [
-            {
-              "command": ":OUTP:LOAD {ohms}",
-              "response": "Write"
-            }
-          ],
-          "tokens": {}
-        },
-        {
-          "operation": "FunctionGeneratorOutputEnable",
-          "steps": [
-            {
-              "command": ":OUTP {enabled}",
-              "response": "Write"
-            }
-          ],
-          "tokens": {
-            "enabled": {
-              "true": "ON",
-              "false": "OFF"
-            }
-          }
-        },
-        {
-          "operation": "FunctionGeneratorSetBurstCount",
-          "steps": [
-            {
-              "command": ":SOUR:BURS:NCYC {count}",
-              "response": "Write"
-            }
-          ],
-          "tokens": {}
-        },
-        {
-          "operation": "FunctionGeneratorSetBurstState",
-          "steps": [
-            {
-              "command": ":SOUR:BURS:STAT {enabled}",
-              "response": "Write"
-            }
-          ],
-          "tokens": {
-            "enabled": {
-              "true": "ON",
-              "false": "OFF"
-            }
-          }
-        },
-        {
-          "operation": "FunctionGeneratorSetBurstTriggerSource",
-          "steps": [
-            {
-              "command": ":TRIG:SOUR {source}",
-              "response": "Write"
-            }
-          ],
-          "tokens": {
-            "source": {
-              "IMM": "IMM",
-              "EXT": "EXT",
-              "BUS": "BUS"
-            }
-          }
-        },
-        {
-          "operation": "FunctionGeneratorReadFrequency",
-          "steps": [
-            {
-              "command": ":SOUR:FREQ?",
-              "response": "Value"
-            }
-          ],
-          "tokens": {}
-        },
         {
           "operation": "QueryIdentity",
           "steps": [
@@ -158,13 +35,40 @@
               "response": "Value"
             }
           ]
+        }
+      ]
+    },
+    {
+      "id": "keysight.33220a",
+      "channels": [
+        1
+      ],
+      "outputs": [],
+      "rules": [
+        {
+          "manufacturer": "Agilent Technologies",
+          "model": "33220A"
         },
         {
-          "operation": "Reset",
+          "manufacturer": "Keysight Technologies",
+          "model": "33220A"
+        },
+        {
+          "manufacturer": "Agilent",
+          "model": "33220A"
+        },
+        {
+          "manufacturer": "Keysight",
+          "model": "33220A"
+        }
+      ],
+      "plans": [
+        {
+          "operation": "QueryIdentity",
           "steps": [
             {
-              "command": "*RST",
-              "response": "Write"
+              "command": "*IDN?",
+              "response": "Value"
             }
           ]
         }

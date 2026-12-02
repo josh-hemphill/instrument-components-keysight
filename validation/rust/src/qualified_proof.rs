@@ -85,6 +85,9 @@ fn factory(
                 .map(|endpoint| m::Binding {
                     endpoint,
                     configuration: m::Configuration {
+                        chassis_open_all_authorized: false,
+                        clocks: vec![],
+                        counters: vec![],
                         commissioning: if confirmed {
                             m::Commissioning::NoAutonomousActionsConfirmed
                         } else {
@@ -109,7 +112,7 @@ fn invalid(result: Result<Arc<dyn DriverFactory>>) {
 }
 fn admission() -> Result<()> {
     for (index, id) in IDS.into_iter().enumerate() {
-        let script = Script::new([]);
+        let script = crate::trusted_script([]);
         let endpoint = candidate(id).endpoint;
         invalid(factory(index, vec![endpoint.clone()], false, &script));
         invalid(factory(index, vec![], true, &script));
@@ -257,7 +260,7 @@ pub fn synchronous() -> Result<()> {
     // the actual handle usable, not merely return the right initial error.
     for id in IDS {
         let case = good(id);
-        let script = Script::new(case.script.clone());
+        let script = crate::trusted_script(case.script.clone());
         let f = qualified_fixture::factory(id, &script, false)?.unwrap();
         let registry = DriverRegistry::new(vec![f])?;
         let handle = registry.open(
@@ -292,7 +295,15 @@ pub fn synchronous() -> Result<()> {
         let had_io = case
             .script
             .iter()
-            .any(|s| !matches!(s, ScriptStep::Close(_)));
+            .any(|s| !matches!(s, ScriptStep::Close(_)))
+            && !matches!(
+                case.expected_error,
+                Some(
+                    ErrorKind::InvalidArgument
+                        | ErrorKind::UnsupportedOperation
+                        | ErrorKind::CancelledBeforeDispatch
+                )
+            );
         let mut steps: Vec<_> = case
             .script
             .iter()
@@ -304,7 +315,7 @@ pub fn synchronous() -> Result<()> {
         } else {
             steps.push(ScriptStep::Close(Ok(())));
         }
-        let script = Script::new(steps);
+        let script = crate::trusted_script(steps);
         let f = qualified_fixture::factory(id, &script, false)?.unwrap();
         let registry = DriverRegistry::new(vec![f])?;
         let handle = registry.open(
@@ -354,7 +365,7 @@ pub fn synchronous() -> Result<()> {
     }
     for id in IDS {
         let case = good(id);
-        let script = Script::new(
+        let script = crate::trusted_script(
             case.script
                 .iter()
                 .filter(|s| !matches!(s, ScriptStep::Close(_)))
@@ -410,7 +421,7 @@ fn generator_failure_positions() -> Result<()> {
                 };
                 let mut steps = case.script[..position].to_vec();
                 steps.extend([failure, ScriptStep::Close(Ok(()))]);
-                let script = Script::new(steps);
+                let script = crate::trusted_script(steps);
                 let factory = qualified_fixture::factory(IDS[1], &script, false)?.unwrap();
                 let handle = DriverRegistry::new(vec![factory])?.open(
                     &candidate(IDS[1]),
@@ -443,7 +454,7 @@ fn frozen_inventory_and_counter_intent() -> Result<()> {
         .map(|c| (c.id, c))
         .collect();
     let reading = &cases["keysight.34980a|E|34950a-read-7-0"];
-    let script = Script::new(reading.script.clone());
+    let script = crate::trusted_script(reading.script.clone());
     let mut switches = vec![m::SwitchChannel {
         channel: 7,
         slot: 1,
@@ -459,6 +470,9 @@ fn frozen_inventory_and_counter_intent() -> Result<()> {
     let mut bindings = vec![m::Binding {
         endpoint: candidate(IDS[4]).endpoint,
         configuration: m::Configuration {
+            chassis_open_all_authorized: false,
+            clocks: vec![],
+            counters: vec![],
             commissioning: m::Commissioning::NoAutonomousActionsConfirmed,
             switches: switches.clone(),
             ports: ports.clone(),
@@ -483,7 +497,7 @@ fn frozen_inventory_and_counter_intent() -> Result<()> {
     let intended = &cases["keysight.53132a|E|switch-intent-and-repeat"];
     let mut steps = normal.script.clone();
     steps.extend(intended.script.clone());
-    let script = Script::new(steps);
+    let script = crate::trusted_script(steps);
     let factory = qualified_fixture::factory(IDS[2], &script, false)?.unwrap();
     let registry = DriverRegistry::new(vec![factory])?;
     let first = registry.open(
@@ -528,8 +542,11 @@ fn frozen_inventory_and_counter_intent() -> Result<()> {
 
 #[cfg(feature = "async")]
 pub async fn selected_route_admission() -> Result<()> {
-    let script = Script::new([]);
+    let script = crate::trusted_script([]);
     let config = |switches, ports| m::Configuration {
+        chassis_open_all_authorized: false,
+        clocks: vec![],
+        counters: vec![],
         commissioning: m::Commissioning::NoAutonomousActionsConfirmed,
         switches,
         ports,
@@ -621,12 +638,15 @@ pub async fn selected_route_admission() -> Result<()> {
     Ok(())
 }
 fn inventory() -> Result<()> {
-    let script = Script::new([]);
+    let script = crate::trusted_script([]);
     let build = |switches, ports, commissioning| {
         m::Factory::new(
             vec![m::Binding {
                 endpoint: candidate(IDS[4]).endpoint,
                 configuration: m::Configuration {
+                    clocks: vec![],
+                    counters: vec![],
+                    chassis_open_all_authorized: false,
                     commissioning,
                     switches,
                     ports,

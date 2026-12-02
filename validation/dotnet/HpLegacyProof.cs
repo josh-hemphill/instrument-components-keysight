@@ -17,7 +17,7 @@ internal static class HpLegacyProof
     {
         foreach (var model in Enum.GetValues<HpRadioModel>())
         {
-            var empty = new Script([]); var valid = Config(model);
+            var empty = FixtureScripts.Create([]); var valid = Config(model);
             HpRadioFactory Make(HpRadioConfiguration c) => new(model, [new(new("hpib", "fixture"), c)], empty);
             foreach (var f in new[] { "", "a.99.00", "A.9.00", "A.99.00 ", "A.+9.00", "A.99.0X", "C.99.00", "A.00.00", "B.00.00" }) Error(() => Make(valid with { Firmware = f }));
             Make(valid with { Firmware = model == HpRadioModel.Hp8920B ? "B.99.99" : "A.99.99" });
@@ -46,7 +46,7 @@ internal static class HpLegacyProof
             var borrowed = registry.Open(candidate, selection, ownership: ConnectionOwnership.Borrowed);
             borrowed.Close(); borrowed.Close(); borrowed.Dispose(); Require(empty.Closes == 0, "RF borrowed IO preserved"); empty.AssertComplete();
         }
-        var idle = new Script([]);
+        var idle = FixtureScripts.Create([]);
         var inputs = new List<Hp3497Input> { new(7, 0, 0, Hp3497Module.Option010, Hp3497Compensation.None) };
         var baseline = new Hp3497Configuration(true, true, inputs);
         Hp3497Factory Daq(Hp3497Configuration c) => new([new(new("hpib", "fixture"), c)], idle);
@@ -67,7 +67,7 @@ internal static class HpLegacyProof
                 if (daq) steps.Add(new("query", "VT4AE0VC0VS0VF1VN1VW0SO1VR5AI0", failure == DriverErrorKind.Parse ? "bad" : "", failure == DriverErrorKind.Parse ? null : failure));
                 else if (failure is DriverErrorKind.Parse or DriverErrorKind.Device) steps.AddRange([new("write", "DISP RFG"), new("write", "RFG:AMPL:STAT OFF"), new("query", "RFG:AMPL:STAT?", failure == DriverErrorKind.Device ? "1" : "bad")]);
                 else steps.Add(new("write", "DISP RFG", Failure: failure));
-                steps.Add(new("close")); var script = new Script(steps); var factory = HpFixture.Factory(id, script, false)!;
+                steps.Add(new("recover",Failure:DriverErrorKind.SessionNeedsRecovery));steps.Add(new("close")); var script = FixtureScripts.Create(steps); var factory = HpFixture.Factory(id, script, false)!;
                 var handle = new DriverRegistry([factory]).Open(new(new("hpib", "fixture"), new()), new(DriverId: id.Split('|')[0]));
                 CatalogRequest request = daq ? new DataAcquisitionMeasureVoltageDcRequest(7, null) : new RfReceiverMeasureFrequencyRequest();
                 Error(() => handle.Invoke(request), failure); Error(() => handle.Invoke(request), DriverErrorKind.SessionNeedsRecovery); Error(handle.Recover, DriverErrorKind.SessionNeedsRecovery);

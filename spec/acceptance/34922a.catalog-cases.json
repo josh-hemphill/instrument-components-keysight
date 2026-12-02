@@ -15,8 +15,33 @@
       ],
       "script": [
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
           "kind": "write",
           "message": ":ROUT:CLOS (@2001)"
+        },
+        {
+          "kind": "query",
+          "message": "*OPC?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
         },
         {
           "kind": "close"
@@ -38,8 +63,33 @@
       ],
       "script": [
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
           "kind": "write",
           "message": ":ROUT:OPEN (@2001)"
+        },
+        {
+          "kind": "query",
+          "message": "*OPC?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
         },
         {
           "kind": "close"
@@ -62,7 +112,22 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@2001)",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
           "response": "0"
         },
         {
@@ -87,8 +152,23 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@2001)",
           "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
         },
         {
           "kind": "close"
@@ -111,8 +191,33 @@
       ],
       "script": [
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
           "kind": "write",
           "message": ":ROUT:CLOS (@2035)"
+        },
+        {
+          "kind": "query",
+          "message": "*OPC?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
         },
         {
           "kind": "close"
@@ -134,8 +239,33 @@
       ],
       "script": [
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
           "kind": "write",
           "message": ":ROUT:OPEN (@2035)"
+        },
+        {
+          "kind": "query",
+          "message": "*OPC?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
         },
         {
           "kind": "close"
@@ -158,7 +288,22 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@2035)",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
           "response": "0"
         },
         {
@@ -183,8 +328,23 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@2035)",
           "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
         },
         {
           "kind": "close"
@@ -207,8 +367,33 @@
       ],
       "script": [
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
           "kind": "write",
           "message": ":ROUT:CLOS (@2036)"
+        },
+        {
+          "kind": "query",
+          "message": "*OPC?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
         },
         {
           "kind": "close"
@@ -230,8 +415,33 @@
       ],
       "script": [
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
           "kind": "write",
           "message": ":ROUT:OPEN (@2036)"
+        },
+        {
+          "kind": "query",
+          "message": "*OPC?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
         },
         {
           "kind": "close"
@@ -254,7 +464,22 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@2036)",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
           "response": "0"
         },
         {
@@ -279,8 +504,23 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@2036)",
           "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
         },
         {
           "kind": "close"
@@ -303,8 +543,33 @@
       ],
       "script": [
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
           "kind": "write",
           "message": ":ROUT:CLOS (@2070)"
+        },
+        {
+          "kind": "query",
+          "message": "*OPC?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
         },
         {
           "kind": "close"
@@ -326,8 +591,33 @@
       ],
       "script": [
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
           "kind": "write",
           "message": ":ROUT:OPEN (@2070)"
+        },
+        {
+          "kind": "query",
+          "message": "*OPC?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
         },
         {
           "kind": "close"
@@ -350,7 +640,22 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@2070)",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
           "response": "0"
         },
         {
@@ -375,8 +680,23 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@2070)",
           "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
         },
         {
           "kind": "close"
@@ -398,6 +718,16 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":ROUT:CLOS? (@2001)",
@@ -422,6 +752,16 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@2001)",
           "response": "+1"
         },
@@ -442,6 +782,16 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":ROUT:CLOS? (@2001)",
@@ -466,6 +816,16 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@2001)",
           "response": "1,0"
         },
@@ -486,6 +846,16 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":ROUT:CLOS? (@2001)",
@@ -510,6 +880,16 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@2001)",
           "response": "1 "
         },
@@ -530,6 +910,16 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":ROUT:CLOS? (@2001)",
@@ -554,6 +944,16 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@2001)",
           "response": "2"
         },
@@ -574,6 +974,16 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":ROUT:CLOS? (@2001)",
@@ -598,6 +1008,16 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@2001)",
           "response": "\uff11"
         },
@@ -618,6 +1038,16 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
         {
           "kind": "write",
           "message": ":ROUT:CLOS (@2001)",
@@ -641,6 +1071,16 @@
       ],
       "script": [
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
           "kind": "write",
           "message": ":ROUT:CLOS (@2001)",
           "error": "Timeout"
@@ -663,6 +1103,16 @@
       ],
       "script": [
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
           "kind": "write",
           "message": ":ROUT:OPEN (@2001)",
           "error": "Transport"
@@ -684,6 +1134,16 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
         {
           "kind": "write",
           "message": ":ROUT:OPEN (@2001)",
@@ -708,6 +1168,16 @@
       "script": [
         {
           "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@2001)",
           "error": "Transport"
         },
@@ -728,6 +1198,16 @@
         }
       ],
       "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
         {
           "kind": "query",
           "message": ":ROUT:CLOS? (@2001)",
@@ -763,8 +1243,43 @@
       ],
       "script": [
         {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
           "kind": "write",
           "message": ":ROUT:CLOS (@2001)"
+        },
+        {
+          "kind": "query",
+          "message": "*OPC?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
         },
         {
           "kind": "write",
@@ -772,8 +1287,38 @@
         },
         {
           "kind": "query",
+          "message": "*OPC?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ABUS:INT:SIM?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
           "message": ":ROUT:CLOS? (@2001)",
           "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
         },
         {
           "kind": "close"
