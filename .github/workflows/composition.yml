@@ -24,10 +24,10 @@ permissions:
 jobs:
   sdk:
     if: ${{ !inputs.reuse_sdk_artifacts }}
-    uses: josh-hemphill/instrument-components/.github/workflows/driver-sdk.yml@05fc89774eff44b469f96458e789d49a68862e1a
+    uses: josh-hemphill/instrument-components/.github/workflows/driver-sdk.yml@9aa34cf6740baf3671eb6d84864e9fe16aca80ae
     with:
       source_repository: josh-hemphill/instrument-components
-      source_ref: 05fc89774eff44b469f96458e789d49a68862e1a
+      source_ref: 9aa34cf6740baf3671eb6d84864e9fe16aca80ae
   composition:
     needs: sdk
     if: ${{ always() && (needs.sdk.result == 'success' || (inputs.reuse_sdk_artifacts && needs.sdk.result == 'skipped')) }}

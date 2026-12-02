@@ -71,8 +71,8 @@ pub async fn run() -> Result<()> {
                 )?;
                 for (i, r) in case.calls.iter().enumerate() {
                     let value = handle.invoke(r.clone());
-                    if injected && value.is_err() {
-                        assert_eq!(value.unwrap_err().kind, ErrorKind::Timeout, "{}", case.id);
+                    if let (true, Err(error)) = (injected, &value) {
+                        assert_eq!(error.kind, ErrorKind::Timeout, "{}", case.id);
                         observed_failure = true;
                         break;
                     }
@@ -90,8 +90,8 @@ pub async fn run() -> Result<()> {
                     .await?;
                 for (i, r) in case.calls.iter().enumerate() {
                     let value = handle.invoke_async(r.clone()).await;
-                    if injected && value.is_err() {
-                        assert_eq!(value.unwrap_err().kind, ErrorKind::Timeout, "{}", case.id);
+                    if let (true, Err(error)) = (injected, &value) {
+                        assert_eq!(error.kind, ErrorKind::Timeout, "{}", case.id);
                         observed_failure = true;
                         break;
                     }
@@ -113,8 +113,8 @@ pub async fn run() -> Result<()> {
                     } else {
                         handle.invoke(r.clone())
                     };
-                    if injected && value.is_err() {
-                        assert_eq!(value.unwrap_err().kind, ErrorKind::Timeout, "{}", case.id);
+                    if let (true, Err(error)) = (injected, &value) {
+                        assert_eq!(error.kind, ErrorKind::Timeout, "{}", case.id);
                         observed_failure = true;
                         break;
                     }
@@ -407,7 +407,9 @@ fn address_admission() -> Result<()> {
 
 async fn readonly_refusal_health() -> Result<()> {
     for case in extended_cases::cases().into_iter().filter(|c| {
-        c.id.ends_with("burst-immediate-infinite-rejected")
+        c.id.contains("|X|guard-")
+            || c.id.ends_with("pulse-frequency-edge-drift")
+            || c.id.ends_with("burst-immediate-infinite-rejected")
             || c.id.ends_with("burst-gated-source-reject-IMM")
             || c.id.ends_with("manual-point-out-of-span")
     }) {
@@ -418,9 +420,14 @@ async fn readonly_refusal_health() -> Result<()> {
             } else {
                 "33220A"
             };
+            let expected = case.expected_error.unwrap();
+            let dirty = matches!(expected, ErrorKind::Parse | ErrorKind::Device);
             let hp = id == "keysight.hp3585b";
             let mut steps = case.script.clone();
             steps.pop();
+            if dirty {
+                steps.push(ScriptStep::DeviceClear(Ok(())));
+            }
             let followup = if hp {
                 let success = extended_cases::cases()
                     .into_iter()
@@ -464,10 +471,14 @@ async fn readonly_refusal_health() -> Result<()> {
                     ExecutionMode::Sync,
                     ConnectionOwnership::Owned,
                 )?;
-                assert_eq!(
-                    h.invoke(request).unwrap_err().kind,
-                    ErrorKind::InvalidArgument
-                );
+                assert_eq!(h.invoke(request).unwrap_err().kind, expected);
+                if dirty {
+                    assert_eq!(
+                        h.invoke(followup.clone()).unwrap_err().kind,
+                        ErrorKind::SessionNeedsRecovery
+                    );
+                    h.invoke(CatalogRequest::DeviceClear)?;
+                }
                 h.invoke(followup.clone())?;
                 h.close(false)?;
             } else if mode == 1 {
@@ -479,10 +490,14 @@ async fn readonly_refusal_health() -> Result<()> {
                         ConnectionOwnership::Owned,
                     )
                     .await?;
-                assert_eq!(
-                    h.invoke_async(request).await.unwrap_err().kind,
-                    ErrorKind::InvalidArgument
-                );
+                assert_eq!(h.invoke_async(request).await.unwrap_err().kind, expected);
+                if dirty {
+                    assert_eq!(
+                        h.invoke_async(followup.clone()).await.unwrap_err().kind,
+                        ErrorKind::SessionNeedsRecovery
+                    );
+                    h.invoke_async(CatalogRequest::DeviceClear).await?;
+                }
                 h.invoke_async(followup.clone()).await?;
                 h.close(false).await?;
             } else {
@@ -495,16 +510,24 @@ async fn readonly_refusal_health() -> Result<()> {
                     )
                     .await?;
                 if mode == 2 {
-                    assert_eq!(
-                        h.invoke_async(request).await.unwrap_err().kind,
-                        ErrorKind::InvalidArgument
-                    );
+                    assert_eq!(h.invoke_async(request).await.unwrap_err().kind, expected);
+                    if dirty {
+                        assert_eq!(
+                            h.invoke_async(followup.clone()).await.unwrap_err().kind,
+                            ErrorKind::SessionNeedsRecovery
+                        );
+                        h.invoke_async(CatalogRequest::DeviceClear).await?;
+                    }
                     h.invoke_async(followup.clone()).await?;
                 } else {
-                    assert_eq!(
-                        h.invoke(request).unwrap_err().kind,
-                        ErrorKind::InvalidArgument
-                    );
+                    assert_eq!(h.invoke(request).unwrap_err().kind, expected);
+                    if dirty {
+                        assert_eq!(
+                            h.invoke(followup.clone()).unwrap_err().kind,
+                            ErrorKind::SessionNeedsRecovery
+                        );
+                        h.invoke(CatalogRequest::DeviceClear)?;
+                    }
                     h.invoke(followup.clone())?;
                 }
                 h.close(false).await?;

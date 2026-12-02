@@ -320,7 +320,7 @@ enum Check {
     Status,
     Exact(f64),
     Text(&'static str),
-    Counter(Unit),
+    Counter(Unit, bool),
     Totalize(u16),
     Clock(Unit),
     ClockProgram(f64, f64),
@@ -519,14 +519,14 @@ impl Engine for Core {
                 }
                 Ok(None)
             }
-            Check::Counter(unit) => {
+            Check::Counter(unit, period) => {
                 let value = crate::qualified_scpi::decimal(body)?;
                 if value == 9.91e37
                     || value.abs() >= 1e30
                     || if unit == Unit::Percent {
                         !(0.0..=100.0).contains(&value)
                     } else {
-                        value <= 0.0 || unit == Unit::Hertz && value > 1e7
+                        value <= 0.0 || period && value < 1e-7 || unit == Unit::Hertz && value > 1e7
                     }
                 {
                     return Err(device());
@@ -801,7 +801,10 @@ impl Core {
                     Step::Query(format!(":COUN:GATE:TIME? (@{address})"), Check::Exact(gate)),
                     Step::Query("*STB?".into(), Check::Status),
                     Step::Write(format!(":COUN:INIT (@{address})")),
-                    Step::Query(format!(":COUN:DATA? (@{address})"), Check::Counter(unit)),
+                    Step::Query(
+                        format!(":COUN:DATA? (@{address})"),
+                        Check::Counter(unit, function == "PER"),
+                    ),
                 ]);
                 Ok(actions)
             }

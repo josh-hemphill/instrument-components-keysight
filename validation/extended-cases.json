@@ -13733,6 +13733,1083 @@
       "expected": {
         "kind": "unit"
       }
+    },
+    {
+      "id": "keysight.33210a|X|guard-malformed-burst-state",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetFrequency",
+          "arguments": {
+            "hz": 1000
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "SIN"
+        },
+        {
+          "kind": "query",
+          "message": ":BURS:STAT?",
+          "response": "garbage"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Parse"
+    },
+    {
+      "id": "keysight.33210a|X|guard-valid-burst-refusal",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetFrequency",
+          "arguments": {
+            "hz": 1000
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "SIN"
+        },
+        {
+          "kind": "query",
+          "message": ":BURS:STAT?",
+          "response": "1"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "InvalidArgument"
+    },
+    {
+      "id": "keysight.33210a|X|guard-malformed-pulse-shape",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetPulseWidth",
+          "arguments": {
+            "seconds": 0.0005
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "garbage"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Parse"
+    },
+    {
+      "id": "keysight.33210a|X|guard-valid-pulse-refusal",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetPulseWidth",
+          "arguments": {
+            "seconds": 0.0005
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "SIN"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "InvalidArgument"
+    },
+    {
+      "id": "keysight.33210a|X|guard-malformed-burst-shape",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetBurstState",
+          "arguments": {
+            "enabled": true
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":BURS:MODE?",
+          "response": "TRIG"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "garbage"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Parse"
+    },
+    {
+      "id": "keysight.33210a|X|guard-invalid-native-frequency",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetDutyCycle",
+          "arguments": {
+            "percent": 20
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "SQU"
+        },
+        {
+          "kind": "query",
+          "message": ":FREQ?",
+          "response": "-1"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Device"
+    },
+    {
+      "id": "keysight.33220a|X|guard-malformed-burst-state",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetFrequency",
+          "arguments": {
+            "hz": 1000
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "SIN"
+        },
+        {
+          "kind": "query",
+          "message": ":BURS:STAT?",
+          "response": "garbage"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Parse"
+    },
+    {
+      "id": "keysight.33220a|X|guard-valid-burst-refusal",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetFrequency",
+          "arguments": {
+            "hz": 1000
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "SIN"
+        },
+        {
+          "kind": "query",
+          "message": ":BURS:STAT?",
+          "response": "1"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "InvalidArgument"
+    },
+    {
+      "id": "keysight.33220a|X|guard-malformed-pulse-shape",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetPulseWidth",
+          "arguments": {
+            "seconds": 0.0005
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "garbage"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Parse"
+    },
+    {
+      "id": "keysight.33220a|X|guard-valid-pulse-refusal",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetPulseWidth",
+          "arguments": {
+            "seconds": 0.0005
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "SIN"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "InvalidArgument"
+    },
+    {
+      "id": "keysight.33220a|X|guard-malformed-burst-shape",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetBurstState",
+          "arguments": {
+            "enabled": true
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":BURS:MODE?",
+          "response": "TRIG"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "garbage"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Parse"
+    },
+    {
+      "id": "keysight.33220a|X|guard-invalid-native-frequency",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetDutyCycle",
+          "arguments": {
+            "percent": 20
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "SQU"
+        },
+        {
+          "kind": "query",
+          "message": ":FREQ?",
+          "response": "-1"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Device"
+    },
+    {
+      "id": "keysight.33210a|X|pulse-frequency-edge-preserved",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetFrequency",
+          "arguments": {
+            "hz": 1250000
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "PULS"
+        },
+        {
+          "kind": "query",
+          "message": ":BURS:STAT?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":PULS:PER?",
+          "response": "1e-06"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC:PULS:HOLD?",
+          "response": "WIDT"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC:PULS:WIDT?",
+          "response": "4e-07"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC:PULS:TRAN?",
+          "response": "6e-08"
+        },
+        {
+          "kind": "query",
+          "message": ":FREQ? MIN",
+          "response": "0.001"
+        },
+        {
+          "kind": "query",
+          "message": ":FREQ? MAX",
+          "response": "5000000.0"
+        },
+        {
+          "kind": "write",
+          "message": ":FREQ 1.2500000000000000E+06"
+        },
+        {
+          "kind": "query",
+          "message": ":FREQ?",
+          "response": "1250000"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC:PULS:WIDT?",
+          "response": "4e-07"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC:PULS:TRAN?",
+          "response": "6e-08"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expected": {
+        "kind": "unit"
+      }
+    },
+    {
+      "id": "keysight.33210a|X|pulse-frequency-edge-drift",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetFrequency",
+          "arguments": {
+            "hz": 1250000
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "PULS"
+        },
+        {
+          "kind": "query",
+          "message": ":BURS:STAT?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":PULS:PER?",
+          "response": "1e-06"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC:PULS:HOLD?",
+          "response": "WIDT"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC:PULS:WIDT?",
+          "response": "4e-07"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC:PULS:TRAN?",
+          "response": "6e-08"
+        },
+        {
+          "kind": "query",
+          "message": ":FREQ? MIN",
+          "response": "0.001"
+        },
+        {
+          "kind": "query",
+          "message": ":FREQ? MAX",
+          "response": "5000000.0"
+        },
+        {
+          "kind": "write",
+          "message": ":FREQ 1.2500000000000000E+06"
+        },
+        {
+          "kind": "query",
+          "message": ":FREQ?",
+          "response": "1250000"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC:PULS:WIDT?",
+          "response": "4e-07"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC:PULS:TRAN?",
+          "response": "4e-08"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Device"
+    },
+    {
+      "id": "keysight.33210a|X|pulse-frequency-strict-edge-equality",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetFrequency",
+          "arguments": {
+            "hz": 5000000
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "PULS"
+        },
+        {
+          "kind": "query",
+          "message": ":BURS:STAT?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":PULS:PER?",
+          "response": "5e-07"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC:PULS:HOLD?",
+          "response": "WIDT"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC:PULS:WIDT?",
+          "response": "1.2e-07"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC:PULS:TRAN?",
+          "response": "5e-08"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "InvalidArgument"
+    },
+    {
+      "id": "keysight.33220a|X|pulse-frequency-edge-preserved",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetFrequency",
+          "arguments": {
+            "hz": 1250000
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "PULS"
+        },
+        {
+          "kind": "query",
+          "message": ":BURS:STAT?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":PULS:PER?",
+          "response": "1e-06"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC:PULS:HOLD?",
+          "response": "WIDT"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC:PULS:WIDT?",
+          "response": "4e-07"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC:PULS:TRAN?",
+          "response": "6e-08"
+        },
+        {
+          "kind": "query",
+          "message": ":FREQ? MIN",
+          "response": "0.0005"
+        },
+        {
+          "kind": "query",
+          "message": ":FREQ? MAX",
+          "response": "5000000.0"
+        },
+        {
+          "kind": "write",
+          "message": ":FREQ 1.2500000000000000E+06"
+        },
+        {
+          "kind": "query",
+          "message": ":FREQ?",
+          "response": "1250000"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC:PULS:WIDT?",
+          "response": "4e-07"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC:PULS:TRAN?",
+          "response": "6e-08"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expected": {
+        "kind": "unit"
+      }
+    },
+    {
+      "id": "keysight.33220a|X|pulse-frequency-edge-drift",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetFrequency",
+          "arguments": {
+            "hz": 1250000
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "PULS"
+        },
+        {
+          "kind": "query",
+          "message": ":BURS:STAT?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":PULS:PER?",
+          "response": "1e-06"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC:PULS:HOLD?",
+          "response": "WIDT"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC:PULS:WIDT?",
+          "response": "4e-07"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC:PULS:TRAN?",
+          "response": "6e-08"
+        },
+        {
+          "kind": "query",
+          "message": ":FREQ? MIN",
+          "response": "0.0005"
+        },
+        {
+          "kind": "query",
+          "message": ":FREQ? MAX",
+          "response": "5000000.0"
+        },
+        {
+          "kind": "write",
+          "message": ":FREQ 1.2500000000000000E+06"
+        },
+        {
+          "kind": "query",
+          "message": ":FREQ?",
+          "response": "1250000"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC:PULS:WIDT?",
+          "response": "4e-07"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC:PULS:TRAN?",
+          "response": "4e-08"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Device"
+    },
+    {
+      "id": "keysight.33220a|X|pulse-frequency-strict-edge-equality",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetFrequency",
+          "arguments": {
+            "hz": 5000000
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "PULS"
+        },
+        {
+          "kind": "query",
+          "message": ":BURS:STAT?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":PULS:PER?",
+          "response": "5e-07"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC:PULS:HOLD?",
+          "response": "WIDT"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC:PULS:WIDT?",
+          "response": "1.2e-07"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC:PULS:TRAN?",
+          "response": "5e-08"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "InvalidArgument"
+    },
+    {
+      "id": "keysight.34980a|X|PER-policy-1e-12",
+      "calls": [
+        {
+          "operation": "CounterMeasurePeriodChannel",
+          "arguments": {
+            "channel": 3301,
+            "gate_seconds": 0.001
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "write",
+          "message": ":CONF:COUN:PER 1.00000000000E-03,(@3301)"
+        },
+        {
+          "kind": "query",
+          "message": ":COUN:THR:VOLT? (@3301)",
+          "response": "2.5"
+        },
+        {
+          "kind": "query",
+          "message": ":COUN:FUNC? (@3301)",
+          "response": "PER"
+        },
+        {
+          "kind": "query",
+          "message": ":COUN:GATE:SOUR? (@3301)",
+          "response": "INT"
+        },
+        {
+          "kind": "query",
+          "message": ":COUN:GATE:TIME? (@3301)",
+          "response": "0.001"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "write",
+          "message": ":COUN:INIT (@3301)"
+        },
+        {
+          "kind": "query",
+          "message": ":COUN:DATA? (@3301)",
+          "response": "1e-12"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Device"
+    },
+    {
+      "id": "keysight.34980a|X|PER-policy-1e-07",
+      "calls": [
+        {
+          "operation": "CounterMeasurePeriodChannel",
+          "arguments": {
+            "channel": 3301,
+            "gate_seconds": 0.001
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "write",
+          "message": ":CONF:COUN:PER 1.00000000000E-03,(@3301)"
+        },
+        {
+          "kind": "query",
+          "message": ":COUN:THR:VOLT? (@3301)",
+          "response": "2.5"
+        },
+        {
+          "kind": "query",
+          "message": ":COUN:FUNC? (@3301)",
+          "response": "PER"
+        },
+        {
+          "kind": "query",
+          "message": ":COUN:GATE:SOUR? (@3301)",
+          "response": "INT"
+        },
+        {
+          "kind": "query",
+          "message": ":COUN:GATE:TIME? (@3301)",
+          "response": "0.001"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "write",
+          "message": ":COUN:INIT (@3301)"
+        },
+        {
+          "kind": "query",
+          "message": ":COUN:DATA? (@3301)",
+          "response": "1e-07"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expected": {
+        "kind": "quantity",
+        "value": 1e-07,
+        "unit": "Second"
+      }
+    },
+    {
+      "id": "keysight.34980a|X|PER-policy-1.01e-07",
+      "calls": [
+        {
+          "operation": "CounterMeasurePeriodChannel",
+          "arguments": {
+            "channel": 3301,
+            "gate_seconds": 0.001
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "write",
+          "message": ":CONF:COUN:PER 1.00000000000E-03,(@3301)"
+        },
+        {
+          "kind": "query",
+          "message": ":COUN:THR:VOLT? (@3301)",
+          "response": "2.5"
+        },
+        {
+          "kind": "query",
+          "message": ":COUN:FUNC? (@3301)",
+          "response": "PER"
+        },
+        {
+          "kind": "query",
+          "message": ":COUN:GATE:SOUR? (@3301)",
+          "response": "INT"
+        },
+        {
+          "kind": "query",
+          "message": ":COUN:GATE:TIME? (@3301)",
+          "response": "0.001"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "write",
+          "message": ":COUN:INIT (@3301)"
+        },
+        {
+          "kind": "query",
+          "message": ":COUN:DATA? (@3301)",
+          "response": "1.01e-07"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expected": {
+        "kind": "quantity",
+        "value": 1.01e-07,
+        "unit": "Second"
+      }
+    },
+    {
+      "id": "keysight.34980a|X|PWID-policy-1e-12",
+      "calls": [
+        {
+          "operation": "CounterMeasurePulseWidthChannel",
+          "arguments": {
+            "channel": 3301,
+            "gate_seconds": 0.001
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "write",
+          "message": ":CONF:COUN:PWID 1.00000000000E-03,(@3301)"
+        },
+        {
+          "kind": "query",
+          "message": ":COUN:THR:VOLT? (@3301)",
+          "response": "2.5"
+        },
+        {
+          "kind": "query",
+          "message": ":COUN:FUNC? (@3301)",
+          "response": "PWID"
+        },
+        {
+          "kind": "query",
+          "message": ":COUN:GATE:SOUR? (@3301)",
+          "response": "INT"
+        },
+        {
+          "kind": "query",
+          "message": ":COUN:GATE:TIME? (@3301)",
+          "response": "0.001"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "write",
+          "message": ":COUN:INIT (@3301)"
+        },
+        {
+          "kind": "query",
+          "message": ":COUN:DATA? (@3301)",
+          "response": "1e-12"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expected": {
+        "kind": "quantity",
+        "value": 1e-12,
+        "unit": "Second"
+      }
     }
   ]
 }

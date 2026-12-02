@@ -252,6 +252,7 @@ enum Check {
     WidthBefore,
     FrequencyPulse(f64),
     WidthAfter,
+    EdgeAfter,
     ReadPulseEdge,
     ReadPulseWidth,
     BurstMode(bool),
@@ -456,6 +457,10 @@ impl Engine for Core {
                 s.push(when(
                     Check::IfShape("PULS"),
                     q(":FUNC:PULS:WIDT?", Check::WidthAfter),
+                ));
+                s.push(when(
+                    Check::IfShape("PULS"),
+                    q(":FUNC:PULS:TRAN?", Check::EdgeAfter),
                 ));
             }
             FunctionGeneratorReadFrequency => s.extend([
@@ -720,7 +725,15 @@ impl Engine for Core {
                 }
             }
             Check::Exact(t) | Check::Shape(t) => {
-                if ["VPP", "VRMS", "DBM"].contains(&t) && !["VPP", "VRMS", "DBM"].contains(&b) {
+                let family: &[&str] = match t {
+                    "VPP" | "VRMS" | "DBM" => &["VPP", "VRMS", "DBM"],
+                    "0" | "1" => &["0", "1"],
+                    "WIDT" | "DCYC" => &["WIDT", "DCYC"],
+                    "INV" | "NORM" => &["INV", "NORM"],
+                    "IMM" | "EXT" | "BUS" => &["IMM", "EXT", "BUS"],
+                    _ => &["SIN", "SQU", "RAMP", "PULS", "NOIS", "DC", "USER"],
+                };
+                if !family.contains(&b) {
                     return Err(parse());
                 }
                 if b != t {
@@ -834,6 +847,12 @@ impl Engine for Core {
                     return Err(bad());
                 }
                 s.expected_width = width;
+                s.edge = edge;
+            }
+            Check::EdgeAfter => {
+                if number(b)? != s.edge {
+                    return Err(device());
+                }
             }
             Check::ReadPulseEdge => s.edge = number(b)?,
             Check::ReadPulseWidth => {
@@ -863,6 +882,9 @@ impl Engine for Core {
                 s.burst_mode = b.into();
             }
             Check::BurstShape => {
+                if !["SIN", "SQU", "RAMP", "PULS", "NOIS", "DC", "USER"].contains(&b) {
+                    return Err(parse());
+                }
                 // Burst waveform applicability differs from continuous output.
                 let supported = ["SIN", "SQU", "RAMP"].contains(&b)
                     || self.model == Model::Agilent33220A
@@ -947,6 +969,7 @@ impl Engine for Core {
             Check::PulseEdge(v) => pulse(self.model, s.period, number(b)?, v, false)?,
             Check::SquareDuty(v) => {
                 let f = number(b)?;
+                self.frequency_in("SQU", f).map_err(|_| device())?;
                 let (a, z) = if f
                     <= if self.model == Model::Agilent33210A {
                         5e6

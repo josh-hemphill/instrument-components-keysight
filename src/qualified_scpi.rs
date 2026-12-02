@@ -935,16 +935,17 @@ impl Engine for Core {
             } else {
                 256
             },
-            exclusive_session: self.model == Model::Agilent34401A
-                && matches!(
-                    op,
-                    CatalogOperation::DmmConfigureVoltageDcIntegration
-                        | CatalogOperation::DmmConfigureVoltageAcBandwidth
-                        | CatalogOperation::DmmRead
-                        | CatalogOperation::DmmFetch
-                        | CatalogOperation::DmmInitiate
-                        | CatalogOperation::DmmArmImmediate
-                ),
+            exclusive_session: self.model == Model::Agilent53132A
+                || self.model == Model::Agilent34401A
+                    && matches!(
+                        op,
+                        CatalogOperation::DmmConfigureVoltageDcIntegration
+                            | CatalogOperation::DmmConfigureVoltageAcBandwidth
+                            | CatalogOperation::DmmRead
+                            | CatalogOperation::DmmFetch
+                            | CatalogOperation::DmmInitiate
+                            | CatalogOperation::DmmArmImmediate
+                    ),
             addressed_clear: matches!(
                 op,
                 CatalogOperation::DeviceClear | CatalogOperation::AbortAndReset
