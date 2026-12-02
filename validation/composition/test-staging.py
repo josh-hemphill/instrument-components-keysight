@@ -18,7 +18,7 @@ class StagingTests(unittest.TestCase):
             nupkg=artifact/('InstrumentComponents.Drivers.Siglent.'+VERSION+'.nupkg');nupkg.write_bytes(b'synthetic next audit')
             rows=[dict(package='instrument-driver-siglent',file=crate.name,sha256=hashlib.sha256(crate.read_bytes()).hexdigest()),dict(package='InstrumentComponents.Drivers.Siglent',file=nupkg.name,sha256=hashlib.sha256(nupkg.read_bytes()).hexdigest())]
             (artifact/'packages.json').write_text(json.dumps(dict(mode='pinned-sdk-artifact-bootstrap',driverPackages=rows)))
-            lock=dict(sdkCommit='a'*40,qualificationHelpers=dict(payloadCommit='a'*40,loggerSha256=hashlib.sha256(b'logger\n').hexdigest()),drivers=[dict(vendor='siglent',sourceCommit='b'*40,goldenFiles={})])
+            lock=dict(version=VERSION,sdkCommit='a'*40,qualificationHelpers=dict(payloadCommit='a'*40,loggerSha256=hashlib.sha256(b'logger\n').hexdigest()),drivers=[dict(vendor='siglent',sourceCommit='b'*40,goldenFiles={})])
             (root/'composition-lock.json').write_text(json.dumps(lock))
             feeds=types.ModuleType('instrument_driver_tools.feeds');feeds.VERSION=VERSION
             feeds.prepare=lambda *args:dict(cargoRegistry=str(registry),nugetFeed=str(nuget))

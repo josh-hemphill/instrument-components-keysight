@@ -16,6 +16,8 @@ internal static class ComposedRegistration
             var model=id=="keysight.hp5334a"?Hp5334Model.Hp5334A:Hp5334Model.Hp5334B;
             yield return new Hp5334Factory(model,Hp5334Commissioning.NativeInternalGatingConfirmed,io,io);
         }
+        foreach(var model in new[]{Source332xModel.Agilent33210A,Source332xModel.Agilent33220A})
+            yield return new Source332xFactory(model,[new(new("scpi","fixture"),Source332xCommissioning.NormalModeOutputProgrammingAuthorized)],io,io);
         if(required.Count!=0)throw new InvalidOperationException("Missing commissioned fixtures: "+string.Join(",",required));
     }
 }

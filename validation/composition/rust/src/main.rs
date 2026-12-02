@@ -27,7 +27,7 @@ fn factories(io: Arc<Script>) -> Result<Vec<Arc<dyn DriverFactory>>> {
         io.clone(),
         &BTreeMap::new(),
     )?);
-    all.extend(keysight::composed_additions(&io, false)?);
+    all=instrument_driver_keysight::compose_factories(all,keysight::composed_additions(&io,false)?)?;
     all.extend(tektronix::composed_additions(&io, false)?);
     Ok(all)
 }
@@ -59,7 +59,7 @@ fn combined(io: Arc<Script>) -> Result<Vec<Arc<dyn DriverFactory>>> {
         io.clone(),
         &BTreeMap::new(),
     )?);
-    all.extend(keysight::composed_additions(&io, true)?);
+    all=instrument_driver_keysight::compose_factories(all,keysight::composed_additions(&io,true)?)?;
     all.extend(tektronix::composed_additions(&io, true)?);
     Ok(all)
 }
@@ -140,6 +140,8 @@ fn matching() -> Result<()> {
     assert!(hints >= 47);
     println!("PASS actual registration evidence: {hints} identity rules, {usb} product rules; explicit device factories are checked below");
     for id in [
+        "keysight.33210a",
+        "keysight.33220a",
         "keysight.34401a",
         "keysight.33120a",
         "keysight.53132a",
