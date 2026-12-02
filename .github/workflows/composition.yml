@@ -24,10 +24,10 @@ permissions:
 jobs:
   sdk:
     if: ${{ !inputs.reuse_sdk_artifacts }}
-    uses: josh-hemphill/instrument-components/.github/workflows/driver-sdk.yml@9aa34cf6740baf3671eb6d84864e9fe16aca80ae
+    uses: josh-hemphill/instrument-components/.github/workflows/driver-sdk.yml@3d4a900d0227a1d1e192ed6463b311fd101c5753
     with:
       source_repository: josh-hemphill/instrument-components
-      source_ref: 9aa34cf6740baf3671eb6d84864e9fe16aca80ae
+      source_ref: 3d4a900d0227a1d1e192ed6463b311fd101c5753
   composition:
     needs: sdk
     if: ${{ always() && (needs.sdk.result == 'success' || (inputs.reuse_sdk_artifacts && needs.sdk.result == 'skipped')) }}
@@ -92,13 +92,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: josh-hemphill/instrument-components
-          ref: 9aa34cf6740baf3671eb6d84864e9fe16aca80ae
+          ref: 3d4a900d0227a1d1e192ed6463b311fd101c5753
           path: standards-bootstrap
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: josh-hemphill/instrument-components
-          ref: 9aa34cf6740baf3671eb6d84864e9fe16aca80ae
+          ref: 3d4a900d0227a1d1e192ed6463b311fd101c5753
           path: preview-helper
           sparse-checkout: |
             .gitignore
