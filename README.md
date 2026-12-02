@@ -2,7 +2,7 @@
 
 ## Unreleased development capabilities
 
-This branch targets unpublished `0.4.0-alpha.1` with the exact matching SDK. Use verified CI development feeds before publication; registry installation commands below are explicitly for the historical published0.3 baseline. The [candidate integration guide](https://github.com/josh-hemphill/instrument-components/blob/90df70e136c38c4f652ea9661afaeb851c20c9b7/docs-site/docs/csharp/extended-capability-migration.md) describes host composition.
+This branch targets unpublished `0.4.0-alpha.1` with the exact matching SDK. Use verified CI development feeds before publication; registry installation commands below are explicitly for the historical published0.3 baseline. The [candidate integration guide](https://github.com/josh-hemphill/instrument-components/blob/c4b48f366f34a6718c7770ef54120edd6f1b165d/docs-site/docs/csharp/extended-capability-migration.md) describes host composition.
 
 The current source expands the earlier 0.3 subsets. These additions require a new preview version and matching SDK; publication and hardware validation are separate gates. The older release tables below describe the baseline, not the expanded development API. See the [development contracts](spec/extended-capabilities.md) for model/option applicability, native commands, recovery and deliberate exclusions.
 
