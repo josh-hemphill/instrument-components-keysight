@@ -981,7 +981,7 @@ impl Engine for Core {
                     (40.0, 60.0)
                 };
                 if !(a..=z).contains(&v) {
-                    return Err(device());
+                    return Err(bad());
                 }
             }
         }

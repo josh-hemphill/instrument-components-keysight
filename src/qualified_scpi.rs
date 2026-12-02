@@ -168,7 +168,7 @@ impl Factory {
         Ok(Core {
             model: self.model,
             channel: 1,
-            gate_ms: 100,
+            gate_ticks: 10_000,
             revision2: self
                 .revision2
                 .contains(&tx::endpoint_key(&context.candidate.endpoint)),
@@ -314,22 +314,32 @@ fn within(value: f64, min: f64, max: f64) -> bool {
 fn pair(vpp: f64, offset: f64) -> bool {
     offset.abs() + vpp / 2.0 <= 5.0 && offset.abs() <= 2.0 * vpp
 }
-fn gate_ms(seconds: f64) -> Result<u32> {
+// Integer::is_multiple_of is newer than the SDK Rust 1.85 baseline.
+#[allow(clippy::manual_is_multiple_of)]
+fn gate_ticks(seconds: f64) -> Result<u32> {
     if within(seconds, 0.001, 1000.0) {
-        let value = (seconds * 1000.0).round() as u32;
-        if seconds == f64::from(value) / 1000.0 {
-            return Ok(value);
+        let ticks = (seconds * 100_000.0).round() as u32;
+        if seconds == f64::from(ticks) / 100_000.0 && (ticks < 10_000 || ticks % 100 == 0) {
+            return Ok(ticks);
         }
     }
     Err(error(
         ErrorKind::InvalidArgument,
-        "Gate requires 1..1000000 integer milliseconds",
+        "Gate requires 10-us steps below 100 ms and 1-ms steps from 100 ms to 1000 s",
     ))
+}
+#[allow(clippy::manual_is_multiple_of)]
+fn gate_text(ticks: u32) -> String {
+    if ticks % 100 == 0 {
+        format!("{}.{:03}", ticks / 100_000, ticks % 100_000 / 100)
+    } else {
+        format!("{}.{:05}", ticks / 100_000, ticks % 100_000)
+    }
 }
 struct Core {
     model: Model,
     channel: u32,
-    gate_ms: u32,
+    gate_ticks: u32,
     revision2: bool,
     dmm_unit: Option<Unit>,
     dmm_configuration: Option<CatalogRequest>,
@@ -610,7 +620,7 @@ impl Engine for Core {
                     return Ok(vec![]);
                 }
                 CounterSetGateTime { seconds } => {
-                    gate_ms(*seconds)?;
+                    gate_ticks(*seconds)?;
                     return Ok(vec![]);
                 }
                 Abort => {
@@ -664,15 +674,14 @@ impl Engine for Core {
                 Step::Write(":SENS:FREQ:ARM:STAR:SOUR IMM".into()),
                 Step::Write(":SENS:FREQ:ARM:STOP:SOUR TIM".into()),
                 Step::Write(format!(
-                    ":SENS:FREQ:ARM:STOP:TIM {}.{:03}",
-                    self.gate_ms / 1000,
-                    self.gate_ms % 1000
+                    ":SENS:FREQ:ARM:STOP:TIM {}",
+                    gate_text(self.gate_ticks)
                 )),
                 Step::Query(":SENS:FREQ:ARM:STAR:SOUR?".into(), Check::Text("IMM")),
                 Step::Query(":SENS:FREQ:ARM:STOP:SOUR?".into(), Check::Text("TIM")),
                 Step::Query(
                     ":SENS:FREQ:ARM:STOP:TIM?".into(),
-                    Check::Exact(f64::from(self.gate_ms) / 1000.0),
+                    Check::Exact(f64::from(self.gate_ticks) / 100_000.0),
                 ),
                 Step::Write(":FORM ASC".into()),
                 Step::Query(":FORM?".into(), Check::Text("ASC")),
@@ -924,7 +933,7 @@ impl Engine for Core {
         self.continuous = false;
         self.inputs.clear();
         self.channel = 1;
-        self.gate_ms = 100;
+        self.gate_ticks = 10_000;
     }
     fn requirements(&self, op: CatalogOperation) -> instrument_scpi::MessageCapabilities {
         instrument_scpi::MessageCapabilities {
@@ -974,7 +983,7 @@ impl Engine for Core {
             self.continuous = false;
             if matches!(request, Reset | AbortAndReset) {
                 self.channel = 1;
-                self.gate_ms = 100;
+                self.gate_ticks = 10_000;
                 self.inputs.clear();
             }
             return;
@@ -1005,7 +1014,7 @@ impl Engine for Core {
             match request {
                 CounterSelectChannel { channel } => self.channel = *channel,
                 CounterSetGateTime { seconds } => {
-                    self.gate_ms = gate_ms(*seconds).expect("validated gate")
+                    self.gate_ticks = gate_ticks(*seconds).expect("validated gate")
                 }
                 CounterConfigureInput { channel, .. } => {
                     self.inputs.insert(*channel, request.clone());
@@ -1074,10 +1083,7 @@ fn conditioning(request: &CatalogRequest) -> Vec<Step<Check>> {
                 ":SENS:EVEN{channel}:LEV:ABS {}V",
                 real12(*level_volts)
             )),
-            Step::Query(
-                format!(":INP{channel}:ATT?"),
-                Check::Exact(f64::from(*attenuation)),
-            ),
+            Step::Query(format!(":INP{channel}:ATT?"), Check::Exact(*attenuation)),
             Step::Query(
                 format!(":INP{channel}:COUP?"),
                 Check::Text(if *coupling == SignalCoupling::Ac {
