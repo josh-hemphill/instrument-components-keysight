@@ -48,7 +48,7 @@ for n,v in [('zero',0),('negative',-1),('too-small',.000999),('off-grid',.001000
 for channel in [0,3,4294967295]:a.append(case('53132a','invalid-channel-'+str(channel),[call('CounterSelectChannel',channel=channel)],[],error='InvalidArgument'))
 for n,body,value in [('one-digit','1E0',1),('unsigned','1.25E+3',1250),('lower-e','1.25e3',1250),('max-significant','1.23456789012345E+0',1.23456789012345),('leading-zeros','0001.25E+0',1.25)]:
  a.append(case('53132a','parse-'+n,[call('CounterMeasureFrequency')],counter_steps(body=body),qty(value,'Hertz')))
-for n,body,error in [('nan-sentinel','+9.91E+37','Device'),('zero','0E0','Device'),('negative','-1.25E3','Device'),('underflow','1E-999','Device'),('no-exponent','1.25','Parse'),('sixteen-significant','1.234567890123456E+0','Parse'),('leading-space',' 1E0','Parse'),('trailing-space','1E0 ','Parse'),('no-frac','1.E0','Parse'),('no-leading','.1E0','Parse'),('unit','1E0HZ','Parse'),('csv','1E0,2E0','Parse'),('nan','NaN','Parse'),('infinity','Inf','Parse'),('overflow','1E999','Parse'),('binary','#131E0','Parse')]:
+for n,body,error in [('nan-sentinel','+9.91E+37','Device'),('zero','0E0','Device'),('negative','-1.25E3','Device'),('underflow','1E-999','Parse'),('no-exponent','1.25','Parse'),('sixteen-significant','1.234567890123456E+0','Parse'),('leading-space',' 1E0','Parse'),('trailing-space','1E0 ','Parse'),('no-frac','1.E0','Parse'),('no-leading','.1E0','Parse'),('unit','1E0HZ','Parse'),('csv','1E0,2E0','Parse'),('nan','NaN','Parse'),('infinity','Inf','Parse'),('overflow','1E999','Parse'),('binary','#131E0','Parse')]:
  a.append(case('53132a','reject-'+n,[call('CounterMeasureFrequency')],counter_steps(body=body),error=error))
 for i,step in enumerate(counter_steps()):
  for error in ['Transport','Timeout']:

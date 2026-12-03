@@ -1485,7 +1485,7 @@
           "kind": "close"
         }
       ],
-      "expectedError": "Device"
+      "expectedError": "Parse"
     },
     {
       "id": "keysight.53132a|E|reject-no-exponent",

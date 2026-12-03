@@ -19156,7 +19156,7 @@ ScriptStep::Query(":SYST:ERR?".into(), Ok("+0,\"No error\"".into())),
 ScriptStep::Query(":READ:FREQ?".into(), Ok("1E-999".into())),
 ScriptStep::Close(Ok(())),
 ],
-expected: None, expected_error: Some(ErrorKind::Device) },
+expected: None, expected_error: Some(ErrorKind::Parse) },
 CatalogCase { id: "keysight.53132a|E|reject-no-exponent", calls: vec![
 CatalogRequest::CounterMeasureFrequency,
 ], script: vec![

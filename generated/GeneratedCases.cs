@@ -19159,7 +19159,7 @@ new ScriptStep("query", ":SYST:ERR?", "+0,\"No error\"", null),
 new ScriptStep("query", ":READ:FREQ?", "1E-999", null),
 new ScriptStep("close", "", "", null),
 },
-null, DriverErrorKind.Device),
+null, DriverErrorKind.Parse),
 new CatalogCase("keysight.53132a|E|reject-no-exponent", new CatalogRequest[] {
 new CounterMeasureFrequencyRequest(),
 }, new ScriptStep[] {
