@@ -291,8 +291,17 @@ pub(crate) fn decimal(body: &str) -> Result<f64> {
     }
     body.parse::<f64>()
         .ok()
-        .filter(|v| v.is_finite())
-        .ok_or_else(|| error(ErrorKind::Parse, "Nonfinite scalar"))
+        .filter(|v| {
+            v.is_finite()
+                && (*v != 0.0
+                    || !body
+                        .split(['E', 'e'])
+                        .next()
+                        .unwrap_or(body)
+                        .bytes()
+                        .any(|b| matches!(b, b'1'..=b'9')))
+        })
+        .ok_or_else(|| error(ErrorKind::Parse, "Nonfinite scalar or nonzero underflow"))
 }
 fn bounded(body: &str) -> Result<f64> {
     let value = decimal(body)?;

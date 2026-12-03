@@ -3034,5 +3034,123 @@ CatalogRequest::FunctionGeneratorSetDutyCycle { percent: 81.0 },
 ScriptStep::Close(Ok(())),
 ],
 expected: None, expected_error: Some(ErrorKind::InvalidArgument) },
+CatalogCase { id: "keysight.33210a|X|guard-offset-positive-underflow", calls: vec![
+CatalogRequest::FunctionGeneratorReadOffset,
+], script: vec![
+ScriptStep::Query("*STB?".into(), Ok("0".into())),
+ScriptStep::Query(":VOLT:OFFS?".into(), Ok("1e-999".into())),
+ScriptStep::Close(Ok(())),
+],
+expected: None, expected_error: Some(ErrorKind::Parse) },
+CatalogCase { id: "keysight.33210a|X|guard-offset-negative-underflow", calls: vec![
+CatalogRequest::FunctionGeneratorReadOffset,
+], script: vec![
+ScriptStep::Query("*STB?".into(), Ok("0".into())),
+ScriptStep::Query(":VOLT:OFFS?".into(), Ok("-1e-999".into())),
+ScriptStep::Close(Ok(())),
+],
+expected: None, expected_error: Some(ErrorKind::Parse) },
+CatalogCase { id: "keysight.33210a|X|offset-exponent-zero", calls: vec![
+CatalogRequest::FunctionGeneratorReadOffset,
+], script: vec![
+ScriptStep::Query("*STB?".into(), Ok("0".into())),
+ScriptStep::Query(":VOLT:OFFS?".into(), Ok("-0.000e-999".into())),
+ScriptStep::Query("*STB?".into(), Ok("0".into())),
+ScriptStep::Close(Ok(())),
+],
+expected: Some(CatalogReply::Quantity(Quantity { value: 0.0, unit: Unit::Volt, status: MeasurementStatus::Valid })), expected_error: None },
+CatalogCase { id: "keysight.33210a|X|offset-small-finite", calls: vec![
+CatalogRequest::FunctionGeneratorReadOffset,
+], script: vec![
+ScriptStep::Query("*STB?".into(), Ok("0".into())),
+ScriptStep::Query(":VOLT:OFFS?".into(), Ok("1e-300".into())),
+ScriptStep::Query("*STB?".into(), Ok("0".into())),
+ScriptStep::Close(Ok(())),
+],
+expected: Some(CatalogReply::Quantity(Quantity { value: 1e-300, unit: Unit::Volt, status: MeasurementStatus::Valid })), expected_error: None },
+CatalogCase { id: "keysight.33210a|X|guard-program-offset-before-underflow", calls: vec![
+CatalogRequest::FunctionGeneratorProgramAmplitude { value: 1.004, amplitude_unit: AmplitudeUnit::Vrms, maximum_error: 0.005 },
+], script: vec![
+ScriptStep::Query("*STB?".into(), Ok("0".into())),
+ScriptStep::Query(":FUNC?".into(), Ok("SIN".into())),
+ScriptStep::Query(":VOLT:UNIT?".into(), Ok("VRMS".into())),
+ScriptStep::Query(":VOLT:OFFS?".into(), Ok("1e-999".into())),
+ScriptStep::Close(Ok(())),
+],
+expected: None, expected_error: Some(ErrorKind::Parse) },
+CatalogCase { id: "keysight.33210a|X|guard-program-offset-after-underflow", calls: vec![
+CatalogRequest::FunctionGeneratorProgramAmplitude { value: 1.004, amplitude_unit: AmplitudeUnit::Vrms, maximum_error: 0.005 },
+], script: vec![
+ScriptStep::Query("*STB?".into(), Ok("0".into())),
+ScriptStep::Query(":FUNC?".into(), Ok("SIN".into())),
+ScriptStep::Query(":VOLT:UNIT?".into(), Ok("VRMS".into())),
+ScriptStep::Query(":VOLT:OFFS?".into(), Ok("0".into())),
+ScriptStep::Query(":VOLT? MIN".into(), Ok("0.0035".into())),
+ScriptStep::Query(":VOLT? MAX".into(), Ok("3.5355".into())),
+ScriptStep::Write(":VOLT 1.0040000000000000E+00 VRMS".into()),
+ScriptStep::Query(":VOLT?".into(), Ok("1.0".into())),
+ScriptStep::Query(":VOLT:OFFS?".into(), Ok("1e-999".into())),
+ScriptStep::Close(Ok(())),
+],
+expected: None, expected_error: Some(ErrorKind::Parse) },
+CatalogCase { id: "keysight.33220a|X|guard-offset-positive-underflow", calls: vec![
+CatalogRequest::FunctionGeneratorReadOffset,
+], script: vec![
+ScriptStep::Query("*STB?".into(), Ok("0".into())),
+ScriptStep::Query(":VOLT:OFFS?".into(), Ok("1e-999".into())),
+ScriptStep::Close(Ok(())),
+],
+expected: None, expected_error: Some(ErrorKind::Parse) },
+CatalogCase { id: "keysight.33220a|X|guard-offset-negative-underflow", calls: vec![
+CatalogRequest::FunctionGeneratorReadOffset,
+], script: vec![
+ScriptStep::Query("*STB?".into(), Ok("0".into())),
+ScriptStep::Query(":VOLT:OFFS?".into(), Ok("-1e-999".into())),
+ScriptStep::Close(Ok(())),
+],
+expected: None, expected_error: Some(ErrorKind::Parse) },
+CatalogCase { id: "keysight.33220a|X|offset-exponent-zero", calls: vec![
+CatalogRequest::FunctionGeneratorReadOffset,
+], script: vec![
+ScriptStep::Query("*STB?".into(), Ok("0".into())),
+ScriptStep::Query(":VOLT:OFFS?".into(), Ok("-0.000e-999".into())),
+ScriptStep::Query("*STB?".into(), Ok("0".into())),
+ScriptStep::Close(Ok(())),
+],
+expected: Some(CatalogReply::Quantity(Quantity { value: 0.0, unit: Unit::Volt, status: MeasurementStatus::Valid })), expected_error: None },
+CatalogCase { id: "keysight.33220a|X|offset-small-finite", calls: vec![
+CatalogRequest::FunctionGeneratorReadOffset,
+], script: vec![
+ScriptStep::Query("*STB?".into(), Ok("0".into())),
+ScriptStep::Query(":VOLT:OFFS?".into(), Ok("1e-300".into())),
+ScriptStep::Query("*STB?".into(), Ok("0".into())),
+ScriptStep::Close(Ok(())),
+],
+expected: Some(CatalogReply::Quantity(Quantity { value: 1e-300, unit: Unit::Volt, status: MeasurementStatus::Valid })), expected_error: None },
+CatalogCase { id: "keysight.33220a|X|guard-program-offset-before-underflow", calls: vec![
+CatalogRequest::FunctionGeneratorProgramAmplitude { value: 1.004, amplitude_unit: AmplitudeUnit::Vrms, maximum_error: 0.005 },
+], script: vec![
+ScriptStep::Query("*STB?".into(), Ok("0".into())),
+ScriptStep::Query(":FUNC?".into(), Ok("SIN".into())),
+ScriptStep::Query(":VOLT:UNIT?".into(), Ok("VRMS".into())),
+ScriptStep::Query(":VOLT:OFFS?".into(), Ok("1e-999".into())),
+ScriptStep::Close(Ok(())),
+],
+expected: None, expected_error: Some(ErrorKind::Parse) },
+CatalogCase { id: "keysight.33220a|X|guard-program-offset-after-underflow", calls: vec![
+CatalogRequest::FunctionGeneratorProgramAmplitude { value: 1.004, amplitude_unit: AmplitudeUnit::Vrms, maximum_error: 0.005 },
+], script: vec![
+ScriptStep::Query("*STB?".into(), Ok("0".into())),
+ScriptStep::Query(":FUNC?".into(), Ok("SIN".into())),
+ScriptStep::Query(":VOLT:UNIT?".into(), Ok("VRMS".into())),
+ScriptStep::Query(":VOLT:OFFS?".into(), Ok("0".into())),
+ScriptStep::Query(":VOLT? MIN".into(), Ok("0.0035".into())),
+ScriptStep::Query(":VOLT? MAX".into(), Ok("3.5355".into())),
+ScriptStep::Write(":VOLT 1.0040000000000000E+00 VRMS".into()),
+ScriptStep::Query(":VOLT?".into(), Ok("1.0".into())),
+ScriptStep::Query(":VOLT:OFFS?".into(), Ok("1e-999".into())),
+ScriptStep::Close(Ok(())),
+],
+expected: None, expected_error: Some(ErrorKind::Parse) },
 ] }
 }

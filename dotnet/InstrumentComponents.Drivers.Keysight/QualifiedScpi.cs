@@ -101,6 +101,8 @@ public sealed class QualifiedScpiFactory : IDriverFactory
         }
         if(i!=body.Length||!double.TryParse(body,NumberStyles.AllowLeadingSign|NumberStyles.AllowDecimalPoint|NumberStyles.AllowExponent,CultureInfo.InvariantCulture,out var value)||!double.IsFinite(value))
             throw Error(DriverErrorKind.Parse,"Unexpected or nonfinite scalar");
+        var mantissa=body.AsSpan(0,body.IndexOfAny(['E','e']) is var exponent && exponent>=0 ? exponent : body.Length);
+        if(value==0 && mantissa.IndexOfAnyInRange('1','9')>=0)throw Error(DriverErrorKind.Parse,"Nonzero scalar underflow");
         return value;
     }
     internal static double Bounded(string body)

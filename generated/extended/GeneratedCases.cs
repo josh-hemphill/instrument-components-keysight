@@ -3037,4 +3037,122 @@ new FunctionGeneratorSetDutyCycleRequest(81.0),
 new ScriptStep("close", "", "", null),
 },
 null, DriverErrorKind.InvalidArgument),
+new CatalogCase("keysight.33210a|X|guard-offset-positive-underflow", new CatalogRequest[] {
+new FunctionGeneratorReadOffsetRequest(),
+}, new ScriptStep[] {
+new ScriptStep("query", "*STB?", "0", null),
+new ScriptStep("query", ":VOLT:OFFS?", "1e-999", null),
+new ScriptStep("close", "", "", null),
+},
+null, DriverErrorKind.Parse),
+new CatalogCase("keysight.33210a|X|guard-offset-negative-underflow", new CatalogRequest[] {
+new FunctionGeneratorReadOffsetRequest(),
+}, new ScriptStep[] {
+new ScriptStep("query", "*STB?", "0", null),
+new ScriptStep("query", ":VOLT:OFFS?", "-1e-999", null),
+new ScriptStep("close", "", "", null),
+},
+null, DriverErrorKind.Parse),
+new CatalogCase("keysight.33210a|X|offset-exponent-zero", new CatalogRequest[] {
+new FunctionGeneratorReadOffsetRequest(),
+}, new ScriptStep[] {
+new ScriptStep("query", "*STB?", "0", null),
+new ScriptStep("query", ":VOLT:OFFS?", "-0.000e-999", null),
+new ScriptStep("query", "*STB?", "0", null),
+new ScriptStep("close", "", "", null),
+},
+new CatalogReply.Numeric(new Quantity(0.0, Unit.Volt, MeasurementStatus.Valid))),
+new CatalogCase("keysight.33210a|X|offset-small-finite", new CatalogRequest[] {
+new FunctionGeneratorReadOffsetRequest(),
+}, new ScriptStep[] {
+new ScriptStep("query", "*STB?", "0", null),
+new ScriptStep("query", ":VOLT:OFFS?", "1e-300", null),
+new ScriptStep("query", "*STB?", "0", null),
+new ScriptStep("close", "", "", null),
+},
+new CatalogReply.Numeric(new Quantity(1e-300, Unit.Volt, MeasurementStatus.Valid))),
+new CatalogCase("keysight.33210a|X|guard-program-offset-before-underflow", new CatalogRequest[] {
+new FunctionGeneratorProgramAmplitudeRequest(1.004, AmplitudeUnit.Vrms, 0.005),
+}, new ScriptStep[] {
+new ScriptStep("query", "*STB?", "0", null),
+new ScriptStep("query", ":FUNC?", "SIN", null),
+new ScriptStep("query", ":VOLT:UNIT?", "VRMS", null),
+new ScriptStep("query", ":VOLT:OFFS?", "1e-999", null),
+new ScriptStep("close", "", "", null),
+},
+null, DriverErrorKind.Parse),
+new CatalogCase("keysight.33210a|X|guard-program-offset-after-underflow", new CatalogRequest[] {
+new FunctionGeneratorProgramAmplitudeRequest(1.004, AmplitudeUnit.Vrms, 0.005),
+}, new ScriptStep[] {
+new ScriptStep("query", "*STB?", "0", null),
+new ScriptStep("query", ":FUNC?", "SIN", null),
+new ScriptStep("query", ":VOLT:UNIT?", "VRMS", null),
+new ScriptStep("query", ":VOLT:OFFS?", "0", null),
+new ScriptStep("query", ":VOLT? MIN", "0.0035", null),
+new ScriptStep("query", ":VOLT? MAX", "3.5355", null),
+new ScriptStep("write", ":VOLT 1.0040000000000000E+00 VRMS", "", null),
+new ScriptStep("query", ":VOLT?", "1.0", null),
+new ScriptStep("query", ":VOLT:OFFS?", "1e-999", null),
+new ScriptStep("close", "", "", null),
+},
+null, DriverErrorKind.Parse),
+new CatalogCase("keysight.33220a|X|guard-offset-positive-underflow", new CatalogRequest[] {
+new FunctionGeneratorReadOffsetRequest(),
+}, new ScriptStep[] {
+new ScriptStep("query", "*STB?", "0", null),
+new ScriptStep("query", ":VOLT:OFFS?", "1e-999", null),
+new ScriptStep("close", "", "", null),
+},
+null, DriverErrorKind.Parse),
+new CatalogCase("keysight.33220a|X|guard-offset-negative-underflow", new CatalogRequest[] {
+new FunctionGeneratorReadOffsetRequest(),
+}, new ScriptStep[] {
+new ScriptStep("query", "*STB?", "0", null),
+new ScriptStep("query", ":VOLT:OFFS?", "-1e-999", null),
+new ScriptStep("close", "", "", null),
+},
+null, DriverErrorKind.Parse),
+new CatalogCase("keysight.33220a|X|offset-exponent-zero", new CatalogRequest[] {
+new FunctionGeneratorReadOffsetRequest(),
+}, new ScriptStep[] {
+new ScriptStep("query", "*STB?", "0", null),
+new ScriptStep("query", ":VOLT:OFFS?", "-0.000e-999", null),
+new ScriptStep("query", "*STB?", "0", null),
+new ScriptStep("close", "", "", null),
+},
+new CatalogReply.Numeric(new Quantity(0.0, Unit.Volt, MeasurementStatus.Valid))),
+new CatalogCase("keysight.33220a|X|offset-small-finite", new CatalogRequest[] {
+new FunctionGeneratorReadOffsetRequest(),
+}, new ScriptStep[] {
+new ScriptStep("query", "*STB?", "0", null),
+new ScriptStep("query", ":VOLT:OFFS?", "1e-300", null),
+new ScriptStep("query", "*STB?", "0", null),
+new ScriptStep("close", "", "", null),
+},
+new CatalogReply.Numeric(new Quantity(1e-300, Unit.Volt, MeasurementStatus.Valid))),
+new CatalogCase("keysight.33220a|X|guard-program-offset-before-underflow", new CatalogRequest[] {
+new FunctionGeneratorProgramAmplitudeRequest(1.004, AmplitudeUnit.Vrms, 0.005),
+}, new ScriptStep[] {
+new ScriptStep("query", "*STB?", "0", null),
+new ScriptStep("query", ":FUNC?", "SIN", null),
+new ScriptStep("query", ":VOLT:UNIT?", "VRMS", null),
+new ScriptStep("query", ":VOLT:OFFS?", "1e-999", null),
+new ScriptStep("close", "", "", null),
+},
+null, DriverErrorKind.Parse),
+new CatalogCase("keysight.33220a|X|guard-program-offset-after-underflow", new CatalogRequest[] {
+new FunctionGeneratorProgramAmplitudeRequest(1.004, AmplitudeUnit.Vrms, 0.005),
+}, new ScriptStep[] {
+new ScriptStep("query", "*STB?", "0", null),
+new ScriptStep("query", ":FUNC?", "SIN", null),
+new ScriptStep("query", ":VOLT:UNIT?", "VRMS", null),
+new ScriptStep("query", ":VOLT:OFFS?", "0", null),
+new ScriptStep("query", ":VOLT? MIN", "0.0035", null),
+new ScriptStep("query", ":VOLT? MAX", "3.5355", null),
+new ScriptStep("write", ":VOLT 1.0040000000000000E+00 VRMS", "", null),
+new ScriptStep("query", ":VOLT?", "1.0", null),
+new ScriptStep("query", ":VOLT:OFFS?", "1e-999", null),
+new ScriptStep("close", "", "", null),
+},
+null, DriverErrorKind.Parse),
 }; }

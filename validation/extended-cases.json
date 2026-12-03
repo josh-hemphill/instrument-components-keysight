@@ -16357,6 +16357,446 @@
         }
       ],
       "expectedError": "InvalidArgument"
+    },
+    {
+      "id": "keysight.33210a|X|guard-offset-positive-underflow",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorReadOffset",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:OFFS?",
+          "response": "1e-999"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Parse"
+    },
+    {
+      "id": "keysight.33210a|X|guard-offset-negative-underflow",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorReadOffset",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:OFFS?",
+          "response": "-1e-999"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Parse"
+    },
+    {
+      "id": "keysight.33210a|X|offset-exponent-zero",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorReadOffset",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:OFFS?",
+          "response": "-0.000e-999"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expected": {
+        "kind": "quantity",
+        "value": 0,
+        "unit": "Volt"
+      }
+    },
+    {
+      "id": "keysight.33210a|X|offset-small-finite",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorReadOffset",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:OFFS?",
+          "response": "1e-300"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expected": {
+        "kind": "quantity",
+        "value": 1e-300,
+        "unit": "Volt"
+      }
+    },
+    {
+      "id": "keysight.33210a|X|guard-program-offset-before-underflow",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorProgramAmplitude",
+          "arguments": {
+            "value": 1.004,
+            "amplitude_unit": "Vrms",
+            "maximum_error": 0.005
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "SIN"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:UNIT?",
+          "response": "VRMS"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:OFFS?",
+          "response": "1e-999"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Parse"
+    },
+    {
+      "id": "keysight.33210a|X|guard-program-offset-after-underflow",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorProgramAmplitude",
+          "arguments": {
+            "value": 1.004,
+            "amplitude_unit": "Vrms",
+            "maximum_error": 0.005
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "SIN"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:UNIT?",
+          "response": "VRMS"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:OFFS?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT? MIN",
+          "response": "0.0035"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT? MAX",
+          "response": "3.5355"
+        },
+        {
+          "kind": "write",
+          "message": ":VOLT 1.0040000000000000E+00 VRMS"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT?",
+          "response": "1.0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:OFFS?",
+          "response": "1e-999"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Parse"
+    },
+    {
+      "id": "keysight.33220a|X|guard-offset-positive-underflow",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorReadOffset",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:OFFS?",
+          "response": "1e-999"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Parse"
+    },
+    {
+      "id": "keysight.33220a|X|guard-offset-negative-underflow",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorReadOffset",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:OFFS?",
+          "response": "-1e-999"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Parse"
+    },
+    {
+      "id": "keysight.33220a|X|offset-exponent-zero",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorReadOffset",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:OFFS?",
+          "response": "-0.000e-999"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expected": {
+        "kind": "quantity",
+        "value": 0,
+        "unit": "Volt"
+      }
+    },
+    {
+      "id": "keysight.33220a|X|offset-small-finite",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorReadOffset",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:OFFS?",
+          "response": "1e-300"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expected": {
+        "kind": "quantity",
+        "value": 1e-300,
+        "unit": "Volt"
+      }
+    },
+    {
+      "id": "keysight.33220a|X|guard-program-offset-before-underflow",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorProgramAmplitude",
+          "arguments": {
+            "value": 1.004,
+            "amplitude_unit": "Vrms",
+            "maximum_error": 0.005
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "SIN"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:UNIT?",
+          "response": "VRMS"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:OFFS?",
+          "response": "1e-999"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Parse"
+    },
+    {
+      "id": "keysight.33220a|X|guard-program-offset-after-underflow",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorProgramAmplitude",
+          "arguments": {
+            "value": 1.004,
+            "amplitude_unit": "Vrms",
+            "maximum_error": 0.005
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "SIN"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:UNIT?",
+          "response": "VRMS"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:OFFS?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT? MIN",
+          "response": "0.0035"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT? MAX",
+          "response": "3.5355"
+        },
+        {
+          "kind": "write",
+          "message": ":VOLT 1.0040000000000000E+00 VRMS"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT?",
+          "response": "1.0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:OFFS?",
+          "response": "1e-999"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Parse"
     }
   ]
 }
