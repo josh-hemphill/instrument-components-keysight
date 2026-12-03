@@ -5,6 +5,11 @@ public sealed record ConnectionBinding(string DriverId,Endpoint Endpoint,Invento
 /// <summary>Static registration. Model and connection bindings are frozen before IO.</summary>
 public static class Drivers
 {
+    /// <summary>Replace canonical registrations explicitly, preserving unique driver IDs.</summary>
+    public static IReadOnlyList<IDriverFactory> Compose(IEnumerable<IDriverFactory> defaults,IEnumerable<IDriverFactory> replacements) {
+        ArgumentNullException.ThrowIfNull(defaults);ArgumentNullException.ThrowIfNull(replacements);var copy=replacements.Take(4097).ToArray();if(copy.Length>4096||copy.Any(f=>f is null)||copy.Select(f=>f.Descriptor.Id).Distinct(StringComparer.Ordinal).Count()!=copy.Length)throw new DriverException(DriverErrorKind.DriverContractViolation,"Duplicate or excessive replacement factories");
+        var ids=copy.Select(f=>f.Descriptor.Id).ToHashSet(StringComparer.Ordinal);return defaults.Where(f=>!ids.Contains(f.Descriptor.Id)).Concat(copy).ToArray();
+    }
     public static IReadOnlyList<ScpiProfile> Profiles()=>GeneratedDrivers.GeneratedProfiles.Create();
     private static void Validate(IReadOnlyList<ScpiProfile> profiles,IReadOnlyDictionary<string,InventoryBinding>? bindings,IReadOnlyList<ConnectionBinding> connections)
     {

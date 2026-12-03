@@ -2,11 +2,16 @@
 use crate::message_backend::{self as tx, error, Engine, Step};
 use instrument_api::{catalog::*, *};
 use instrument_scpi::Connector;
-use std::{collections::BTreeSet, sync::Arc};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::Arc,
+};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Commissioning {
     Unknown,
     QualifiedNativeScalarConfirmed,
+    /// Normal-mode serial applicability >=3008A00860 commissioned against the manual.
+    QualifiedNativeTraceNormalModeConfirmed,
 }
 #[derive(Clone, Debug)]
 pub struct Binding {
@@ -15,12 +20,13 @@ pub struct Binding {
 }
 #[derive(Clone)]
 pub struct Factory {
-    routes: BTreeSet<(String, String)>,
+    routes: BTreeMap<(String, String), bool>,
     connector: Arc<dyn Connector>,
+    sweep_timeout: std::time::Duration,
     #[cfg(feature = "async")]
     native: Option<Arc<dyn instrument_scpi::AsyncConnector>>,
 }
-fn operations() -> BTreeSet<Operation> {
+fn scalar_operations() -> BTreeSet<Operation> {
     use CatalogOperation::*;
     [
         SpectrumAnalyzerSetCenterFrequency,
@@ -53,11 +59,19 @@ impl Factory {
                 "Bind1..4096 qualified native endpoints",
             ));
         }
-        let mut routes = BTreeSet::new();
+        let mut routes = BTreeMap::new();
         for binding in bindings {
             endpoint(&binding.endpoint)?;
-            if binding.commissioning != Commissioning::QualifiedNativeScalarConfirmed
-                || !routes.insert(tx::endpoint_key(&binding.endpoint))
+            if !matches!(
+                binding.commissioning,
+                Commissioning::QualifiedNativeScalarConfirmed
+                    | Commissioning::QualifiedNativeTraceNormalModeConfirmed
+            ) || routes
+                .insert(
+                    tx::endpoint_key(&binding.endpoint),
+                    binding.commissioning == Commissioning::QualifiedNativeTraceNormalModeConfirmed,
+                )
+                .is_some()
             {
                 return Err(error(
                     ErrorKind::InvalidArgument,
@@ -68,9 +82,20 @@ impl Factory {
         Ok(Self {
             routes,
             connector,
+            sweep_timeout: std::time::Duration::from_secs(60),
             #[cfg(feature = "async")]
             native: None,
         })
+    }
+    pub fn with_sweep_timeout(mut self, timeout: std::time::Duration) -> Result<Self> {
+        if timeout.is_zero() || timeout > std::time::Duration::from_secs(600) {
+            return Err(error(
+                ErrorKind::InvalidArgument,
+                "Sweep deadline outside0..600s",
+            ));
+        }
+        self.sweep_timeout = timeout;
+        Ok(self)
     }
     #[cfg(feature = "async")]
     pub fn with_native_connector(
@@ -84,7 +109,7 @@ impl Factory {
         endpoint(&context.candidate.endpoint)?;
         if !self
             .routes
-            .contains(&tx::endpoint_key(&context.candidate.endpoint))
+            .contains_key(&tx::endpoint_key(&context.candidate.endpoint))
         {
             return Err(error(
                 ErrorKind::InvalidArgument,
@@ -97,7 +122,18 @@ impl Factory {
                 "Required operation outside native scalar subset",
             ));
         }
-        Ok(Core)
+        let extended = self.routes[&tx::endpoint_key(&context.candidate.endpoint)];
+        if !context.required.is_subset(&core_operations(extended)) {
+            return Err(error(
+                ErrorKind::UnsupportedOperation,
+                "Trace commissioning required",
+            ));
+        }
+        Ok(Core {
+            extended,
+            sweep_timeout: self.sweep_timeout,
+            state: std::sync::Mutex::new(trace::State::default()),
+        })
     }
 }
 impl DriverFactory for Factory {
@@ -113,7 +149,7 @@ impl DriverFactory for Factory {
                     model: "3585B".into(),
                 })
                 .collect(),
-            operations: operations(),
+            operations: core_operations(self.routes.values().any(|extended| *extended)),
         }
     }
     fn execution_modes(&self) -> BTreeSet<ExecutionMode> {
@@ -152,7 +188,23 @@ impl DriverFactory for Factory {
         })
     }
 }
-struct Core;
+#[path = "hp3585_trace.rs"]
+mod trace;
+struct Core {
+    extended: bool,
+    sweep_timeout: std::time::Duration,
+    state: std::sync::Mutex<trace::State>,
+}
+fn core_operations(extended: bool) -> BTreeSet<Operation> {
+    let mut ops = scalar_operations();
+    if extended {
+        ops.extend(trace::operations());
+    }
+    ops
+}
+fn operations() -> BTreeSet<Operation> {
+    core_operations(true)
+}
 fn integer_hz(value: f64) -> Result<u32> {
     if value.is_finite() && (1.0..=40_100_000.0).contains(&value) && value.fract() == 0.0 {
         Ok(value as u32)
@@ -195,12 +247,31 @@ fn field(text: &str, integers: usize, fractions: usize) -> Result<f64> {
         .map_err(|_| parse())
 }
 impl Engine for Core {
-    type Check = Unit;
+    type Check = trace::Check;
     fn operations(&self) -> BTreeSet<Operation> {
-        operations()
+        core_operations(self.extended)
     }
-    fn prepare(&self, request: &CatalogRequest) -> Result<Vec<Step<Unit>>> {
+    fn requirements(&self, op: CatalogOperation) -> instrument_scpi::MessageCapabilities {
+        if self.extended {
+            trace::requirements(op)
+        } else {
+            Default::default()
+        }
+    }
+    fn invalidate(&mut self) {
+        *self.state.lock().unwrap() = trace::State::default();
+    }
+    fn commit(&mut self, r: &CatalogRequest) {
+        self.trace_commit(r);
+    }
+    fn decode_bytes(&self, c: trace::Check, b: &[u8]) -> Result<Option<CatalogReply>> {
+        self.trace_decode(c, b)
+    }
+    fn prepare(&self, request: &CatalogRequest) -> Result<Vec<Step<trace::Check>>> {
         use CatalogRequest::*;
+        if let Some(plan) = self.trace_prepare(request) {
+            return plan;
+        }
         let command = match request {
             SpectrumAnalyzerSetCenterFrequency { hz } => format!("CF{}HZ", integer_hz(*hz)?),
             SpectrumAnalyzerSetSpan { hz } => format!("FS{}HZ", integer_hz(*hz)?),
@@ -235,9 +306,9 @@ impl Engine for Core {
                     Step::Query(
                         "D2,T6".into(),
                         if matches!(request, SpectrumAnalyzerMarkerX) {
-                            Unit::Hertz
+                            trace::Check::Scalar(Unit::Hertz)
                         } else {
-                            Unit::Dbm
+                            trace::Check::Scalar(Unit::Dbm)
                         },
                     ),
                 ])
@@ -249,9 +320,19 @@ impl Engine for Core {
                 ))
             }
         };
-        Ok(vec![Step::Write(command)])
+        Ok(if self.extended {
+            vec![trace::serial(), Step::Write(command), trace::serial()]
+        } else {
+            vec![Step::Write(command)]
+        })
     }
-    fn decode(&self, unit: Unit, body: &str) -> Result<Option<CatalogReply>> {
+    fn decode(&self, check: trace::Check, body: &str) -> Result<Option<CatalogReply>> {
+        let trace::Check::Scalar(unit) = check else {
+            return Err(error(
+                ErrorKind::DriverContractViolation,
+                "Raw trace decoder required",
+            ));
+        };
         let b = body.as_bytes();
         let parse = || {
             error(

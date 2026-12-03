@@ -1,10 +1,28 @@
 # Instrument Components Keysight drivers
 
+## Unreleased development capabilities
+
+This branch targets unpublished `0.4.0-alpha.1` with the exact matching SDK. Use verified CI development feeds before publication; registry installation commands below are explicitly for the historical published0.3 baseline. The [candidate integration guide](https://github.com/josh-hemphill/instrument-components/blob/c4b48f366f34a6718c7770ef54120edd6f1b165d/docs-site/docs/csharp/extended-capability-migration.md) describes host composition.
+
+The current source expands the earlier 0.3 subsets. These additions require a new preview version and matching SDK; publication and hardware validation are separate gates. The older release tables below describe the baseline, not the expanded development API. See the [development contracts](spec/extended-capabilities.md) for model/option applicability, native commands, recovery and deliberate exclusions.
+
+| Model | Development additions |
+|---|---|
+| 34980A / 34937A / 34922A | Explicit backplane/high-slot addressing, bounded batch/range routing and authorized chassis OpenAll, checked command completion. Form C OPEN selects NC. |
+| 34950A | Inventoried clock outputs with observed-frequency readback, threshold-qualified fresh counter measurements and exact totalizer read/reset including optional metadata. |
+| 33210A / 33220A | Guarded exact-model source factories; Vpp/Vrms/dBm programming, pulse geometry, ramp/square controls, explicit output/sync/inversion/load and burst guards. Static profiles retain identity only. |
+| 53132A | Explicit trigger level/slope/coupling/100 kHz filter intent, time interval1→2, native10 µs short-gate resolution and qualified frequency/period and distinct abort/clear/reset. |
+| 34401A | Configured DC range/NPLC and AC bandwidth/autorange, finite INIT/FETCH and firmware-qualified continuous immediate no-store arm, addressed abort-reset. |
+| HP 3585B | Native1001-bin spectrum plus complete metadata, checked span/range/bandwidth, fresh single/manual sweeps, input/vertical/filter/tracking state and explicit clear/preset. |
+
+Applications compose `Source332xFactory` with existing factories through `Drivers.Compose` (Rust `compose_factories`), replacing the canonical identity registrations. Select the persistent amplitude unit explicitly before programming; programming does not hide a unit switch. New stateful operations require a connector that enforces exclusive whole-operation ownership, such as the SDK's shared GPIB coordinator. Close does not shut down outputs or open relays.
+
+
 Independently packaged Rust (`instrument-driver-keysight`) and .NET (`InstrumentComponents.Drivers.Keysight`)
-source-derived profiles, coordinated release target `0.3.0-alpha.1`. Check registries and the matching release for availability;
+Historical published 0.3 source-derived profiles (the current 0.4.0-alpha.1 candidate is unpublished). Check registries and the matching release for availability;
 no devices in this library have physical bench validation yet.
 
-## Install and try the preview
+## Install the published 0.3 baseline (historical API)
 
 ```sh
 cargo add instrument-driver-keysight@=0.3.0-alpha.1
@@ -169,3 +187,50 @@ The [procedural coverage map](validation/agilent-procedural-coverage.md) joins t
 ## Coordinated 0.3 release
 
 The 0.3.0-alpha.1 distribution includes the current merged software implementation and uses exact matching SDK dependencies. The 0.2 exclusions and historical proof records above describe that earlier release. New device additions remain hardware-unvalidated and require explicit commissioning/configuration. Core production packages do not bundle this driver. Release workflows run Windows/Linux x64 and .NET 8/10 package consumers; the Keysight release runs the final all-five public composition gate.
+
+## Development 0.4 composition example
+
+The following is an explicit API cutover for the unpublished `0.4.0-alpha.1`
+SDK and driver packages. Supply a host connector that guarantees unique physical
+ownership and whole-operation serialization; creating these registrations is passive.
+
+```csharp
+using InstrumentComponents.Drivers;
+using InstrumentComponents.Drivers.Catalog;
+using InstrumentComponents.Drivers.Keysight;
+using InstrumentComponents.Runtime;
+using InstrumentComponents.Scpi;
+
+static DriverRegistry SourceRegistry(IScpiConnector host, Endpoint endpoint)
+{
+    var source = new Source332xFactory(Source332xModel.Agilent33210A,
+        [new(endpoint, Source332xCommissioning.NormalModeOutputProgrammingAuthorized)], host);
+    return new DriverRegistry(Drivers.Compose(Drivers.Factories(host), [source]));
+}
+// When source programming is intended, explicitly select the persistent unit:
+// handle.Invoke(new FunctionGeneratorSetAmplitudeUnitRequest(AmplitudeUnit.Vrms));
+// var observed = handle.Invoke(new FunctionGeneratorProgramAmplitudeRequest(1.0, AmplitudeUnit.Vrms, 0.001));
+// Unit selection may change device settings. Neither call implicitly enables output.
+```
+
+```rust
+use instrument_api::{DriverFactory, Endpoint, Result};
+use instrument_driver_keysight::{compose_factories, source332x as source, sync_factories};
+use instrument_runtime::DriverRegistry;
+use instrument_scpi::Connector;
+use std::sync::Arc;
+
+fn source_registry(host: Arc<dyn Connector>, endpoint: Endpoint) -> Result<DriverRegistry> {
+    let replacement: Arc<dyn DriverFactory> = Arc::new(source::Factory::new(
+        source::Model::Agilent33210A,
+        vec![source::Binding { endpoint,
+            commissioning: source::Commissioning::NormalModeOutputProgrammingAuthorized,
+            arbitrary_option_002: false }], host.clone())?);
+    DriverRegistry::new(compose_factories(
+        sync_factories(host, &Default::default())?, vec![replacement])?)
+}
+```
+
+Unreplaced 33210A/33220A profiles perform identity queries only. An explicitly
+bound empty-output inventory may also compose the standard no-op shutdown plan;
+that is not device shutdown or a claim about undeclared auxiliary outputs.

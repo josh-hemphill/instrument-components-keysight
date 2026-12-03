@@ -7,14 +7,30 @@ def call(op,**args):return {'operation':op,'arguments':args}
 def q(msg,body):return {'kind':'query','message':msg,'response':body}
 def w(msg):return {'kind':'write','message':msg}
 def c(name,calls,script,value=None,error=None):
- out={'id':'keysight.34980a|E|'+name,'calls':calls,'script':script+[{'kind':'close'}]}
+ checked=[];cursor=0
+ for index,request in enumerate(calls):
+  if cursor==len(script):break
+  relay=request['operation'].startswith('Switch')
+  last=index==len(calls)-1
+  if relay:part=script[cursor:cursor+1]
+  else:
+   end=next((i+1 for i in range(cursor,len(script))if ':DATA' in script[i].get('message','')),len(script))
+   part=script[cursor:end]
+  cursor+=len(part)
+  checked +=[q('*STB?','0')]+([q(':SYST:ABUS:INT:SIM?','0')]if relay else[])+part
+  accepted=not(last and error)
+  if accepted:
+   if relay and part[-1]['kind']=='write':checked +=[q('*OPC?','1'),q('*STB?','0')]
+   checked +=[q('*STB?','0')]
+ assert cursor==len(script)
+ out={'id':'keysight.34980a|E|'+name,'calls':calls,'script':checked+[{'kind':'close'}]}
  out['expectedError'if error else'expected']=error or value
  return out
 def save(model,rows):
  out={'schemaVersion':1,'contractMajor':1,'description':'Independent primary-manual/spec traffic, synthetic software tests, no hardware observations. Shared fixture mapping in fixture-inventory.json.','cases':rows}
  (root/(model+'.catalog-cases.json')).write_text(json.dumps(out,indent=2)+'\n');print(model,len(rows))
 fixture={'schemaVersion':1,'driverId':'keysight.34980a','endpointScheme':'scpi','endpointAddress':'fixture','modules':[{'slot':1,'model':'34937A'},{'slot':2,'model':'34922A'},{'slot':3,'model':'34950A'}],'switches':[{'channel':x,'slot':1,'local':y}for x,y in[(7,1),(13,28),(29,29),(61,32)]]+[{'channel':x,'slot':2,'local':y}for x,y in[(101,1),(135,35),(136,36),(170,70)]],'digitalPorts':[{'port':7,'slot':3,'local':101,'direction':'Input'},{'port':13,'slot':3,'local':104,'direction':'Output'},{'port':29,'slot':3,'local':201,'direction':'Input'},{'port':61,'slot':3,'local':204,'direction':'Output'}],'commissioning':{'exclusiveMainframeNoScan':True,'noAutonomousActionsThroughoutLifetime':True,'normalPolarity':True,'allByteWidths':True,'handshakeHighImpedance':True,'memoryInputOutputDisabled':True,'inputThresholdVolts':2.5,'outputDrive':'Active','outputHighVolts':3.3}}
-(root/'fixture-inventory.json').write_text(json.dumps(fixture,indent=2)+'\n')
+(root/'34980-fixture-inventory.json').write_text(json.dumps(fixture,indent=2)+'\n')
 for model,paths in [('34937a',[(7,1001),(13,1028),(29,1029),(61,1032)]),('34922a',[(101,2001),(135,2035),(136,2036),(170,2070)])]:
  rows=[]
  for logical,address in paths:

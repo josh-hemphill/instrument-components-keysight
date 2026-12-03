@@ -28,7 +28,7 @@ fn open(factory: Arc<dyn DriverFactory>, scheme: &str) -> Result<DeviceHandle> {
     )
 }
 pub fn run() -> Result<()> {
-    let script = Script::new([
+    let script = crate::trusted_script([
         ScriptStep::Query(
             ":MEAS:VOLT:DC? DEF,DEF".into(),
             Ok("+1.25000000E+00".into()),
@@ -50,7 +50,7 @@ pub fn run() -> Result<()> {
 
     // Reading a frequency setting makes no promise of electrical output-off.
     // Changes require ContinuousSine50OhmVppOutputChangesAuthorized commissioning.
-    let script = Script::new([
+    let script = crate::trusted_script([
         ScriptStep::Query(":FUNC:SHAP?".into(), Ok("SIN".into())),
         ScriptStep::Query(":OUTP:LOAD?".into(), Ok("+5.000000E+01".into())),
         ScriptStep::Query(":VOLT:UNIT?".into(), Ok("VPP".into())),
@@ -75,15 +75,13 @@ pub fn run() -> Result<()> {
     handle.close(false)?;
     script.assert_complete()?;
 
-    let script = Script::new([
-        ScriptStep::Write(":CONF:FREQ DEF,DEF,(@1)".into()),
-        ScriptStep::Write(":SENS:FREQ:ARM:STAR:SOUR IMM".into()),
-        ScriptStep::Write(":SENS:FREQ:ARM:STOP:SOUR TIM".into()),
-        ScriptStep::Write(":SENS:FREQ:ARM:STOP:TIM 0.100".into()),
-        ScriptStep::Write(":FORM ASC".into()),
-        ScriptStep::Query(":READ?".into(), Ok("+1.25000000000E+06".into())),
-        ScriptStep::Close(Ok(())),
-    ]);
+    let script = crate::trusted_script(
+        crate::generated_cases::cases()
+            .into_iter()
+            .find(|c| c.id == "keysight.53132a|E|Frequency-channel-1")
+            .unwrap()
+            .script,
+    );
     let factory = q::Factory::new(
         q::Model::Agilent53132A,
         vec![q::Binding {
@@ -101,15 +99,32 @@ pub fn run() -> Result<()> {
 
     // All modules share one parent resource. Opening a FormC relay selects NC;
     // it does not isolate its common terminal. No reset/open-all is implicit.
-    let script = Script::new([
-        ScriptStep::Write(":ROUT:CLOS (@1001)".into()),
-        ScriptStep::Query(":ROUT:CLOS? (@2001)".into(), Ok("0".into())),
-        ScriptStep::Close(Ok(())),
-    ]);
+    let cases = crate::generated_cases::cases();
+    let mut steps = Vec::new();
+    for id in [
+        "keysight.34980a|E|34937a-SwitchCloseChannel-7",
+        "keysight.34980a|E|34922a-state-101-False",
+    ] {
+        steps.extend(
+            cases
+                .iter()
+                .find(|c| c.id == id)
+                .unwrap()
+                .script
+                .iter()
+                .filter(|s| !matches!(s, ScriptStep::Close(_)))
+                .cloned(),
+        );
+    }
+    steps.push(ScriptStep::Close(Ok(())));
+    let script = crate::trusted_script(steps);
     let factory = m::Factory::new(
         vec![m::Binding {
             endpoint: endpoint("scpi"),
             configuration: m::Configuration {
+                chassis_open_all_authorized: false,
+                clocks: vec![],
+                counters: vec![],
                 commissioning: m::Commissioning::NoAutonomousActionsConfirmed,
                 switches: vec![
                     m::SwitchChannel {
@@ -145,7 +160,7 @@ pub fn run() -> Result<()> {
 
     // 3585B requires qualified serial3008A00860+, R12/+30dBm50ohm/liveA/dBm.
     // MarkerPeak selects the stored trace; it does not sweep a fresh full trace.
-    let script = Script::new([
+    let script = crate::trusted_script([
         ScriptStep::Write("CF1000000HZ".into()),
         ScriptStep::Close(Ok(())),
     ]);

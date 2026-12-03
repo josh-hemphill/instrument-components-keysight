@@ -14,6 +14,7 @@ pub enum Model {
 pub enum Commissioning {
     Unknown,
     GpibScpiConfirmed,
+    GpibScpiRevision2Confirmed,
     ContinuousSine50OhmVppOutputChangesAuthorized,
 }
 #[derive(Clone, Debug)]
@@ -25,6 +26,7 @@ pub struct Binding {
 pub struct Factory {
     model: Model,
     routes: BTreeSet<(String, String)>,
+    revision2: BTreeSet<(String, String)>,
     connector: Arc<dyn Connector>,
     #[cfg(feature = "async")]
     native: Option<Arc<dyn instrument_scpi::AsyncConnector>>,
@@ -60,6 +62,19 @@ impl Model {
                 DmmMeasureResistance,
                 DmmMeasureResistance2Wire,
                 DmmMeasureResistance4Wire,
+                DmmConfigureVoltageDcIntegration,
+                DmmConfigureVoltageAcBandwidth,
+                DmmRead,
+                DmmFetch,
+                DmmInitiate,
+                DmmArmImmediate,
+                DmmReadNplc,
+                DmmReadAcBandwidth,
+                Abort,
+                AbortAndReset,
+                DeviceClear,
+                Reset,
+                ClearStatus,
             ],
             Self::Agilent33120A => &[
                 FunctionGeneratorSetFrequency,
@@ -72,6 +87,13 @@ impl Model {
                 CounterSetGateTime,
                 CounterMeasureFrequency,
                 CounterMeasurePeriod,
+                CounterConfigureInput,
+                CounterMeasureTimeInterval,
+                Reset,
+                ClearStatus,
+                DeviceClear,
+                Abort,
+                AbortAndReset,
             ],
         };
         values.iter().copied().map(Operation::Catalog).collect()
@@ -92,9 +114,12 @@ impl Factory {
             Commissioning::GpibScpiConfirmed
         };
         let mut routes = BTreeSet::new();
+        let mut revision2 = BTreeSet::new();
         for binding in bindings {
             endpoint(&binding.endpoint)?;
             if binding.commissioning != expected
+                && !(model == Model::Agilent34401A
+                    && binding.commissioning == Commissioning::GpibScpiRevision2Confirmed)
                 || !routes.insert(tx::endpoint_key(&binding.endpoint))
             {
                 return Err(error(
@@ -102,10 +127,14 @@ impl Factory {
                     "Explicit matching commissioning and unique endpoints required",
                 ));
             }
+            if binding.commissioning == Commissioning::GpibScpiRevision2Confirmed {
+                revision2.insert(tx::endpoint_key(&binding.endpoint));
+            }
         }
         Ok(Self {
             model,
             routes,
+            revision2,
             connector,
             #[cfg(feature = "async")]
             native: None,
@@ -139,7 +168,15 @@ impl Factory {
         Ok(Core {
             model: self.model,
             channel: 1,
-            gate_ms: 100,
+            gate_ticks: 10_000,
+            revision2: self
+                .revision2
+                .contains(&tx::endpoint_key(&context.candidate.endpoint)),
+            dmm_unit: None,
+            dmm_configuration: None,
+            pending: false,
+            continuous: false,
+            inputs: std::collections::BTreeMap::new(),
         })
     }
 }
@@ -254,8 +291,17 @@ pub(crate) fn decimal(body: &str) -> Result<f64> {
     }
     body.parse::<f64>()
         .ok()
-        .filter(|v| v.is_finite())
-        .ok_or_else(|| error(ErrorKind::Parse, "Nonfinite scalar"))
+        .filter(|v| {
+            v.is_finite()
+                && (*v != 0.0
+                    || !body
+                        .split(['E', 'e'])
+                        .next()
+                        .unwrap_or(body)
+                        .bytes()
+                        .any(|b| matches!(b, b'1'..=b'9')))
+        })
+        .ok_or_else(|| error(ErrorKind::Parse, "Nonfinite scalar or nonzero underflow"))
 }
 fn bounded(body: &str) -> Result<f64> {
     let value = decimal(body)?;
@@ -277,25 +323,48 @@ fn within(value: f64, min: f64, max: f64) -> bool {
 fn pair(vpp: f64, offset: f64) -> bool {
     offset.abs() + vpp / 2.0 <= 5.0 && offset.abs() <= 2.0 * vpp
 }
-fn gate_ms(seconds: f64) -> Result<u32> {
+// Integer::is_multiple_of is newer than the SDK Rust 1.85 baseline.
+#[allow(clippy::manual_is_multiple_of)]
+fn gate_ticks(seconds: f64) -> Result<u32> {
     if within(seconds, 0.001, 1000.0) {
-        let value = (seconds * 1000.0).round() as u32;
-        if seconds == f64::from(value) / 1000.0 {
-            return Ok(value);
+        let ticks = (seconds * 100_000.0).round() as u32;
+        if seconds == f64::from(ticks) / 100_000.0 && (ticks < 10_000 || ticks % 100 == 0) {
+            return Ok(ticks);
         }
     }
     Err(error(
         ErrorKind::InvalidArgument,
-        "Gate requires 1..1000000 integer milliseconds",
+        "Gate requires 10-us steps below 100 ms and 1-ms steps from 100 ms to 1000 s",
     ))
+}
+#[allow(clippy::manual_is_multiple_of)]
+fn gate_text(ticks: u32) -> String {
+    if ticks % 100 == 0 {
+        format!("{}.{:03}", ticks / 100_000, ticks % 100_000 / 100)
+    } else {
+        format!("{}.{:05}", ticks / 100_000, ticks % 100_000)
+    }
 }
 struct Core {
     model: Model,
     channel: u32,
-    gate_ms: u32,
+    gate_ticks: u32,
+    revision2: bool,
+    dmm_unit: Option<Unit>,
+    dmm_configuration: Option<CatalogRequest>,
+    pending: bool,
+    continuous: bool,
+    inputs: std::collections::BTreeMap<u32, CatalogRequest>,
 }
 enum Check {
     Dmm(Unit),
+    Interval,
+    Exact(f64),
+    Text(&'static str),
+    Nplc,
+    Bandwidth,
+    Errors,
+    CounterIdle,
     Counter(Unit),
     Shape,
     Load,
@@ -338,7 +407,185 @@ impl Engine for Core {
             ));
         }
         use CatalogRequest::*;
+        if matches!(self.model, Model::Agilent34401A | Model::Agilent53132A) {
+            if matches!(request, DeviceClear | AbortAndReset)
+                || self.model == Model::Agilent34401A && matches!(request, Abort)
+            {
+                return Ok(if matches!(request, AbortAndReset) {
+                    {
+                        let mut steps = vec![Step::DeviceClear, Step::Write("*RST".into())];
+                        steps.extend(self.reset_guards());
+                        steps
+                    }
+                } else {
+                    vec![Step::DeviceClear]
+                });
+            }
+            if self.model == Model::Agilent34401A
+                && (self.continuous || self.pending)
+                && !matches!(request, DmmFetch)
+            {
+                return Err(error(
+                    ErrorKind::InvalidArgument,
+                    "abort active acquisition before other operations",
+                ));
+            }
+            if matches!(request, ClearStatus) {
+                return Ok(vec![Step::Write("*CLS".into())]);
+            }
+            if matches!(request, Reset) {
+                let mut steps = vec![Step::Write("*RST".into())];
+                steps.extend(self.reset_guards());
+                return Ok(steps);
+            }
+        }
         if self.model == Model::Agilent34401A {
+            if self.continuous {
+                return Err(error(
+                    ErrorKind::InvalidArgument,
+                    "continuous arm has no scalar FETCH/READ stream",
+                ));
+            }
+            match request {
+                DmmConfigureVoltageDcIntegration { range, nplc } => {
+                    if range.is_some_and(|r| !within(r, f64::from_bits(1), 1000.0))
+                        || ![0.02, 0.2, 1.0, 10.0, 100.0].contains(nplc)
+                    {
+                        return Err(error(ErrorKind::InvalidArgument, "invalid DC range/NPLC"));
+                    }
+                    let mut steps = vec![
+                        Step::Write(format!(
+                            ":CONF:VOLT:DC {},DEF",
+                            range
+                                .map(|r| real12(
+                                    [0.1, 1.0, 10.0, 100.0, 1000.0]
+                                        .into_iter()
+                                        .find(|v| *v >= r)
+                                        .expect("validated range")
+                                ))
+                                .unwrap_or_else(|| "DEF".into())
+                        )),
+                        Step::Write(format!(":VOLT:DC:NPLC {}", real12(*nplc))),
+                        Step::Query(":FUNC?".into(), Check::Text("\"VOLT\"")),
+                        Step::Query(
+                            ":VOLT:DC:RANG:AUTO?".into(),
+                            Check::Exact(if range.is_none() { 1.0 } else { 0.0 }),
+                        ),
+                        Step::Query(":VOLT:DC:NPLC?".into(), Check::Exact(*nplc)),
+                    ];
+                    if let Some(requested) = range {
+                        let nominal = [0.1, 1.0, 10.0, 100.0, 1000.0]
+                            .into_iter()
+                            .find(|v| v >= requested)
+                            .expect("validated range");
+                        steps.push(Step::Query(":VOLT:DC:RANG?".into(), Check::Exact(nominal)));
+                    }
+                    steps.push(Step::Query(":SYST:ERR?".into(), Check::Errors));
+                    return Ok(steps);
+                }
+                DmmConfigureVoltageAcBandwidth {
+                    range,
+                    minimum_bandwidth_hz,
+                } => {
+                    if range.is_some_and(|r| !within(r, f64::from_bits(1), 750.0))
+                        || ![3.0, 20.0, 200.0].contains(minimum_bandwidth_hz)
+                    {
+                        return Err(error(
+                            ErrorKind::InvalidArgument,
+                            "invalid AC range/minimum bandwidth",
+                        ));
+                    }
+                    let mut steps = vec![
+                        Step::Write(format!(
+                            ":CONF:VOLT:AC {},DEF",
+                            range
+                                .map(|r| real12(
+                                    [0.1, 1.0, 10.0, 100.0, 750.0]
+                                        .into_iter()
+                                        .find(|v| *v >= r)
+                                        .expect("validated range")
+                                ))
+                                .unwrap_or_else(|| "DEF".into())
+                        )),
+                        Step::Write(format!(":DET:BAND {}", real12(*minimum_bandwidth_hz))),
+                        Step::Query(":FUNC?".into(), Check::Text("\"VOLT:AC\"")),
+                        Step::Query(
+                            ":VOLT:AC:RANG:AUTO?".into(),
+                            Check::Exact(if range.is_none() { 1.0 } else { 0.0 }),
+                        ),
+                        Step::Query(":DET:BAND?".into(), Check::Exact(*minimum_bandwidth_hz)),
+                    ];
+                    if let Some(requested) = range {
+                        let nominal = [0.1, 1.0, 10.0, 100.0, 750.0]
+                            .into_iter()
+                            .find(|v| v >= requested)
+                            .expect("validated range");
+                        steps.push(Step::Query(":VOLT:AC:RANG?".into(), Check::Exact(nominal)));
+                    }
+                    steps.push(Step::Query(":SYST:ERR?".into(), Check::Errors));
+                    return Ok(steps);
+                }
+                DmmReadNplc => return Ok(vec![Step::Query(":VOLT:DC:NPLC?".into(), Check::Nplc)]),
+                DmmReadAcBandwidth => {
+                    return Ok(vec![Step::Query(":DET:BAND?".into(), Check::Bandwidth)])
+                }
+                DmmArmImmediate { .. } | DmmInitiate => {
+                    if self.dmm_unit.is_none() {
+                        return Err(error(
+                            ErrorKind::InvalidArgument,
+                            "configure function before arming",
+                        ));
+                    }
+                    if matches!(request, DmmArmImmediate { continuous: true }) {
+                        if !self.revision2 {
+                            return Err(error(ErrorKind::UnsupportedOperation,"continuous no-store arm requires commissioned measurement revision2+"));
+                        }
+                        let mut steps = self.dmm_guards()?;
+                        steps.extend(vec![
+                            Step::Write(":DATA:FEED RDG_STORE,\"\"".into()),
+                            Step::Write(":SAMP:COUN 1".into()),
+                            Step::Write(":TRIG:SOUR IMM".into()),
+                            Step::Write(":TRIG:COUN INF".into()),
+                            Step::Query(":DATA:FEED?".into(), Check::Text("\"\"")),
+                            Step::Query(":SAMP:COUN?".into(), Check::Exact(1.0)),
+                            Step::Query(":TRIG:SOUR?".into(), Check::Text("IMM")),
+                            Step::Query(":TRIG:COUN?".into(), Check::Exact(9.9e37)),
+                            Step::Query(":SYST:ERR?".into(), Check::Errors),
+                            Step::Write(":INIT".into()),
+                        ]);
+                        return Ok(steps);
+                    }
+                    let mut steps = self.dmm_guards()?;
+                    steps.extend(self.finite_dmm());
+                    steps.push(Step::Write(":INIT".into()));
+                    return Ok(steps);
+                }
+                DmmRead | DmmFetch => {
+                    let unit = self.dmm_unit.ok_or_else(|| {
+                        error(
+                            ErrorKind::InvalidArgument,
+                            "configure function before reading",
+                        )
+                    })?;
+                    if matches!(request, DmmFetch) {
+                        if !self.pending {
+                            return Err(error(
+                                ErrorKind::InvalidArgument,
+                                "no finite initiated acquisition",
+                            ));
+                        }
+                        let mut steps = vec![Step::Query("*OPC?".into(), Check::Exact(1.0))];
+                        steps.extend(self.dmm_guards()?);
+                        steps.push(Step::MutatingQuery(":FETC?".into(), Check::Dmm(unit)));
+                        return Ok(steps);
+                    }
+                    let mut steps = self.dmm_guards()?;
+                    steps.extend(self.finite_dmm());
+                    steps.push(Step::MutatingQuery(":READ?".into(), Check::Dmm(unit)));
+                    return Ok(steps);
+                }
+                _ => {}
+            }
             let (root, range, max, unit) = match request {
                 DmmMeasureVoltageDc { range } => (":MEAS:VOLT:DC?", range, 1000.0, Unit::Volt),
                 DmmMeasureVoltageAc { range } => (":MEAS:VOLT:AC?", range, 750.0, Unit::Volt),
@@ -348,48 +595,109 @@ impl Engine for Core {
                     (":MEAS:RES?", range, 1e8, Unit::Ohm)
                 }
                 DmmMeasureResistance4Wire { range } => (":MEAS:FRES?", range, 1e8, Unit::Ohm),
-                _ => unreachable!(),
+                _ => {
+                    return Err(error(
+                        ErrorKind::UnsupportedOperation,
+                        "unsupported DMM method",
+                    ))
+                }
             };
             if range.is_some_and(|v| !within(v, f64::from_bits(1), max)) {
                 return Err(error(
                     ErrorKind::InvalidArgument,
-                    "Range outside qualified software bound",
+                    "range outside documented bound",
                 ));
             }
-            let value = range.map(real12).unwrap_or_else(|| "DEF".into());
-            return Ok(vec![Step::Query(
-                format!("{root} {value},DEF"),
+            return Ok(vec![Step::MutatingQuery(
+                format!(
+                    "{root} {},DEF",
+                    range.map(real12).unwrap_or_else(|| "DEF".into())
+                ),
                 Check::Dmm(unit),
             )]);
         }
         if self.model == Model::Agilent53132A {
-            let (function, unit) = match request {
+            match request {
+                CounterConfigureInput { .. } => {
+                    input_valid(request)?;
+                    return Ok(vec![]);
+                }
                 CounterSelectChannel { channel } => {
                     if !matches!(channel, 1 | 2) {
-                        return Err(error(ErrorKind::InvalidArgument, "Only channels1/2"));
+                        return Err(error(ErrorKind::InvalidArgument, "only channels1/2"));
                     }
                     return Ok(vec![]);
                 }
                 CounterSetGateTime { seconds } => {
-                    gate_ms(*seconds)?;
+                    gate_ticks(*seconds)?;
                     return Ok(vec![]);
                 }
-                CounterMeasureFrequency => ("FREQ", Unit::Hertz),
-                CounterMeasurePeriod => ("PER", Unit::Second),
-                _ => unreachable!(),
+                Abort => {
+                    return Ok(vec![
+                        Step::Query(":INIT:CONT?".into(), Check::Exact(0.0)),
+                        Step::Write(":ABOR".into()),
+                        Step::Query(":INIT:CONT?".into(), Check::Exact(0.0)),
+                        Step::Query(":STAT:OPER:COND?".into(), Check::CounterIdle),
+                        Step::Query(":SYST:ERR?".into(), Check::Errors),
+                    ])
+                }
+                CounterMeasureTimeInterval {
+                    start_channel,
+                    stop_channel,
+                } => {
+                    if *start_channel != 1 || *stop_channel != 2 {
+                        return Err(error(
+                            ErrorKind::InvalidArgument,
+                            "only separate-input1-to2 interval supported",
+                        ));
+                    }
+                    let mut steps = vec![Step::Write(":CONF:TINT (@1),(@2)".into())];
+                    for n in [1, 2] {
+                        if let Some(input) = self.inputs.get(&n) {
+                            steps.extend(conditioning(input));
+                        }
+                    }
+                    steps.extend([
+                        Step::Write(":FORM ASC".into()),
+                        Step::Query(":FORM?".into(), Check::Text("ASC")),
+                        Step::Query(":SYST:ERR?".into(), Check::Errors),
+                        Step::MutatingQuery(":READ:TINT?".into(), Check::Interval),
+                    ]);
+                    return Ok(steps);
+                }
+                _ => {}
+            }
+            let (function, unit) = if matches!(request, CounterMeasureFrequency) {
+                ("FREQ", Unit::Hertz)
+            } else {
+                ("PER", Unit::Second)
             };
-            return Ok(vec![
-                Step::Write(format!(":CONF:{function} DEF,DEF,(@{})", self.channel)),
+            let mut steps = vec![Step::Write(format!(
+                ":CONF:{function} DEF,DEF,(@{})",
+                self.channel
+            ))];
+            if let Some(input) = self.inputs.get(&self.channel) {
+                steps.extend(conditioning(input));
+            }
+            steps.extend([
                 Step::Write(":SENS:FREQ:ARM:STAR:SOUR IMM".into()),
                 Step::Write(":SENS:FREQ:ARM:STOP:SOUR TIM".into()),
                 Step::Write(format!(
-                    ":SENS:FREQ:ARM:STOP:TIM {}.{:03}",
-                    self.gate_ms / 1000,
-                    self.gate_ms % 1000
+                    ":SENS:FREQ:ARM:STOP:TIM {}",
+                    gate_text(self.gate_ticks)
                 )),
+                Step::Query(":SENS:FREQ:ARM:STAR:SOUR?".into(), Check::Text("IMM")),
+                Step::Query(":SENS:FREQ:ARM:STOP:SOUR?".into(), Check::Text("TIM")),
+                Step::Query(
+                    ":SENS:FREQ:ARM:STOP:TIM?".into(),
+                    Check::Exact(f64::from(self.gate_ticks) / 100_000.0),
+                ),
                 Step::Write(":FORM ASC".into()),
-                Step::Query(":READ?".into(), Check::Counter(unit)),
+                Step::Query(":FORM?".into(), Check::Text("ASC")),
+                Step::Query(":SYST:ERR?".into(), Check::Errors),
+                Step::MutatingQuery(format!(":READ:{function}?"), Check::Counter(unit)),
             ]);
+            return Ok(steps);
         }
         // Validate structural requests before even the read-only guard prefix.
         let tail = match request {
@@ -449,6 +757,57 @@ impl Engine for Core {
         };
         let parse = || error(ErrorKind::Parse, "Unexpected scalar grammar");
         match check {
+            Check::Text(expected) => {
+                if body != expected && !(expected == "\"VOLT\"" && body == "\"VOLT:DC\"") {
+                    return Err(device());
+                }
+                Ok(None)
+            }
+            Check::Exact(expected) => {
+                if decimal(body)? != expected {
+                    return Err(device());
+                }
+                Ok(None)
+            }
+            Check::Nplc | Check::Bandwidth => {
+                let value = bounded(body)?;
+                let (allowed, unit): (&[f64], Unit) = if matches!(check, Check::Nplc) {
+                    (&[0.02, 0.2, 1.0, 10.0, 100.0], Unit::PowerLineCycle)
+                } else {
+                    (&[3.0, 20.0, 200.0], Unit::Hertz)
+                };
+                if !allowed.contains(&value) {
+                    return Err(device());
+                }
+                Ok(quantity(value, unit))
+            }
+            Check::CounterIdle => {
+                let value = decimal(body)?;
+                if !(0.0..=65535.0).contains(&value) || value.fract() != 0.0 {
+                    return Err(parse());
+                }
+                if value as u16 & 16 != 0 {
+                    return Err(device());
+                }
+                Ok(None)
+            }
+            Check::Errors => {
+                let (code, message) = body.split_once(',').ok_or_else(parse)?;
+                if !message.starts_with('"') || !message.ends_with('"') || message.len() < 2 {
+                    return Err(parse());
+                }
+                if decimal(code)? != 0.0 {
+                    return Err(device());
+                }
+                Ok(None)
+            }
+            Check::Interval => {
+                let value = counter_number(body)?;
+                if !(-1e-9..=100000.0).contains(&value) || value == 9.91e37 {
+                    return Err(device());
+                }
+                Ok(quantity(value, Unit::Second))
+            }
             Check::Dmm(unit) => {
                 let b = body.as_bytes();
                 if b.len() != 15
@@ -491,7 +850,13 @@ impl Engine for Core {
                     return Err(parse());
                 }
                 let value = decimal(body)?;
-                if value <= 0.0 || value == 9.91e37 {
+                if value == 9.91e37
+                    || if unit == Unit::Hertz {
+                        !(0.1..=225e6).contains(&value)
+                    } else {
+                        !(4.44e-9..=10.0).contains(&value)
+                    }
+                {
                     return Err(device());
                 }
                 Ok(quantity(value, unit))
@@ -570,15 +935,297 @@ impl Engine for Core {
             }
         }
     }
+    fn invalidate(&mut self) {
+        self.dmm_unit = None;
+        self.dmm_configuration = None;
+        self.pending = false;
+        self.continuous = false;
+        self.inputs.clear();
+        self.channel = 1;
+        self.gate_ticks = 10_000;
+    }
+    fn requirements(&self, op: CatalogOperation) -> instrument_scpi::MessageCapabilities {
+        instrument_scpi::MessageCapabilities {
+            max_body_bytes: if op == CatalogOperation::DeviceClear
+                || self.model == Model::Agilent34401A && op == CatalogOperation::Abort
+            {
+                0
+            } else {
+                256
+            },
+            exclusive_session: self.model == Model::Agilent53132A
+                || self.model == Model::Agilent34401A
+                    && matches!(
+                        op,
+                        CatalogOperation::DmmConfigureVoltageDcIntegration
+                            | CatalogOperation::DmmConfigureVoltageAcBandwidth
+                            | CatalogOperation::DmmRead
+                            | CatalogOperation::DmmFetch
+                            | CatalogOperation::DmmInitiate
+                            | CatalogOperation::DmmArmImmediate
+                    ),
+            addressed_clear: matches!(
+                op,
+                CatalogOperation::DeviceClear | CatalogOperation::AbortAndReset
+            ) || self.model == Model::Agilent34401A
+                && matches!(
+                    op,
+                    CatalogOperation::Abort | CatalogOperation::DmmArmImmediate
+                ),
+            ..Default::default()
+        }
+    }
+    fn is_recovery(&self, request: &CatalogRequest) -> bool {
+        matches!(
+            request,
+            CatalogRequest::DeviceClear | CatalogRequest::AbortAndReset
+        )
+    }
     fn commit(&mut self, request: &CatalogRequest) {
+        use CatalogRequest::*;
+        if matches!(request, Reset | DeviceClear | AbortAndReset)
+            || self.model == Model::Agilent34401A && matches!(request, Abort)
+        {
+            self.dmm_unit = None;
+            self.dmm_configuration = None;
+            self.pending = false;
+            self.continuous = false;
+            if matches!(request, Reset | AbortAndReset) {
+                self.channel = 1;
+                self.gate_ticks = 10_000;
+                self.inputs.clear();
+            }
+            return;
+        }
+        if self.model == Model::Agilent34401A {
+            match request {
+                DmmConfigureVoltageDcIntegration { .. } | DmmConfigureVoltageAcBandwidth { .. } => {
+                    self.dmm_unit = Some(Unit::Volt);
+                    self.dmm_configuration = Some(request.clone());
+                }
+                DmmArmImmediate { continuous } => {
+                    self.pending = true;
+                    self.continuous = *continuous;
+                }
+                DmmInitiate => self.pending = true,
+                DmmRead | DmmFetch => self.pending = false,
+                DmmMeasureVoltageDc { .. }
+                | DmmMeasureVoltageAc { .. }
+                | DmmMeasureCurrentDc { .. }
+                | DmmMeasureCurrentAc { .. }
+                | DmmMeasureResistance { .. }
+                | DmmMeasureResistance2Wire { .. }
+                | DmmMeasureResistance4Wire { .. } => self.dmm_unit = None,
+                _ => {}
+            };
+        }
         if self.model == Model::Agilent53132A {
             match request {
-                CatalogRequest::CounterSelectChannel { channel } => self.channel = *channel,
-                CatalogRequest::CounterSetGateTime { seconds } => {
-                    self.gate_ms = gate_ms(*seconds).expect("validated gate")
+                CounterSelectChannel { channel } => self.channel = *channel,
+                CounterSetGateTime { seconds } => {
+                    self.gate_ticks = gate_ticks(*seconds).expect("validated gate")
+                }
+                CounterConfigureInput { channel, .. } => {
+                    self.inputs.insert(*channel, request.clone());
                 }
                 _ => {}
             }
         }
     }
+}
+fn input_valid(request: &CatalogRequest) -> Result<()> {
+    if let CatalogRequest::CounterConfigureInput {
+        channel,
+        level_volts,
+        attenuation,
+        ..
+    } = request
+    {
+        let ticks = 200.0 / attenuation;
+        let max = 5.125 * attenuation;
+        if !matches!(channel, 1 | 2)
+            || !matches!(*attenuation, 1.0 | 10.0)
+            || !within(*level_volts, -max, max)
+            || *level_volts != (level_volts * ticks).round() / ticks
+        {
+            return Err(error(
+                ErrorKind::InvalidArgument,
+                "trigger center outside attenuator range/grid",
+            ));
+        }
+    }
+    Ok(())
+}
+fn conditioning(request: &CatalogRequest) -> Vec<Step<Check>> {
+    if let CatalogRequest::CounterConfigureInput {
+        channel,
+        level_volts,
+        slope,
+        coupling,
+        low_pass_enabled,
+        attenuation,
+    } = request
+    {
+        vec![
+            Step::Write(format!(":INP{channel}:ATT {attenuation}")),
+            Step::Write(format!(
+                ":INP{channel}:COUP {}",
+                if *coupling == SignalCoupling::Ac {
+                    "AC"
+                } else {
+                    "DC"
+                }
+            )),
+            Step::Write(format!(
+                ":INP{channel}:FILT:STAT {}",
+                if *low_pass_enabled { "ON" } else { "OFF" }
+            )),
+            Step::Write(format!(
+                ":SENS:EVEN{channel}:SLOP {}",
+                if *slope == EdgeSlope::Positive {
+                    "POS"
+                } else {
+                    "NEG"
+                }
+            )),
+            Step::Write(format!(
+                ":SENS:EVEN{channel}:LEV:ABS {}V",
+                real12(*level_volts)
+            )),
+            Step::Query(format!(":INP{channel}:ATT?"), Check::Exact(*attenuation)),
+            Step::Query(
+                format!(":INP{channel}:COUP?"),
+                Check::Text(if *coupling == SignalCoupling::Ac {
+                    "AC"
+                } else {
+                    "DC"
+                }),
+            ),
+            Step::Query(
+                format!(":INP{channel}:FILT:STAT?"),
+                Check::Exact(if *low_pass_enabled { 1.0 } else { 0.0 }),
+            ),
+            Step::Query(
+                format!(":SENS:EVEN{channel}:SLOP?"),
+                Check::Text(if *slope == EdgeSlope::Positive {
+                    "POS"
+                } else {
+                    "NEG"
+                }),
+            ),
+            Step::Query(
+                format!(":SENS:EVEN{channel}:LEV:ABS:AUTO?"),
+                Check::Exact(0.0),
+            ),
+            Step::Query(
+                format!(":SENS:EVEN{channel}:LEV:ABS?"),
+                Check::Exact(*level_volts),
+            ),
+            Step::Query(
+                format!(":INP{channel}:FILT:LPAS:FREQ?"),
+                Check::Exact(100000.0),
+            ),
+            Step::Query(":SYST:ERR?".into(), Check::Errors),
+        ]
+    } else {
+        vec![]
+    }
+}
+impl Core {
+    fn reset_guards(&self) -> Vec<Step<Check>> {
+        if self.model == Model::Agilent34401A {
+            vec![
+                Step::Query(":FUNC?".into(), Check::Text("\"VOLT\"")),
+                Step::Query(":TRIG:SOUR?".into(), Check::Text("IMM")),
+                Step::Query(":TRIG:COUN?".into(), Check::Exact(1.0)),
+            ]
+        } else {
+            vec![
+                Step::Query(":INIT:CONT?".into(), Check::Exact(0.0)),
+                Step::Query(":FORM?".into(), Check::Text("ASC")),
+                Step::Query(":STAT:OPER:COND?".into(), Check::CounterIdle),
+            ]
+        }
+    }
+    fn dmm_guards(&self) -> Result<Vec<Step<Check>>> {
+        let config = self.dmm_configuration.as_ref().ok_or_else(|| {
+            error(
+                ErrorKind::InvalidArgument,
+                "Configure DMM before split-phase operation",
+            )
+        })?;
+        let (root, range, value, setting, function) = match config {
+            CatalogRequest::DmmConfigureVoltageDcIntegration { range, nplc } => {
+                (":VOLT:DC", range, *nplc, ":VOLT:DC:NPLC?", "\"VOLT\"")
+            }
+            CatalogRequest::DmmConfigureVoltageAcBandwidth {
+                range,
+                minimum_bandwidth_hz,
+            } => (
+                ":VOLT:AC",
+                range,
+                *minimum_bandwidth_hz,
+                ":DET:BAND?",
+                "\"VOLT:AC\"",
+            ),
+            _ => unreachable!(),
+        };
+        let mut steps = vec![
+            Step::Query(":FUNC?".into(), Check::Text(function)),
+            Step::Query(
+                format!("{root}:RANG:AUTO?"),
+                Check::Exact(if range.is_none() { 1.0 } else { 0.0 }),
+            ),
+            Step::Query(setting.into(), Check::Exact(value)),
+        ];
+        if let Some(range) = range {
+            let buckets = if root == ":VOLT:DC" {
+                [0.1, 1.0, 10.0, 100.0, 1000.0]
+            } else {
+                [0.1, 1.0, 10.0, 100.0, 750.0]
+            };
+            let realized = buckets.into_iter().find(|v| v >= range).expect("validated");
+            steps.push(Step::Query(format!("{root}:RANG?"), Check::Exact(realized)));
+        }
+        Ok(steps)
+    }
+    fn finite_dmm(&self) -> Vec<Step<Check>> {
+        let mut steps = vec![];
+        if self.revision2 {
+            steps.push(Step::Write(":DATA:FEED RDG_STORE,\"CALC\"".into()));
+        }
+        steps.extend([
+            Step::Write(":SAMP:COUN 1".into()),
+            Step::Write(":TRIG:SOUR IMM".into()),
+            Step::Write(":TRIG:COUN 1".into()),
+            Step::Query(":SAMP:COUN?".into(), Check::Exact(1.0)),
+            Step::Query(":TRIG:SOUR?".into(), Check::Text("IMM")),
+            Step::Query(":TRIG:COUN?".into(), Check::Exact(1.0)),
+            Step::Query(":SYST:ERR?".into(), Check::Errors),
+        ]);
+        steps
+    }
+}
+fn counter_number(body: &str) -> Result<f64> {
+    let (mantissa, exponent) = body
+        .split_once(['E', 'e'])
+        .ok_or_else(|| error(ErrorKind::Parse, "counter exponent missing"))?;
+    let exponent = exponent.trim_start_matches(['+', '-']);
+    let digits = mantissa
+        .bytes()
+        .filter(u8::is_ascii_digit)
+        .collect::<Vec<_>>();
+    if exponent.is_empty()
+        || exponent.len() > 3
+        || !exponent.bytes().all(|b| b.is_ascii_digit())
+        || digits
+            .iter()
+            .position(|b| *b != b'0')
+            .map(|i| digits.len() - i)
+            .unwrap_or(1)
+            > 15
+    {
+        return Err(error(ErrorKind::Parse, "invalid counter grammar/precision"));
+    }
+    decimal(body)
 }

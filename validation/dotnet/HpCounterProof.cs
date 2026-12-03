@@ -28,7 +28,7 @@ internal static class HpCounterProof
     {
         foreach (var model in new[] { Hp5334Model.Hp5334A, Hp5334Model.Hp5334B })
         {
-            var empty = new Script([]);
+            var empty = FixtureScripts.Create([]);
             foreach (var mode in new[] { Hp5334Commissioning.Unknown, Hp5334Commissioning.Ciil, (Hp5334Commissioning)99 })
                 Error(() => new Hp5334Factory(model, mode, empty), DriverErrorKind.InvalidArgument);
             Error(() => new Hp5334Factory((Hp5334Model)99, Hp5334Commissioning.NativeInternalGatingConfirmed, empty), DriverErrorKind.InvalidArgument);
@@ -43,7 +43,7 @@ internal static class HpCounterProof
             borrowed.Close(); borrowed.Close(); borrowed.Dispose();
             Require(empty.Opens == 1 && empty.Closes == 0, "Borrowed resource preserved"); empty.AssertComplete();
 
-            var script = new Script([new("close")]);
+            var script = FixtureScripts.Create([new("close")]);
             var handle = new DriverRegistry([Factory(model, script)]).Open(Candidate(model));
             foreach (var seconds in new[] { double.NaN, double.PositiveInfinity, double.NegativeInfinity })
                 Error(() => handle.Invoke(new CounterSetGateTimeRequest(seconds)), DriverErrorKind.InvalidArgument);
@@ -52,7 +52,7 @@ internal static class HpCounterProof
 
             foreach (var failure in new[] { DriverErrorKind.Timeout, DriverErrorKind.Transport, DriverErrorKind.Parse })
             {
-                script = new Script([new("query", "FN1,HS0,MD1,WA1,RE", failure == DriverErrorKind.Parse ? "F" : "", failure == DriverErrorKind.Parse ? null : failure), new("close")]);
+                script = FixtureScripts.Create([new("query", "FN1,HS0,MD1,WA1,RE", failure == DriverErrorKind.Parse ? "F" : "", failure == DriverErrorKind.Parse ? null : failure), new("close")]);
                 handle = new DriverRegistry([Factory(model, script)]).Open(Candidate(model));
                 Error(() => handle.Invoke(new CounterMeasureFrequencyRequest()), failure);
                 Error(() => handle.Invoke(new CounterMeasureFrequencyRequest()), DriverErrorKind.SessionNeedsRecovery);
@@ -61,7 +61,7 @@ internal static class HpCounterProof
                 handle.Close(); script.AssertComplete();
             }
 
-            script = new Script([new("close", Failure: DriverErrorKind.Transport)]);
+            script = FixtureScripts.Create([new("close", Failure: DriverErrorKind.Transport)]);
             handle = new DriverRegistry([Factory(model, script)]).Open(Candidate(model));
             Error(() => handle.Close(), DriverErrorKind.Shutdown); Error(() => handle.Close(), DriverErrorKind.Shutdown);
             // Close outcome remains failed; disposal must not retry the physical close.
@@ -69,7 +69,7 @@ internal static class HpCounterProof
             Require(script.Closes == 1, "Failed close attempted once"); script.AssertComplete();
 
             var pending = new PendingIo();
-            var native = await new DriverRegistry([Factory(model, new Script([]), pending)]).OpenNativeAsync(Candidate(model));
+            var native = await new DriverRegistry([Factory(model, FixtureScripts.Create([]), pending)]).OpenNativeAsync(Candidate(model));
             using (var before = new CancellationTokenSource())
             {
                 before.Cancel();

@@ -5,15 +5,14 @@ using InstrumentComponents.Runtime;
 using InstrumentComponents.TestKit;
 using Identity=InstrumentComponents.Drivers.DeviceIdentity;
 await Composition.Run();
-await CompositionProof.Keysight.Proof.Run();await CompositionProof.Keithley.Proof.Run();await CompositionProof.Rigol.Proof.Run();await CompositionProof.Siglent.Proof.Run();await CompositionProof.Tektronix.Proof.Run();
+await CompositionProof.Keysight.Proof.Run();await CompositionProof.Keysight.ExtendedProof.RunAsync();await CompositionProof.Keithley.Proof.Run();await CompositionProof.Rigol.Proof.Run();await CompositionProof.Siglent.Proof.Run();await CompositionProof.Tektronix.Proof.Run();await CompositionProof.Tektronix.ExtendedProof.RunAsync();
 internal static class Composition{
  private static IDriverFactory[] Factories(Script io)=>[
-    ..InstrumentComponents.Drivers.Keysight.Drivers.Factories(io,nativeConnector:io),
+    ..InstrumentComponents.Drivers.Keysight.Drivers.Compose(InstrumentComponents.Drivers.Keysight.Drivers.Factories(io,nativeConnector:io),CompositionProof.Keysight.ComposedRegistration.Factories(io)),
     ..InstrumentComponents.Drivers.Keithley.Drivers.Factories(io,nativeConnector:io),
     ..InstrumentComponents.Drivers.Rigol.Drivers.Factories(io,nativeConnector:io),
     ..InstrumentComponents.Drivers.Siglent.Drivers.Factories(io,nativeConnector:io),
     ..InstrumentComponents.Drivers.Tektronix.Drivers.Factories(io,nativeConnector:io),
-    ..CompositionProof.Keysight.ComposedRegistration.Factories(io),
     CompositionProof.Tektronix.TdsFixture.Factory(io,true)];
  private static DeviceCandidate Candidate(Identity identity)=>new(new("scpi","fixture"),identity);
  internal static async Task Run(){
@@ -24,7 +23,7 @@ internal static class Composition{
     }
     Require(hints>=47,"Identity coverage");
     Console.WriteLine($"PASS actual registration evidence: {hints} identity rules, {usb} product rules; explicit device factories checked below");
-    foreach(var id in new[]{"keysight.34401a","keysight.33120a","keysight.53132a","keysight.hp3585b","keysight.34980a","keysight.hp5334a","keysight.hp5334b","keysight.hp3497a","keysight.hp8920a","keysight.hp8920b","keysight.hp8921a","tektronix.tds1002"})
+    foreach(var id in new[]{"keysight.33210a","keysight.33220a","keysight.34401a","keysight.33120a","keysight.53132a","keysight.hp3585b","keysight.34980a","keysight.hp5334a","keysight.hp5334b","keysight.hp3497a","keysight.hp8920a","keysight.hp8920b","keysight.hp8921a","tektronix.tds1002"})
         Require(factories.Any(f=>f.Descriptor.Id==id),"Missing composed registration "+id);
     // Synthetic metadata-only identity rule, with no hardware USB mapping claim.
     var template=factories[0].Descriptor;

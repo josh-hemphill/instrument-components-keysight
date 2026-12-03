@@ -31,7 +31,7 @@ fn new_registry(factory: Factory) -> Result<DriverRegistry> {
 }
 pub fn synchronous() -> Result<()> {
     for model in [Model::Hp5334A, Model::Hp5334B] {
-        let empty = Script::new([]);
+        let empty = crate::trusted_script([]);
         for mode in [Commissioning::Unknown, Commissioning::Ciil] {
             assert!(
                 matches!(Factory::new(model, mode, Arc::new(empty.clone())), Err(e) if e.kind == ErrorKind::InvalidArgument)
@@ -80,7 +80,7 @@ pub fn synchronous() -> Result<()> {
         assert_eq!(empty.closes(), 0);
         empty.assert_complete()?;
 
-        let script = Script::new([ScriptStep::Close(Ok(()))]);
+        let script = crate::trusted_script([ScriptStep::Close(Ok(()))]);
         let registry = new_registry(factory(model, &script)?)?;
         let handle = registry.open(
             &candidate(model),
@@ -111,7 +111,7 @@ pub fn synchronous() -> Result<()> {
             } else {
                 Err(DriverError::new(failure, "injected"))
             };
-            let script = Script::new([
+            let script = crate::trusted_script([
                 ScriptStep::Query("FN1,HS0,MD1,WA1,RE".into(), reply),
                 ScriptStep::Close(Ok(())),
             ]);
@@ -149,7 +149,7 @@ pub fn synchronous() -> Result<()> {
             handle.close(false)?;
             script.assert_complete()?;
         }
-        let script = Script::new([ScriptStep::Close(Err(DriverError::new(
+        let script = crate::trusted_script([ScriptStep::Close(Err(DriverError::new(
             ErrorKind::Transport,
             "close failed",
         )))]);
@@ -212,7 +212,7 @@ mod cancellation {
     }
     pub async fn run() -> Result<()> {
         for model in [Model::Hp5334A, Model::Hp5334B] {
-            let sync = Script::new([]);
+            let sync = crate::trusted_script([]);
             let pending = PendingIo::default();
             let registry = new_registry(
                 factory(model, &sync)?.with_native_connector(Arc::new(pending.clone())),

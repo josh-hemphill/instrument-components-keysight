@@ -44,6 +44,9 @@ pub fn factory<H: FixtureHost>(
                     address: "fixture".into(),
                 },
                 configuration: m::Configuration {
+                    chassis_open_all_authorized: false,
+                    clocks: vec![],
+                    counters: vec![],
                     commissioning: m::Commissioning::NoAutonomousActionsConfirmed,
                     switches: vec![
                         m::SwitchChannel {

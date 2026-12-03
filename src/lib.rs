@@ -11,6 +11,7 @@ pub mod hp5334;
 pub mod hp_radio;
 mod message_backend;
 pub mod qualified_scpi;
+pub mod source332x;
 /// A complete inventory for one endpoint under its canonical driver identity.
 /// Endpoint schemes are ASCII case-insensitive; addresses are exact.
 #[derive(Clone, Debug)]
@@ -178,4 +179,29 @@ pub fn bind_profile(
         plans,
     )?;
     profile.bind_inventory(binding, shutdown)
+}
+
+/// Replace canonical registrations explicitly; never register two factories for one ID.
+pub fn compose_factories(
+    mut defaults: Vec<Arc<dyn DriverFactory>>,
+    replacements: Vec<Arc<dyn DriverFactory>>,
+) -> Result<Vec<Arc<dyn DriverFactory>>> {
+    if replacements.len() > 4096 {
+        return Err(DriverError::new(
+            ErrorKind::DriverContractViolation,
+            "Excessive replacement factories",
+        ));
+    }
+    let mut ids = std::collections::BTreeSet::new();
+    for f in &replacements {
+        if !ids.insert(f.descriptor().id) {
+            return Err(DriverError::new(
+                ErrorKind::DriverContractViolation,
+                "Duplicate replacement driver ID",
+            ));
+        }
+    }
+    defaults.retain(|f| !ids.contains(&f.descriptor().id));
+    defaults.extend(replacements);
+    Ok(defaults)
 }

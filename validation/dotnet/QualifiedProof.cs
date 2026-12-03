@@ -31,7 +31,7 @@ internal static class QualifiedProof
     {
         for(var index=0;index<Ids.Length;index++)
         {
-            var id=Ids[index];var script=new Script([]);var endpoint=Candidate(id).Endpoint;
+            var id=Ids[index];var script=FixtureScripts.Create([]);var endpoint=Candidate(id).Endpoint;
             Error(DriverErrorKind.InvalidArgument,()=>Registration(index,[endpoint],false,script));
             Error(DriverErrorKind.InvalidArgument,()=>Registration(index,[],true,script));
             foreach(var scheme in new[]{"wrong","\u00a0"+endpoint.Scheme,endpoint.Scheme+"\u00a0","\u2003"+endpoint.Scheme+"\u2003"})Error(DriverErrorKind.InvalidArgument,()=>Registration(index,[endpoint with{Scheme=scheme}],true,script));
@@ -71,7 +71,7 @@ internal static class QualifiedProof
         Admission();Inventory();FrozenInventoryAndCounterIntent();GeneratorFailurePositions();
         foreach(var id in Ids)
         {
-            var test=Good(id);var script=new Script(test.Script);var factory=QualifiedFixture.Factory(id,script,false)!;
+            var test=Good(id);var script=FixtureScripts.Create(test.Script);var factory=QualifiedFixture.Factory(id,script,false)!;
             var handle=new DriverRegistry([factory]).Open(Candidate(id),Selection(id));var events=script.Events.Count;
             foreach(var request in BadRequests(id)){Error(DriverErrorKind.InvalidArgument,()=>handle.Invoke(request));Require(script.Events.Count==events,"Structural rejection accessed IO");}
             InvokeCase(handle,test);handle.Close();script.AssertComplete();Require(script.Closes==1,"Owned lifetime");
@@ -79,9 +79,9 @@ internal static class QualifiedProof
         var normals=Ids.ToDictionary(id=>id,Good);
         foreach(var test in GeneratedDrivers.GeneratedCases.Create().Where(c=>Ids.Contains(c.Id.Split('|')[0])&&c.ExpectedError is not null))
         {
-            var id=test.Id.Split('|')[0];var normal=normals[id];var hadIo=test.Script.Any(s=>s.Kind!="close");
+            var id=test.Id.Split('|')[0];var normal=normals[id];var hadIo=test.Script.Any(s=>s.Kind!="close")&&test.ExpectedError is not(DriverErrorKind.InvalidArgument or DriverErrorKind.UnsupportedOperation or DriverErrorKind.CancelledBeforeDispatch);
             var steps=test.Script.Where(s=>s.Kind!="close").Concat(hadIo?[new ScriptStep("close")]:normal.Script).ToArray();
-            var script=new Script(steps);var factory=QualifiedFixture.Factory(id,script,false)!;var handle=new DriverRegistry([factory]).Open(Candidate(id),Selection(id));
+            var script=FixtureScripts.Create(steps);var factory=QualifiedFixture.Factory(id,script,false)!;var handle=new DriverRegistry([factory]).Open(Candidate(id),Selection(id));
             for(var i=0;i<test.Calls.Count;i++){if(i+1==test.Calls.Count)Error(test.ExpectedError!.Value,()=>handle.Invoke(test.Calls[i]));else handle.Invoke(test.Calls[i]);}
             if(hadIo)
             {
@@ -97,7 +97,7 @@ internal static class QualifiedProof
         }
         foreach(var id in Ids)
         {
-            var test=Good(id);var script=new Script(test.Script.Where(s=>s.Kind!="close"));var factory=QualifiedFixture.Factory(id,script,false)!;
+            var test=Good(id);var script=FixtureScripts.Create(test.Script.Where(s=>s.Kind!="close"));var factory=QualifiedFixture.Factory(id,script,false)!;
             var handle=new DriverRegistry([factory]).Open(Candidate(id),Selection(id),ownership:ConnectionOwnership.Borrowed);
             InvokeCase(handle,test);handle.Close();handle.Close();Error(DriverErrorKind.SessionClosed,()=>handle.Invoke(test.Calls[0]));script.AssertComplete();Require(script.Closes==0,"Borrowed IO closed");
         }
@@ -112,7 +112,7 @@ internal static class QualifiedProof
             for(var position=0;position<test.Script.Count-1;position++)foreach(var kind in new[]{DriverErrorKind.Transport,DriverErrorKind.Timeout})
             {
                 var steps=test.Script.Take(position).Append(test.Script[position] with{Failure=kind}).Append(ScriptStep.Close());
-                var script=new Script(steps);var factory=QualifiedFixture.Factory(Ids[1],script,false)!;
+                var script=FixtureScripts.Create(steps);var factory=QualifiedFixture.Factory(Ids[1],script,false)!;
                 var handle=new DriverRegistry([factory]).Open(Candidate(Ids[1]),Selection(Ids[1]));
                 Error(kind,()=>handle.Invoke(test.Calls[0]));var events=script.Events.Count;
                 Error(DriverErrorKind.SessionNeedsRecovery,()=>new FunctionGenerator(handle).ReadFrequency());
@@ -123,7 +123,7 @@ internal static class QualifiedProof
     private static void FrozenInventoryAndCounterIntent()
     {
         var cases=GeneratedDrivers.GeneratedCases.Create().ToDictionary(c=>c.Id,StringComparer.Ordinal);
-        var reading=cases["keysight.34980a|E|34950a-read-7-0"];var script=new Script(reading.Script);
+        var reading=cases["keysight.34980a|E|34950a-read-7-0"];var script=FixtureScripts.Create(reading.Script);
         var switches=new List<Hp34980SwitchChannel>{new(7,1,1,Hp34980Module.Hp34937A)};
         var ports=new List<Hp34980DigitalPort>{new(7,3,101,Hp34980Direction.Input)};
         var bindings=new List<Hp34980Binding>{new(Candidate(Ids[4]).Endpoint,new(Hp34980Commissioning.NoAutonomousActionsConfirmed,switches,ports))};
@@ -131,7 +131,7 @@ internal static class QualifiedProof
         var handle=new DriverRegistry([factory]).Open(Candidate(Ids[4]),Selection(Ids[4]));InvokeCase(handle,reading);handle.Close();script.AssertComplete();
         foreach(var index in new[]{0,1,2,3})
         {
-            var id=Ids[index];var normal=Good(id);var host=new Script(normal.Script);IDriverFactory frozen;
+            var id=Ids[index];var normal=Good(id);var host=FixtureScripts.Create(normal.Script);IDriverFactory frozen;
             if(index<3)
             {
                 var commissioning=index==1?QualifiedScpiCommissioning.ContinuousSine50OhmVppOutputChangesAuthorized:QualifiedScpiCommissioning.GpibScpiConfirmed;
@@ -149,7 +149,7 @@ internal static class QualifiedProof
             Require(host.Opens==0,"Invalid ownership acquired a resource");var opened=new DriverRegistry([frozen]).Open(Candidate(id),Selection(id));InvokeCase(opened,normal);opened.Close();host.AssertComplete();
         }
         var standard=cases["keysight.53132a|E|Frequency-channel-1"];var intended=cases["keysight.53132a|E|switch-intent-and-repeat"];
-        var both=new Script(standard.Script.Concat(intended.Script));var counter=QualifiedFixture.Factory(Ids[2],both,false)!;var registry=new DriverRegistry([counter]);
+        var both=FixtureScripts.Create(standard.Script.Concat(intended.Script));var counter=QualifiedFixture.Factory(Ids[2],both,false)!;var registry=new DriverRegistry([counter]);
         var first=registry.Open(Candidate(Ids[2]),Selection(Ids[2]));first.Invoke(intended.Calls[0]);first.Invoke(intended.Calls[1]);
         foreach(var invalid in new CatalogRequest[]{new CounterSelectChannelRequest(3),new CounterSetGateTimeRequest(double.NaN),new CounterSetGateTimeRequest(.010000000000000002)})Error(DriverErrorKind.InvalidArgument,()=>first.Invoke(invalid));
         var second=registry.Open(Candidate(Ids[2]),Selection(Ids[2]));InvokeCase(second,standard);second.Close();
@@ -157,7 +157,7 @@ internal static class QualifiedProof
     }
     internal static async Task SelectedRouteAdmission()
     {
-        var script=new Script([]);
+        var script=FixtureScripts.Create([]);
         var factory=new Hp34980Factory([
             new(new("scpi","relay"),new(Hp34980Commissioning.NoAutonomousActionsConfirmed,[new(7,1,1,Hp34980Module.Hp34937A)],[])),
             new(new("scpi","input"),new(Hp34980Commissioning.NoAutonomousActionsConfirmed,[],[new(7,3,101,Hp34980Direction.Input)])),
@@ -181,7 +181,7 @@ internal static class QualifiedProof
     }
     private static void Inventory()
     {
-        var script=new Script([]);var relay=new Hp34980SwitchChannel(7,1,1,Hp34980Module.Hp34937A);var port=new Hp34980DigitalPort(7,3,101,Hp34980Direction.Input);
+        var script=FixtureScripts.Create([]);var relay=new Hp34980SwitchChannel(7,1,1,Hp34980Module.Hp34937A);var port=new Hp34980DigitalPort(7,3,101,Hp34980Direction.Input);
         Hp34980Factory Build(IReadOnlyList<Hp34980SwitchChannel> switches,IReadOnlyList<Hp34980DigitalPort> ports,Hp34980Commissioning commission=Hp34980Commissioning.NoAutonomousActionsConfirmed)=>new([new(Candidate(Ids[4]).Endpoint,new(commission,switches,ports))],script);
         for(byte slot=1;slot<=8;slot++)
         {
