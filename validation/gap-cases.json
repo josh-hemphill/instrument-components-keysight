@@ -12559,6 +12559,196 @@
       "expected": {
         "kind": "unit"
       }
+    },
+    {
+      "id": "keysight.hp3585b|G|existing-setting-exact-SpectrumAnalyzerSetSpan",
+      "calls": [
+        {
+          "operation": "SpectrumAnalyzerSetSpan",
+          "arguments": {
+            "hz": 1
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "write",
+          "message": "FS1HZ"
+        },
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "response": "REF -10.0 dBm \r\nMARKER 1.4 Hz            \r\n5 dB/DIV \r\nRANGE 30.0 dBm \r\n-42.75 dBm    \r\nCENTER 1.4 Hz         \r\nSPAN 1.0 Hz         \r\nRBW 10 KHz \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n",
+          "maxBytes": 173
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expected": {
+        "kind": "unit"
+      }
+    },
+    {
+      "id": "keysight.hp3585b|G|existing-setting-exact-SpectrumAnalyzerSetStartFrequency",
+      "calls": [
+        {
+          "operation": "SpectrumAnalyzerSetStartFrequency",
+          "arguments": {
+            "hz": 0.9
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "write",
+          "message": "FA0.9HZ"
+        },
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "response": "REF -10.0 dBm \r\nMARKER 1.4 Hz            \r\n5 dB/DIV \r\nRANGE 30.0 dBm \r\n-42.75 dBm    \r\nCENTER 1.4 Hz         \r\nSPAN 1.0 Hz         \r\nRBW 10 KHz \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n",
+          "maxBytes": 173
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expected": {
+        "kind": "unit"
+      }
+    },
+    {
+      "id": "keysight.hp3585b|G|existing-setting-exact-SpectrumAnalyzerSetStopFrequency",
+      "calls": [
+        {
+          "operation": "SpectrumAnalyzerSetStopFrequency",
+          "arguments": {
+            "hz": 1.9
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "write",
+          "message": "FB1.9HZ"
+        },
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "response": "REF -10.0 dBm \r\nMARKER 1.4 Hz            \r\n5 dB/DIV \r\nRANGE 30.0 dBm \r\n-42.75 dBm    \r\nCENTER 1.4 Hz         \r\nSPAN 1.0 Hz         \r\nRBW 10 KHz \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n",
+          "maxBytes": 173
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expected": {
+        "kind": "unit"
+      }
+    },
+    {
+      "id": "keysight.hp3585b|G|existing-setting-exact-SpectrumAnalyzerSetFrequencyRange",
+      "calls": [
+        {
+          "operation": "SpectrumAnalyzerSetFrequencyRange",
+          "arguments": {
+            "start_hz": 0.9,
+            "stop_hz": 1.9
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "write",
+          "message": "FA0.9HZ"
+        },
+        {
+          "kind": "write",
+          "message": "FB1.9HZ"
+        },
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "response": "REF -10.0 dBm \r\nMARKER 1.4 Hz            \r\n5 dB/DIV \r\nRANGE 30.0 dBm \r\n-42.75 dBm    \r\nCENTER 1.4 Hz         \r\nSPAN 1.0 Hz         \r\nRBW 10 KHz \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n",
+          "maxBytes": 173
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expected": {
+        "kind": "unit"
+      }
+    },
+    {
+      "id": "keysight.hp3585b|G|existing-setting-exact-SpectrumAnalyzerSetCenterFrequency",
+      "calls": [
+        {
+          "operation": "SpectrumAnalyzerSetCenterFrequency",
+          "arguments": {
+            "hz": 2
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "write",
+          "message": "CF2HZ"
+        },
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "response": "REF -10.0 dBm \r\nMARKER 2.0 Hz            \r\n5 dB/DIV \r\nRANGE 30.0 dBm \r\n-42.75 dBm    \r\nCENTER 2.0 Hz         \r\nSPAN 0.1 Hz         \r\nRBW 10 KHz \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n",
+          "maxBytes": 173
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expected": {
+        "kind": "unit"
+      }
     }
   ]
 }

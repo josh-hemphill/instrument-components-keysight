@@ -65,7 +65,7 @@ Input-range proof: dBm unchanged;50ohm/high-Z dBV cardinal at range n is−30+5n
 
 ## Executable test plan and acceptance mapping
 
-Concrete manual-derived fixture author: vendor spec/acceptance/build-counter-spectrum-oracles.py. It imports no backend code. Output validation/gap-cases.json currently 110 cases; generated/gaps/cases.rs and GeneratedCases.cs feed the existing four-frontends loops. Existing extended TINT oracles add explicit immediate proof; existing dBm trace/ref oracles add required guards. Negative JSON fixtures remain finite/valid JSON; NaN/Inf/undefined enums use handwritten typed probes.
+Concrete manual-derived fixture author: vendor spec/acceptance/build-counter-spectrum-oracles.py. It imports no backend code. Output validation/gap-cases.json currently 115 cases; generated/gaps/cases.rs and GeneratedCases.cs feed the existing four-frontends loops. Existing extended TINT oracles add explicit immediate proof; existing dBm trace/ref oracles add required guards. Negative JSON fixtures remain finite/valid JSON; NaN/Inf/undefined enums use handwritten typed probes.
 
 | Claim | Fixture or probe |
 |---|---|
@@ -120,4 +120,6 @@ Rust uses counter.set_time_interval_stop_delay(Some(0.00101)), None and analyzer
 
 ## Implementation boundary probes
 
-The implementation extends the approved specification fixture set from89 to110 cases. Native D7 decimals are parsed into exact integer ticks before validating grids. CENTER/SPAN retains its displayed span rather than independently rounding half-tenth endpoints. Reference envelopes compare integer tenths of a dB, including the75ohm−11.3/−1.3 boundary. Displayed sweep units retain their own resolution, and malformed0.19/0.201/2.04SEC cannot round into valid values. These are software parser/conformance checks, not timing or calibration measurements. Normal frequency-domain traces are qualified; zero-span time-domain acquisition is not.
+The implementation extends the approved specification fixture set from89 to115 cases. Native D7 decimals are parsed into exact integer ticks before validating grids. CENTER/SPAN retains its displayed span rather than independently rounding half-tenth endpoints. Reference envelopes compare integer tenths of a dB, including the75ohm−11.3/−1.3 boundary. Displayed sweep units retain their own resolution, and malformed0.19/0.201/2.04SEC cannot round into valid values. These are software parser/conformance checks, not timing or calibration measurements. Normal frequency-domain traces are qualified; zero-span time-domain acquisition is not.
+
+The five additional setter regressions preserve native half-tenth endpoints and compare the retained span, avoiding subtraction of floating-point start/stop values. They cover span, center, start, stop and paired range settings.

@@ -141,6 +141,16 @@ case('hp3585b','observed-MIN-boundary-resolution',[call('SpectrumAnalyzerSetSwee
 before=meta(unit='dBV',ref='-11.3',rng='-11.3');after=meta(unit='dBV',ref='-1.3',rng='-11.3')
 case('hp3585b','reference-75ohm-exact-upper-bound',[call('SpectrumAnalyzerSetInputImpedance',ohms=75),call('SpectrumAnalyzerSetInputRange',range=6),call('SpectrumAnalyzerSetReferenceLevel',level=-1.3,amplitude_unit='Dbv')],[status(),w('I3'),status(),status(),w('R06'),status(),raw('D7,T4',before),status(),d6(),raw('D7,T4',before),w('RL-1.3DV'),status(),d6(),raw('D7,T4',after)])
 
+# Existing setters must compare their independent native CENTER/SPAN record on exact grids too.
+for operation,args,wire,center,span in [
+ ('SpectrumAnalyzerSetSpan',dict(hz=1),'FS1HZ','1.4','1.0'),
+ ('SpectrumAnalyzerSetStartFrequency',dict(hz=.9),'FA0.9HZ','1.4','1.0'),
+ ('SpectrumAnalyzerSetStopFrequency',dict(hz=1.9),'FB1.9HZ','1.4','1.0'),
+ ('SpectrumAnalyzerSetFrequencyRange',dict(start_hz=.9,stop_hz=1.9),None,'1.4','1.0'),
+ ('SpectrumAnalyzerSetCenterFrequency',dict(hz=2),'CF2HZ','2.0','0.1')]:
+ writes=[w(wire)] if wire else [w('FA0.9HZ'),w('FB1.9HZ')]
+ case('hp3585b','existing-setting-exact-'+operation,[call(operation,**args)],[status(),*writes,status(),raw('D7,T4',center_meta(center,span))])
+
 out=dict(schemaVersion=1,contractMajor=1,description='Independent manual-derived counter/spectrum corrections; synthetic only. See spec/counter-spectrum-gaps.md.',cases=CASES)
 (ROOT/'validation/gap-cases.json').write_text(json.dumps(out,indent=2)+'\n')
 print('PASS authored',len(CASES),'manual-derived gap cases')

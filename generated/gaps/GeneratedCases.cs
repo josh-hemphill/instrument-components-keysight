@@ -1526,4 +1526,55 @@ new ScriptStep("raw", "D7,T4", Failure:null, Bytes:new byte[]{82, 69, 70, 32, 45
 new ScriptStep("close", "", "", null),
 },
 new CatalogReply.Empty()),
+new CatalogCase("keysight.hp3585b|G|existing-setting-exact-SpectrumAnalyzerSetSpan", new CatalogRequest[] {
+new SpectrumAnalyzerSetSpanRequest(1.0),
+}, new ScriptStep[] {
+new ScriptStep("status", Response:"0", Failure:null),
+new ScriptStep("write", "FS1HZ", "", null),
+new ScriptStep("status", Response:"0", Failure:null),
+new ScriptStep("raw", "D7,T4", Failure:null, Bytes:new byte[]{82, 69, 70, 32, 45, 49, 48, 46, 48, 32, 100, 66, 109, 32, 13, 10, 77, 65, 82, 75, 69, 82, 32, 49, 46, 52, 32, 72, 122, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 13, 10, 53, 32, 100, 66, 47, 68, 73, 86, 32, 13, 10, 82, 65, 78, 71, 69, 32, 51, 48, 46, 48, 32, 100, 66, 109, 32, 13, 10, 45, 52, 50, 46, 55, 53, 32, 100, 66, 109, 32, 32, 32, 32, 13, 10, 67, 69, 78, 84, 69, 82, 32, 49, 46, 52, 32, 72, 122, 32, 32, 32, 32, 32, 32, 32, 32, 32, 13, 10, 83, 80, 65, 78, 32, 49, 46, 48, 32, 72, 122, 32, 32, 32, 32, 32, 32, 32, 32, 32, 13, 10, 82, 66, 87, 32, 49, 48, 32, 75, 72, 122, 32, 13, 10, 86, 66, 87, 32, 51, 48, 48, 32, 72, 122, 32, 13, 10, 83, 84, 32, 49, 46, 48, 32, 83, 69, 67, 32, 32, 13, 10}, MaxBytes:173),
+new ScriptStep("close", "", "", null),
+},
+new CatalogReply.Empty()),
+new CatalogCase("keysight.hp3585b|G|existing-setting-exact-SpectrumAnalyzerSetStartFrequency", new CatalogRequest[] {
+new SpectrumAnalyzerSetStartFrequencyRequest(0.9),
+}, new ScriptStep[] {
+new ScriptStep("status", Response:"0", Failure:null),
+new ScriptStep("write", "FA0.9HZ", "", null),
+new ScriptStep("status", Response:"0", Failure:null),
+new ScriptStep("raw", "D7,T4", Failure:null, Bytes:new byte[]{82, 69, 70, 32, 45, 49, 48, 46, 48, 32, 100, 66, 109, 32, 13, 10, 77, 65, 82, 75, 69, 82, 32, 49, 46, 52, 32, 72, 122, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 13, 10, 53, 32, 100, 66, 47, 68, 73, 86, 32, 13, 10, 82, 65, 78, 71, 69, 32, 51, 48, 46, 48, 32, 100, 66, 109, 32, 13, 10, 45, 52, 50, 46, 55, 53, 32, 100, 66, 109, 32, 32, 32, 32, 13, 10, 67, 69, 78, 84, 69, 82, 32, 49, 46, 52, 32, 72, 122, 32, 32, 32, 32, 32, 32, 32, 32, 32, 13, 10, 83, 80, 65, 78, 32, 49, 46, 48, 32, 72, 122, 32, 32, 32, 32, 32, 32, 32, 32, 32, 13, 10, 82, 66, 87, 32, 49, 48, 32, 75, 72, 122, 32, 13, 10, 86, 66, 87, 32, 51, 48, 48, 32, 72, 122, 32, 13, 10, 83, 84, 32, 49, 46, 48, 32, 83, 69, 67, 32, 32, 13, 10}, MaxBytes:173),
+new ScriptStep("close", "", "", null),
+},
+new CatalogReply.Empty()),
+new CatalogCase("keysight.hp3585b|G|existing-setting-exact-SpectrumAnalyzerSetStopFrequency", new CatalogRequest[] {
+new SpectrumAnalyzerSetStopFrequencyRequest(1.9),
+}, new ScriptStep[] {
+new ScriptStep("status", Response:"0", Failure:null),
+new ScriptStep("write", "FB1.9HZ", "", null),
+new ScriptStep("status", Response:"0", Failure:null),
+new ScriptStep("raw", "D7,T4", Failure:null, Bytes:new byte[]{82, 69, 70, 32, 45, 49, 48, 46, 48, 32, 100, 66, 109, 32, 13, 10, 77, 65, 82, 75, 69, 82, 32, 49, 46, 52, 32, 72, 122, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 13, 10, 53, 32, 100, 66, 47, 68, 73, 86, 32, 13, 10, 82, 65, 78, 71, 69, 32, 51, 48, 46, 48, 32, 100, 66, 109, 32, 13, 10, 45, 52, 50, 46, 55, 53, 32, 100, 66, 109, 32, 32, 32, 32, 13, 10, 67, 69, 78, 84, 69, 82, 32, 49, 46, 52, 32, 72, 122, 32, 32, 32, 32, 32, 32, 32, 32, 32, 13, 10, 83, 80, 65, 78, 32, 49, 46, 48, 32, 72, 122, 32, 32, 32, 32, 32, 32, 32, 32, 32, 13, 10, 82, 66, 87, 32, 49, 48, 32, 75, 72, 122, 32, 13, 10, 86, 66, 87, 32, 51, 48, 48, 32, 72, 122, 32, 13, 10, 83, 84, 32, 49, 46, 48, 32, 83, 69, 67, 32, 32, 13, 10}, MaxBytes:173),
+new ScriptStep("close", "", "", null),
+},
+new CatalogReply.Empty()),
+new CatalogCase("keysight.hp3585b|G|existing-setting-exact-SpectrumAnalyzerSetFrequencyRange", new CatalogRequest[] {
+new SpectrumAnalyzerSetFrequencyRangeRequest(0.9, 1.9),
+}, new ScriptStep[] {
+new ScriptStep("status", Response:"0", Failure:null),
+new ScriptStep("write", "FA0.9HZ", "", null),
+new ScriptStep("write", "FB1.9HZ", "", null),
+new ScriptStep("status", Response:"0", Failure:null),
+new ScriptStep("raw", "D7,T4", Failure:null, Bytes:new byte[]{82, 69, 70, 32, 45, 49, 48, 46, 48, 32, 100, 66, 109, 32, 13, 10, 77, 65, 82, 75, 69, 82, 32, 49, 46, 52, 32, 72, 122, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 13, 10, 53, 32, 100, 66, 47, 68, 73, 86, 32, 13, 10, 82, 65, 78, 71, 69, 32, 51, 48, 46, 48, 32, 100, 66, 109, 32, 13, 10, 45, 52, 50, 46, 55, 53, 32, 100, 66, 109, 32, 32, 32, 32, 13, 10, 67, 69, 78, 84, 69, 82, 32, 49, 46, 52, 32, 72, 122, 32, 32, 32, 32, 32, 32, 32, 32, 32, 13, 10, 83, 80, 65, 78, 32, 49, 46, 48, 32, 72, 122, 32, 32, 32, 32, 32, 32, 32, 32, 32, 13, 10, 82, 66, 87, 32, 49, 48, 32, 75, 72, 122, 32, 13, 10, 86, 66, 87, 32, 51, 48, 48, 32, 72, 122, 32, 13, 10, 83, 84, 32, 49, 46, 48, 32, 83, 69, 67, 32, 32, 13, 10}, MaxBytes:173),
+new ScriptStep("close", "", "", null),
+},
+new CatalogReply.Empty()),
+new CatalogCase("keysight.hp3585b|G|existing-setting-exact-SpectrumAnalyzerSetCenterFrequency", new CatalogRequest[] {
+new SpectrumAnalyzerSetCenterFrequencyRequest(2.0),
+}, new ScriptStep[] {
+new ScriptStep("status", Response:"0", Failure:null),
+new ScriptStep("write", "CF2HZ", "", null),
+new ScriptStep("status", Response:"0", Failure:null),
+new ScriptStep("raw", "D7,T4", Failure:null, Bytes:new byte[]{82, 69, 70, 32, 45, 49, 48, 46, 48, 32, 100, 66, 109, 32, 13, 10, 77, 65, 82, 75, 69, 82, 32, 50, 46, 48, 32, 72, 122, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 13, 10, 53, 32, 100, 66, 47, 68, 73, 86, 32, 13, 10, 82, 65, 78, 71, 69, 32, 51, 48, 46, 48, 32, 100, 66, 109, 32, 13, 10, 45, 52, 50, 46, 55, 53, 32, 100, 66, 109, 32, 32, 32, 32, 13, 10, 67, 69, 78, 84, 69, 82, 32, 50, 46, 48, 32, 72, 122, 32, 32, 32, 32, 32, 32, 32, 32, 32, 13, 10, 83, 80, 65, 78, 32, 48, 46, 49, 32, 72, 122, 32, 32, 32, 32, 32, 32, 32, 32, 32, 13, 10, 82, 66, 87, 32, 49, 48, 32, 75, 72, 122, 32, 13, 10, 86, 66, 87, 32, 51, 48, 48, 32, 72, 122, 32, 13, 10, 83, 84, 32, 49, 46, 48, 32, 83, 69, 67, 32, 32, 13, 10}, MaxBytes:173),
+new ScriptStep("close", "", "", null),
+},
+new CatalogReply.Empty()),
 }; }

@@ -14,6 +14,8 @@ struct Metadata {
     sweep_ticks: i64,
     sweep_resolution_ticks: i64,
     span_ticks: i64,
+    start_half_ticks: i64,
+    stop_half_ticks: i64,
     reference_ticks: i64,
     range_ticks: i64,
     unit: SpectrumAmplitudeUnit,
@@ -407,26 +409,29 @@ fn metadata(bytes: &[u8]) -> Result<Metadata> {
     {
         return Err(malformed());
     }
-    let (start, stop, span_ticks) = if lines[5].starts_with("START ") {
-        let a = frequency_ticks(lines[5], "START ")?;
-        let b = frequency_ticks(lines[6], "STOP ")?;
-        if !(0..=401_000_000).contains(&a) || !(0..=401_000_000).contains(&b) {
-            return Err(device());
-        }
-        (a as f64 / 10.0, b as f64 / 10.0, b - a)
-    } else {
-        let center = frequency_ticks(lines[5], "CENTER ")?;
-        let span = frequency_ticks(lines[6], "SPAN ")?;
-        if !(0..=401_000_000).contains(&center) || !(0..=401_000_000).contains(&span) {
-            return Err(device());
-        }
-        // Odd tenth-Hz spans have half-tenth endpoints. Preserve the displayed SPAN exactly.
-        (
-            (2 * center - span) as f64 / 20.0,
-            (2 * center + span) as f64 / 20.0,
-            span,
-        )
-    };
+    let (start, stop, span_ticks, start_half_ticks, stop_half_ticks) =
+        if lines[5].starts_with("START ") {
+            let a = frequency_ticks(lines[5], "START ")?;
+            let b = frequency_ticks(lines[6], "STOP ")?;
+            if !(0..=401_000_000).contains(&a) || !(0..=401_000_000).contains(&b) {
+                return Err(device());
+            }
+            (a as f64 / 10.0, b as f64 / 10.0, b - a, 2 * a, 2 * b)
+        } else {
+            let center = frequency_ticks(lines[5], "CENTER ")?;
+            let span = frequency_ticks(lines[6], "SPAN ")?;
+            if !(0..=401_000_000).contains(&center) || !(0..=401_000_000).contains(&span) {
+                return Err(device());
+            }
+            // Odd tenth-Hz spans have half-tenth endpoints. Preserve the displayed SPAN exactly.
+            (
+                (2 * center - span) as f64 / 20.0,
+                (2 * center + span) as f64 / 20.0,
+                span,
+                2 * center - span,
+                2 * center + span,
+            )
+        };
     if !(0.0..=40_100_000.0).contains(&start) || stop < start || stop > 40_100_000.0 {
         return Err(device());
     }
@@ -471,6 +476,8 @@ fn metadata(bytes: &[u8]) -> Result<Metadata> {
         start,
         stop,
         span_ticks,
+        start_half_ticks,
+        stop_half_ticks,
         unit,
         reference_ticks,
         range_ticks,
@@ -813,15 +820,22 @@ impl Core {
             Check::Setting(op, a, z) => {
                 let m = metadata(b)?;
                 let valid = match op {
-                    CatalogOperation::SpectrumAnalyzerSetStartFrequency => m.start == a,
-                    CatalogOperation::SpectrumAnalyzerSetStopFrequency => m.stop == a,
+                    CatalogOperation::SpectrumAnalyzerSetStartFrequency => {
+                        m.start_half_ticks == (a * 20.0).round() as i64
+                    }
+                    CatalogOperation::SpectrumAnalyzerSetStopFrequency => {
+                        m.stop_half_ticks == (a * 20.0).round() as i64
+                    }
                     CatalogOperation::SpectrumAnalyzerSetFrequencyRange => {
-                        m.start == a && m.stop == z
+                        m.start_half_ticks == (a * 20.0).round() as i64
+                            && m.stop_half_ticks == (z * 20.0).round() as i64
                     }
                     CatalogOperation::SpectrumAnalyzerSetCenterFrequency => {
-                        (m.start + m.stop) / 2.0 == a
+                        m.start_half_ticks + m.stop_half_ticks == (a * 40.0).round() as i64
                     }
-                    CatalogOperation::SpectrumAnalyzerSetSpan => m.stop - m.start == a,
+                    CatalogOperation::SpectrumAnalyzerSetSpan => {
+                        m.span_ticks == (a * 10.0).round() as i64
+                    }
                     CatalogOperation::SpectrumAnalyzerSetRbw => m.rbw == a,
                     CatalogOperation::SpectrumAnalyzerSetVbw => m.vbw == a,
                     CatalogOperation::SpectrumAnalyzerSetVerticalScale => m.division == a,

@@ -13,7 +13,7 @@ public sealed partial class Hp3585Factory
     private static DriverException Device()=>Error(DriverErrorKind.Device,"3585B state/status violates normal capture contract");
     private static string Hz(double value){if(!double.IsFinite(value)||value<0||value>40100000||value!=Math.Round(value*10)/10)throw Bad();return value.ToString("F1",CultureInfo.InvariantCulture);}
     private sealed record Metadata(double Start,double Stop,double Rbw,double Vbw,double Reference,double Division,double Range,double SweepSeconds,SpectrumAmplitudeUnit Unit,
-        long SpanTicks,long ReferenceTicks,long RangeTicks,long SweepTicks,long SweepResolutionTicks);
+        long SpanTicks,long StartHalfTicks,long StopHalfTicks,long ReferenceTicks,long RangeTicks,long SweepTicks,long SweepResolutionTicks);
     private static double DisplayDecimal(string text)
     {
         var t=text.Trim();var sign="";if(t.StartsWith('-')||t.StartsWith('+')){sign=t[..1];t=t[1..];}var parts=t.Split('.');if(parts.Length>2)throw Malformed();var groups=parts[0].Split(' ');
@@ -85,15 +85,15 @@ public sealed partial class Hp3585Factory
             var width=widths[i];if(bytes[pos+width]!=13||bytes[pos+width+1]!=10)throw Malformed();
             lines[i]=Encoding.ASCII.GetString(bytes,pos,width);if(lines[i].Any(char.IsControl))throw Malformed();pos+=width+2;
         }
-        double start,stop;long spanTicks;
+        double start,stop;long spanTicks,startHalfTicks,stopHalfTicks;
         if(lines[5].StartsWith("START ",StringComparison.Ordinal)){
             var first=FrequencyTicks(lines[5],"START ");var last=FrequencyTicks(lines[6],"STOP ");
             if(first is <0 or >401000000||last is <0 or >401000000)throw Device();
-            start=first/10.0;stop=last/10.0;spanTicks=last-first;
+            start=first/10.0;stop=last/10.0;spanTicks=last-first;startHalfTicks=2*first;stopHalfTicks=2*last;
         }else{
             var center=FrequencyTicks(lines[5],"CENTER ");spanTicks=FrequencyTicks(lines[6],"SPAN ");
             if(center is <0 or >401000000||spanTicks is <0 or >401000000)throw Device();
-            start=(2*center-spanTicks)/20.0;stop=(2*center+spanTicks)/20.0;
+            startHalfTicks=2*center-spanTicks;stopHalfTicks=2*center+spanTicks;start=startHalfTicks/20.0;stop=stopHalfTicks/20.0;
         }
         if(start<0||stop<start||stop>40100000)throw Device();
         var reference=LevelTicks(lines[0],"REF ");var range=LevelTicks(lines[3],"RANGE ");
@@ -111,7 +111,7 @@ public sealed partial class Hp3585Factory
             _=>false};
         if(!gridOk)throw Malformed();
         var resolution=unit switch{"SEC"=>ticks<1000?2:10,"MIN"=>60,_=>ticks<3600000?3600:36000};
-        var m=new Metadata(start,stop,Frequency(lines[7],"RBW "),Frequency(lines[8],"VBW "),reference.Ticks/10.0,Labeled(lines[2],""," dB/DIV"),range.Ticks/10.0,ticks/10.0,reference.Unit,spanTicks,reference.Ticks,range.Ticks,ticks,resolution);
+        var m=new Metadata(start,stop,Frequency(lines[7],"RBW "),Frequency(lines[8],"VBW "),reference.Ticks/10.0,Labeled(lines[2],""," dB/DIV"),range.Ticks/10.0,ticks/10.0,reference.Unit,spanTicks,startHalfTicks,stopHalfTicks,reference.Ticks,range.Ticks,ticks,resolution);
         if(!new[]{1.0,2,5,10}.Contains(m.Division)||!new[]{3.0,10,30,100,300,1000,3000,10000,30000}.Contains(m.Rbw)
             ||!new[]{1.0,3,10,30,100,300,1000,3000,10000,30000}.Contains(m.Vbw)||m.Range< -40||m.Range>40
             ||m.ReferenceTicks<m.RangeTicks-1000||m.ReferenceTicks>m.RangeTicks+100)throw Device();
@@ -176,11 +176,11 @@ public sealed partial class Hp3585Factory
             }
             var steps=new List<MessageStep>{Status()};steps.AddRange(commands.Select(c=>new MessageStep(c)));steps.Add(Status());
             bool? Match(Metadata m)=>request switch{
-                SpectrumAnalyzerSetStartFrequencyRequest p=>m.Start==p.Hz,
-                SpectrumAnalyzerSetStopFrequencyRequest p=>m.Stop==p.Hz,
-                SpectrumAnalyzerSetFrequencyRangeRequest p=>m.Start==p.StartHz&&m.Stop==p.StopHz,
-                SpectrumAnalyzerSetCenterFrequencyRequest p=>(m.Start+m.Stop)/2==p.Hz,
-                SpectrumAnalyzerSetSpanRequest p=>m.Stop-m.Start==p.Hz,
+                SpectrumAnalyzerSetStartFrequencyRequest p=>m.StartHalfTicks==(long)Math.Round(p.Hz*20),
+                SpectrumAnalyzerSetStopFrequencyRequest p=>m.StopHalfTicks==(long)Math.Round(p.Hz*20),
+                SpectrumAnalyzerSetFrequencyRangeRequest p=>m.StartHalfTicks==(long)Math.Round(p.StartHz*20)&&m.StopHalfTicks==(long)Math.Round(p.StopHz*20),
+                SpectrumAnalyzerSetCenterFrequencyRequest p=>m.StartHalfTicks+m.StopHalfTicks==(long)Math.Round(p.Hz*40),
+                SpectrumAnalyzerSetSpanRequest p=>m.SpanTicks==(long)Math.Round(p.Hz*10),
                 SpectrumAnalyzerSetRbwRequest p=>m.Rbw==p.Hz,SpectrumAnalyzerSetVbwRequest p=>m.Vbw==p.Hz,
                 SpectrumAnalyzerSetVerticalScaleRequest p=>m.Division==p.DbPerDivision,
                 SpectrumAnalyzerSetInputRangeRequest p=>RangeMatches(m,p.Range),_=>null};

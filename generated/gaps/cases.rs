@@ -1523,5 +1523,56 @@ ScriptStep::QueryBytes("D7,T4".into(), 173, Ok(vec![82, 69, 70, 32, 45, 49, 46, 
 ScriptStep::Close(Ok(())),
 ],
 expected: Some(CatalogReply::Unit), expected_error: None },
+CatalogCase { id: "keysight.hp3585b|G|existing-setting-exact-SpectrumAnalyzerSetSpan", calls: vec![
+CatalogRequest::SpectrumAnalyzerSetSpan { hz: 1.0 },
+], script: vec![
+ScriptStep::Status(Ok(0)),
+ScriptStep::Write("FS1HZ".into()),
+ScriptStep::Status(Ok(0)),
+ScriptStep::QueryBytes("D7,T4".into(), 173, Ok(vec![82, 69, 70, 32, 45, 49, 48, 46, 48, 32, 100, 66, 109, 32, 13, 10, 77, 65, 82, 75, 69, 82, 32, 49, 46, 52, 32, 72, 122, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 13, 10, 53, 32, 100, 66, 47, 68, 73, 86, 32, 13, 10, 82, 65, 78, 71, 69, 32, 51, 48, 46, 48, 32, 100, 66, 109, 32, 13, 10, 45, 52, 50, 46, 55, 53, 32, 100, 66, 109, 32, 32, 32, 32, 13, 10, 67, 69, 78, 84, 69, 82, 32, 49, 46, 52, 32, 72, 122, 32, 32, 32, 32, 32, 32, 32, 32, 32, 13, 10, 83, 80, 65, 78, 32, 49, 46, 48, 32, 72, 122, 32, 32, 32, 32, 32, 32, 32, 32, 32, 13, 10, 82, 66, 87, 32, 49, 48, 32, 75, 72, 122, 32, 13, 10, 86, 66, 87, 32, 51, 48, 48, 32, 72, 122, 32, 13, 10, 83, 84, 32, 49, 46, 48, 32, 83, 69, 67, 32, 32, 13, 10])),
+ScriptStep::Close(Ok(())),
+],
+expected: Some(CatalogReply::Unit), expected_error: None },
+CatalogCase { id: "keysight.hp3585b|G|existing-setting-exact-SpectrumAnalyzerSetStartFrequency", calls: vec![
+CatalogRequest::SpectrumAnalyzerSetStartFrequency { hz: 0.9 },
+], script: vec![
+ScriptStep::Status(Ok(0)),
+ScriptStep::Write("FA0.9HZ".into()),
+ScriptStep::Status(Ok(0)),
+ScriptStep::QueryBytes("D7,T4".into(), 173, Ok(vec![82, 69, 70, 32, 45, 49, 48, 46, 48, 32, 100, 66, 109, 32, 13, 10, 77, 65, 82, 75, 69, 82, 32, 49, 46, 52, 32, 72, 122, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 13, 10, 53, 32, 100, 66, 47, 68, 73, 86, 32, 13, 10, 82, 65, 78, 71, 69, 32, 51, 48, 46, 48, 32, 100, 66, 109, 32, 13, 10, 45, 52, 50, 46, 55, 53, 32, 100, 66, 109, 32, 32, 32, 32, 13, 10, 67, 69, 78, 84, 69, 82, 32, 49, 46, 52, 32, 72, 122, 32, 32, 32, 32, 32, 32, 32, 32, 32, 13, 10, 83, 80, 65, 78, 32, 49, 46, 48, 32, 72, 122, 32, 32, 32, 32, 32, 32, 32, 32, 32, 13, 10, 82, 66, 87, 32, 49, 48, 32, 75, 72, 122, 32, 13, 10, 86, 66, 87, 32, 51, 48, 48, 32, 72, 122, 32, 13, 10, 83, 84, 32, 49, 46, 48, 32, 83, 69, 67, 32, 32, 13, 10])),
+ScriptStep::Close(Ok(())),
+],
+expected: Some(CatalogReply::Unit), expected_error: None },
+CatalogCase { id: "keysight.hp3585b|G|existing-setting-exact-SpectrumAnalyzerSetStopFrequency", calls: vec![
+CatalogRequest::SpectrumAnalyzerSetStopFrequency { hz: 1.9 },
+], script: vec![
+ScriptStep::Status(Ok(0)),
+ScriptStep::Write("FB1.9HZ".into()),
+ScriptStep::Status(Ok(0)),
+ScriptStep::QueryBytes("D7,T4".into(), 173, Ok(vec![82, 69, 70, 32, 45, 49, 48, 46, 48, 32, 100, 66, 109, 32, 13, 10, 77, 65, 82, 75, 69, 82, 32, 49, 46, 52, 32, 72, 122, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 13, 10, 53, 32, 100, 66, 47, 68, 73, 86, 32, 13, 10, 82, 65, 78, 71, 69, 32, 51, 48, 46, 48, 32, 100, 66, 109, 32, 13, 10, 45, 52, 50, 46, 55, 53, 32, 100, 66, 109, 32, 32, 32, 32, 13, 10, 67, 69, 78, 84, 69, 82, 32, 49, 46, 52, 32, 72, 122, 32, 32, 32, 32, 32, 32, 32, 32, 32, 13, 10, 83, 80, 65, 78, 32, 49, 46, 48, 32, 72, 122, 32, 32, 32, 32, 32, 32, 32, 32, 32, 13, 10, 82, 66, 87, 32, 49, 48, 32, 75, 72, 122, 32, 13, 10, 86, 66, 87, 32, 51, 48, 48, 32, 72, 122, 32, 13, 10, 83, 84, 32, 49, 46, 48, 32, 83, 69, 67, 32, 32, 13, 10])),
+ScriptStep::Close(Ok(())),
+],
+expected: Some(CatalogReply::Unit), expected_error: None },
+CatalogCase { id: "keysight.hp3585b|G|existing-setting-exact-SpectrumAnalyzerSetFrequencyRange", calls: vec![
+CatalogRequest::SpectrumAnalyzerSetFrequencyRange { start_hz: 0.9, stop_hz: 1.9 },
+], script: vec![
+ScriptStep::Status(Ok(0)),
+ScriptStep::Write("FA0.9HZ".into()),
+ScriptStep::Write("FB1.9HZ".into()),
+ScriptStep::Status(Ok(0)),
+ScriptStep::QueryBytes("D7,T4".into(), 173, Ok(vec![82, 69, 70, 32, 45, 49, 48, 46, 48, 32, 100, 66, 109, 32, 13, 10, 77, 65, 82, 75, 69, 82, 32, 49, 46, 52, 32, 72, 122, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 13, 10, 53, 32, 100, 66, 47, 68, 73, 86, 32, 13, 10, 82, 65, 78, 71, 69, 32, 51, 48, 46, 48, 32, 100, 66, 109, 32, 13, 10, 45, 52, 50, 46, 55, 53, 32, 100, 66, 109, 32, 32, 32, 32, 13, 10, 67, 69, 78, 84, 69, 82, 32, 49, 46, 52, 32, 72, 122, 32, 32, 32, 32, 32, 32, 32, 32, 32, 13, 10, 83, 80, 65, 78, 32, 49, 46, 48, 32, 72, 122, 32, 32, 32, 32, 32, 32, 32, 32, 32, 13, 10, 82, 66, 87, 32, 49, 48, 32, 75, 72, 122, 32, 13, 10, 86, 66, 87, 32, 51, 48, 48, 32, 72, 122, 32, 13, 10, 83, 84, 32, 49, 46, 48, 32, 83, 69, 67, 32, 32, 13, 10])),
+ScriptStep::Close(Ok(())),
+],
+expected: Some(CatalogReply::Unit), expected_error: None },
+CatalogCase { id: "keysight.hp3585b|G|existing-setting-exact-SpectrumAnalyzerSetCenterFrequency", calls: vec![
+CatalogRequest::SpectrumAnalyzerSetCenterFrequency { hz: 2.0 },
+], script: vec![
+ScriptStep::Status(Ok(0)),
+ScriptStep::Write("CF2HZ".into()),
+ScriptStep::Status(Ok(0)),
+ScriptStep::QueryBytes("D7,T4".into(), 173, Ok(vec![82, 69, 70, 32, 45, 49, 48, 46, 48, 32, 100, 66, 109, 32, 13, 10, 77, 65, 82, 75, 69, 82, 32, 50, 46, 48, 32, 72, 122, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 13, 10, 53, 32, 100, 66, 47, 68, 73, 86, 32, 13, 10, 82, 65, 78, 71, 69, 32, 51, 48, 46, 48, 32, 100, 66, 109, 32, 13, 10, 45, 52, 50, 46, 55, 53, 32, 100, 66, 109, 32, 32, 32, 32, 13, 10, 67, 69, 78, 84, 69, 82, 32, 50, 46, 48, 32, 72, 122, 32, 32, 32, 32, 32, 32, 32, 32, 32, 13, 10, 83, 80, 65, 78, 32, 48, 46, 49, 32, 72, 122, 32, 32, 32, 32, 32, 32, 32, 32, 32, 13, 10, 82, 66, 87, 32, 49, 48, 32, 75, 72, 122, 32, 13, 10, 86, 66, 87, 32, 51, 48, 48, 32, 72, 122, 32, 13, 10, 83, 84, 32, 49, 46, 48, 32, 83, 69, 67, 32, 32, 13, 10])),
+ScriptStep::Close(Ok(())),
+],
+expected: Some(CatalogReply::Unit), expected_error: None },
 ] }
 }
