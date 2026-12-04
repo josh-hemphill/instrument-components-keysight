@@ -4,6 +4,7 @@ use instrument_scpi::MessageCapabilities;
 use instrument_testkit::*;
 use std::{collections::BTreeSet, sync::Arc};
 include!("../../../generated/extended/cases.rs");
+include!("../../../generated/gaps/cases.rs");
 fn caps() -> MessageCapabilities {
     MessageCapabilities {
         max_body_bytes: 65536,
@@ -31,7 +32,11 @@ fn compare(actual: Result<CatalogReply>, case: &CatalogCase, last: bool) {
         );
     }
 }
+#[path = "gap_proof.rs"]
+mod gap_proof;
 pub async fn run() -> Result<()> {
+    gap_proof::run().await?;
+    gap_proof::read_only_guard_health().await?;
     passive_source_registration()?;
     address_admission()?;
     readonly_refusal_health().await?;
@@ -240,31 +245,34 @@ fn factory(id: &str, endpoint: &Endpoint, script: &Script) -> Result<Arc<dyn Dri
 }
 
 fn proof_cases() -> impl Iterator<Item = (CatalogCase, bool)> {
-    extended_cases::cases().into_iter().flat_map(|case| {
-        let count = if case.expected_error.is_none() {
-            case.script.len().saturating_sub(1)
-        } else {
-            0
-        };
-        std::iter::once((case.clone(), false)).chain((0..count).filter_map(move |index| {
-            let failure = DriverError::new(ErrorKind::Timeout, "Injected exchange deadline");
-            let step = match &case.script[index] {
-                ScriptStep::Write(m) => ScriptStep::WriteFailure(m.clone(), failure),
-                ScriptStep::Query(m, _) => ScriptStep::Query(m.clone(), Err(failure)),
-                ScriptStep::QueryBytes(m, n, _) => {
-                    ScriptStep::QueryBytes(m.clone(), *n, Err(failure))
-                }
-                ScriptStep::Status(_) => ScriptStep::Status(Err(failure)),
-                ScriptStep::DeviceClear(_) => ScriptStep::DeviceClear(Err(failure)),
-                _ => return None,
+    extended_cases::cases()
+        .into_iter()
+        .chain(gap_cases::cases())
+        .flat_map(|case| {
+            let count = if case.expected_error.is_none() {
+                case.script.len().saturating_sub(1)
+            } else {
+                0
             };
-            let mut changed = case.clone();
-            changed.script.truncate(index);
-            changed.script.push(step);
-            changed.script.push(ScriptStep::Close(Ok(())));
-            Some((changed, true))
-        }))
-    })
+            std::iter::once((case.clone(), false)).chain((0..count).filter_map(move |index| {
+                let failure = DriverError::new(ErrorKind::Timeout, "Injected exchange deadline");
+                let step = match &case.script[index] {
+                    ScriptStep::Write(m) => ScriptStep::WriteFailure(m.clone(), failure),
+                    ScriptStep::Query(m, _) => ScriptStep::Query(m.clone(), Err(failure)),
+                    ScriptStep::QueryBytes(m, n, _) => {
+                        ScriptStep::QueryBytes(m.clone(), *n, Err(failure))
+                    }
+                    ScriptStep::Status(_) => ScriptStep::Status(Err(failure)),
+                    ScriptStep::DeviceClear(_) => ScriptStep::DeviceClear(Err(failure)),
+                    _ => return None,
+                };
+                let mut changed = case.clone();
+                changed.script.truncate(index);
+                changed.script.push(step);
+                changed.script.push(ScriptStep::Close(Ok(())));
+                Some((changed, true))
+            }))
+        })
 }
 
 fn passive_source_registration() -> Result<()> {

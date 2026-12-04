@@ -234,3 +234,8 @@ fn source_registry(host: Arc<dyn Connector>, endpoint: Endpoint) -> Result<Drive
 Unreplaced 33210A/33220A profiles perform identity queries only. An explicitly
 bound empty-output inventory may also compose the standard no-op shutdown plan;
 that is not device shutdown or a claim about undeclared auxiliary outputs.
+
+
+## Counter/spectrum corrections after 0.4.0-alpha.1
+
+The next source candidate adds53132A timed TINT stop-event holdoff and3585B sweep-time programming plus unit-aware dBm/dBV reference levels and full capture. Basic CH1→CH2 TINT already existed. See [the correction specification](spec/counter-spectrum-gaps.md) for supported precision, explicit commissioning and compatibility. Use new `FetchSpectrum` for unit-aware results; old `FetchTrace` and scalar marker quantities remain dBm. This work requires the matching updated SDK and has no physical hardware validation. It is not yet a new public package release.

@@ -93,20 +93,24 @@ def main():
   (rust/'src'/ (vendor+'.rs')).write_text(text, encoding='utf-8');shutil.copy2(source/'generated/cases.rs',rust/'generated'/(vendor+'-cases.rs'))
   extended=source/'generated/extended/cases.rs'
   if extended.exists():shutil.copy2(extended,rust/'generated'/(vendor+'-extended-cases.rs'))
+  gaps=source/'generated/gaps/cases.rs'
+  if gaps.exists():shutil.copy2(gaps,rust/'generated'/(vendor+'-gap-cases.rs'))
   helpers=rust/'src'/vendor;helpers.mkdir()
   for file in sorted((source/'validation/rust/src').rglob('*.rs')):
    if file.name=='main.rs':continue
    target=helpers/file.relative_to(source/'validation/rust/src');target.parent.mkdir(parents=True,exist_ok=True)
-   target.write_text(file.read_text(encoding='utf-8').replace('crate::','crate::'+vendor+'::').replace('../../../generated/extended/cases.rs','../../generated/'+vendor+'-extended-cases.rs'), encoding='utf-8')
-  text=(source/'validation/dotnet/Program.cs').read_text(encoding='utf-8').replace('await Proof.Run();','namespace CompositionProof.'+name+';').replace('await ExtendedProof.RunAsync();','').replace('GeneratedDrivers.','Generated'+name+'.').replace('ExtendedDrivers.','Extended'+name+'.')
+   target.write_text(file.read_text(encoding='utf-8').replace('crate::','crate::'+vendor+'::').replace('../../../generated/extended/cases.rs','../../generated/'+vendor+'-extended-cases.rs').replace('../../../generated/gaps/cases.rs','../../generated/'+vendor+'-gap-cases.rs'), encoding='utf-8')
+  text=(source/'validation/dotnet/Program.cs').read_text(encoding='utf-8').replace('await Proof.Run();','namespace CompositionProof.'+name+';').replace('await ExtendedProof.RunAsync();','').replace('GeneratedDrivers.','Generated'+name+'.').replace('ExtendedDrivers.','Extended'+name+'.').replace('GapDrivers.','Gap'+name+'.')
   (dotnet/(name+'Proof.cs')).write_text(text, encoding='utf-8')
   for file in sorted((source/'validation/dotnet').rglob('*.cs')):
    if file==source/'validation/dotnet/Program.cs' or {'obj','bin'} & set(file.parts):continue
    target=dotnet/name/file.relative_to(source/'validation/dotnet');target.parent.mkdir(parents=True,exist_ok=True)
-   target.write_text('namespace CompositionProof.'+name+';\n'+file.read_text(encoding='utf-8').replace('GeneratedDrivers.','Generated'+name+'.').replace('ExtendedDrivers.','Extended'+name+'.'), encoding='utf-8')
+   target.write_text('namespace CompositionProof.'+name+';\n'+file.read_text(encoding='utf-8').replace('GeneratedDrivers.','Generated'+name+'.').replace('ExtendedDrivers.','Extended'+name+'.').replace('GapDrivers.','Gap'+name+'.'), encoding='utf-8')
   (dotnet/(name+'Cases.cs')).write_text((source/'generated/GeneratedCases.cs').read_text(encoding='utf-8').replace('namespace GeneratedDrivers','namespace Generated'+name), encoding='utf-8')
   extended=source/'generated/extended/GeneratedCases.cs'
   if extended.exists():(dotnet/(name+'ExtendedCases.cs')).write_text(extended.read_text(encoding='utf-8').replace('namespace ExtendedDrivers','namespace Extended'+name),encoding='utf-8')
+  gaps=source/'generated/gaps/GeneratedCases.cs'
+  if gaps.exists():(dotnet/(name+'GapCases.cs')).write_text(gaps.read_text(encoding='utf-8').replace('namespace GapDrivers','namespace Gap'+name),encoding='utf-8')
  names=['instrument-components','instrument-api','instrument-runtime','instrument-scpi','instrument-testkit']+['instrument-driver-'+v for v in VENDORS]
  manifest='[package]\nname="all-device-composition"\nversion="0.0.0"\nedition="2021"\npublish=false\n[workspace]\n[dependencies]\n'+''.join(n+'="='+VERSION+'"\n' for n in names)+'tokio={version="1",features=["rt","macros","time","sync"],optional=true}\n[features]\ndefault=[]\nasync=['+','.join(json.dumps(n+'/async') for n in names)+',"dep:tokio"]\n';manifest+='[profile.release.package.all-device-composition]\nopt-level=0\n';(rust/'Cargo.toml').write_text(manifest, encoding='utf-8')
  template=(a.sources/'keysight/validation/dotnet/DriverProof.csproj').read_text(encoding='utf-8');template=template[:template.index('<ItemGroup>')]+'<ItemGroup>'+''.join('<PackageReference Include="'+n+'" Version="['+VERSION+']"/>' for n in ['InstrumentComponents','InstrumentComponents.Runtime','InstrumentComponents.TestKit']+['InstrumentComponents.Drivers.'+v.title() for v in VENDORS])+'</ItemGroup></Project>';(dotnet/'Composition.csproj').write_text(template.replace('net8.0',a.framework), encoding='utf-8')
