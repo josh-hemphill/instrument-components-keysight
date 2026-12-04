@@ -89,6 +89,7 @@ impl Model {
                 CounterMeasurePeriod,
                 CounterConfigureInput,
                 CounterMeasureTimeInterval,
+                CounterSetTimeIntervalStopDelay,
                 Reset,
                 ClearStatus,
                 DeviceClear,
@@ -169,6 +170,7 @@ impl Factory {
             model: self.model,
             channel: 1,
             gate_ticks: 10_000,
+            interval_stop_ticks: None,
             revision2: self
                 .revision2
                 .contains(&tx::endpoint_key(&context.candidate.endpoint)),
@@ -337,6 +339,15 @@ fn gate_ticks(seconds: f64) -> Result<u32> {
         "Gate requires 10-us steps below 100 ms and 1-ms steps from 100 ms to 1000 s",
     ))
 }
+fn interval_ticks(seconds: f64) -> Result<u32> {
+    if seconds > 10.0 {
+        return Err(error(
+            ErrorKind::InvalidArgument,
+            "TINT stop holdoff must be 1 ms..10 s",
+        ));
+    }
+    gate_ticks(seconds)
+}
 #[allow(clippy::manual_is_multiple_of)]
 fn gate_text(ticks: u32) -> String {
     if ticks % 100 == 0 {
@@ -349,6 +360,7 @@ struct Core {
     model: Model,
     channel: u32,
     gate_ticks: u32,
+    interval_stop_ticks: Option<u32>,
     revision2: bool,
     dmm_unit: Option<Unit>,
     dmm_configuration: Option<CatalogRequest>,
@@ -632,6 +644,10 @@ impl Engine for Core {
                     gate_ticks(*seconds)?;
                     return Ok(vec![]);
                 }
+                CounterSetTimeIntervalStopDelay { seconds } => {
+                    seconds.map(interval_ticks).transpose()?;
+                    return Ok(vec![]);
+                }
                 Abort => {
                     return Ok(vec![
                         Step::Query(":INIT:CONT?".into(), Check::Exact(0.0)),
@@ -656,6 +672,40 @@ impl Engine for Core {
                         if let Some(input) = self.inputs.get(&n) {
                             steps.extend(conditioning(input));
                         }
+                    }
+                    // CONF restores default arming. Reapply the independent TINT holdoff afterwards.
+                    steps.push(Step::Write(":SENS:TINT:ARM:STAR:SOUR IMM".into()));
+                    steps.push(Step::Write(format!(
+                        ":SENS:TINT:ARM:STOP:SOUR {}",
+                        if self.interval_stop_ticks.is_some() {
+                            "TIM"
+                        } else {
+                            "IMM"
+                        }
+                    )));
+                    if let Some(ticks) = self.interval_stop_ticks {
+                        steps.push(Step::Write(format!(
+                            ":SENS:TINT:ARM:STOP:TIM {}",
+                            gate_text(ticks)
+                        )));
+                    }
+                    steps.push(Step::Query(
+                        ":SENS:TINT:ARM:STAR:SOUR?".into(),
+                        Check::Text("IMM"),
+                    ));
+                    steps.push(Step::Query(
+                        ":SENS:TINT:ARM:STOP:SOUR?".into(),
+                        Check::Text(if self.interval_stop_ticks.is_some() {
+                            "TIM"
+                        } else {
+                            "IMM"
+                        }),
+                    ));
+                    if let Some(ticks) = self.interval_stop_ticks {
+                        steps.push(Step::Query(
+                            ":SENS:TINT:ARM:STOP:TIM?".into(),
+                            Check::Exact(f64::from(ticks) / 100_000.0),
+                        ));
                     }
                     steps.extend([
                         Step::Write(":FORM ASC".into()),
@@ -943,6 +993,7 @@ impl Engine for Core {
         self.inputs.clear();
         self.channel = 1;
         self.gate_ticks = 10_000;
+        self.interval_stop_ticks = None;
     }
     fn requirements(&self, op: CatalogOperation) -> instrument_scpi::MessageCapabilities {
         instrument_scpi::MessageCapabilities {
@@ -993,6 +1044,7 @@ impl Engine for Core {
             if matches!(request, Reset | AbortAndReset) {
                 self.channel = 1;
                 self.gate_ticks = 10_000;
+                self.interval_stop_ticks = None;
                 self.inputs.clear();
             }
             return;
@@ -1024,6 +1076,10 @@ impl Engine for Core {
                 CounterSelectChannel { channel } => self.channel = *channel,
                 CounterSetGateTime { seconds } => {
                     self.gate_ticks = gate_ticks(*seconds).expect("validated gate")
+                }
+                CounterSetTimeIntervalStopDelay { seconds } => {
+                    self.interval_stop_ticks =
+                        seconds.map(|v| interval_ticks(v).expect("validated interval holdoff"))
                 }
                 CounterConfigureInput { channel, .. } => {
                     self.inputs.insert(*channel, request.clone());

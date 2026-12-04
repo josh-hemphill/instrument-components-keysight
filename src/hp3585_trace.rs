@@ -11,6 +11,14 @@ struct Metadata {
     division: f64,
     range: f64,
     sweep_seconds: f64,
+    sweep_ticks: i64,
+    sweep_resolution_ticks: i64,
+    span_ticks: i64,
+    start_half_ticks: i64,
+    stop_half_ticks: i64,
+    reference_ticks: i64,
+    range_ticks: i64,
+    unit: SpectrumAmplitudeUnit,
 }
 #[derive(Default)]
 pub(super) struct State {
@@ -21,6 +29,7 @@ pub(super) struct State {
     before: Option<Metadata>,
     captured: Option<Metadata>,
     amplitudes: Vec<f64>,
+    legacy_capture: bool,
 }
 #[derive(Clone, Copy)]
 pub(super) enum Check {
@@ -28,11 +37,15 @@ pub(super) enum Check {
     Status,
     Serial,
     Point(f64),
-    RefGuard(f64),
-    RefActual(f64),
-    Units,
+    RefGuard(f64, SpectrumAmplitudeUnit),
+    RefActual(f64, SpectrumAmplitudeUnit),
+    Units(bool),
+    MarkerUnits(bool),
+    SettingStatus(bool),
+    SweepGuard(f64),
+    SweepActual(f64),
     Setting(CatalogOperation, f64, f64),
-    Before,
+    Before(bool),
     Metadata,
     Trace,
     Final,
@@ -56,6 +69,9 @@ pub(super) fn operations() -> BTreeSet<Operation> {
     use CatalogOperation::*;
     [
         SpectrumAnalyzerSetStartFrequency,
+        SpectrumAnalyzerSetSweepTime,
+        SpectrumAnalyzerSetReferenceLevel,
+        SpectrumAnalyzerFetchSpectrum,
         SpectrumAnalyzerSetStopFrequency,
         SpectrumAnalyzerSetFrequencyRange,
         SpectrumAnalyzerSetInputImpedance,
@@ -82,6 +98,9 @@ pub(super) fn requirements(op: CatalogOperation) -> instrument_scpi::MessageCapa
     let full = matches!(
         op,
         SpectrumAnalyzerSetStartFrequency
+            | SpectrumAnalyzerSetSweepTime
+            | SpectrumAnalyzerSetReferenceLevel
+            | SpectrumAnalyzerFetchSpectrum
             | SpectrumAnalyzerSetStopFrequency
             | SpectrumAnalyzerSetFrequencyRange
             | SpectrumAnalyzerSetCenterFrequency
@@ -99,7 +118,10 @@ pub(super) fn requirements(op: CatalogOperation) -> instrument_scpi::MessageCapa
             | SpectrumAnalyzerMarkerPeak
     );
     instrument_scpi::MessageCapabilities {
-        max_body_bytes: if op == SpectrumAnalyzerFetchTrace {
+        max_body_bytes: if matches!(
+            op,
+            SpectrumAnalyzerFetchTrace | SpectrumAnalyzerFetchSpectrum
+        ) {
             12013
         } else if op == DeviceClear {
             0
@@ -157,10 +179,13 @@ fn normalize() -> Vec<Step<Check>> {
     .map(|s| Step::Write(s.into()))
     .collect()
 }
-fn start() -> Vec<Step<Check>> {
+fn start(legacy: bool) -> Vec<Step<Check>> {
     let mut s = vec![status()];
+    if legacy {
+        s.push(raw("D7,T4", Check::Units(true), 173));
+    }
     s.extend(normalize());
-    s.push(raw("D7,T4", Check::Before, 173));
+    s.push(raw("D7,T4", Check::Before(legacy), 173));
     s.extend([
         Step::Write("S2".into()),
         Step::Write("CQ".into()),
@@ -219,16 +244,144 @@ fn labeled(text: &str, prefix: &str, suffix: &str) -> Result<f64> {
             .ok_or_else(malformed)?,
     )
 }
-fn frequency(text: &str, prefix: &str) -> Result<f64> {
+// Parse the displayed decimal exactly. Extra nonzero fractional digits must never round onto a grid.
+fn decimal_ticks(text: &str, places: usize) -> Result<i64> {
+    decimal(text)?; // Reuse strict sign/grouping/ASCII grammar, never its binary result.
+    let t = text.trim_matches(' ');
+    let (negative, t) = if let Some(t) = t.strip_prefix('-') {
+        (true, t)
+    } else {
+        (false, t.strip_prefix('+').unwrap_or(t))
+    };
+    let (whole, fraction) = t.split_once('.').unwrap_or((t, ""));
+    if fraction.len() > places && fraction[places..].bytes().any(|b| b != b'0') {
+        return Err(malformed());
+    }
+    let whole = whole.replace(' ', "");
+    let whole = if whole.is_empty() {
+        0
+    } else {
+        whole.parse::<i64>().map_err(|_| malformed())?
+    };
+    let mut fractional = fraction.chars().take(places).collect::<String>();
+    while fractional.len() < places {
+        fractional.push('0');
+    }
+    let fractional = fractional.parse::<i64>().map_err(|_| malformed())?;
+    let ticks = whole
+        .checked_mul(10_i64.pow(places as u32))
+        .and_then(|n| n.checked_add(fractional))
+        .ok_or_else(malformed)?;
+    Ok(if negative { -ticks } else { ticks })
+}
+fn frequency_ticks(text: &str, prefix: &str) -> Result<i64> {
     let t = text.trim().strip_prefix(prefix).ok_or_else(malformed)?;
-    if let Some(v) = t.strip_suffix(" KHz") {
-        Ok(decimal(v)? * 1000.0)
-    } else if let Some(v) = t.strip_suffix(" Hz") {
-        decimal(v)
+    if let Some(n) = t.strip_suffix(" KHz") {
+        decimal_ticks(n, 4)
+    } else if let Some(n) = t.strip_suffix(" Hz") {
+        decimal_ticks(n, 1)
     } else {
         Err(malformed())
     }
 }
+fn frequency(text: &str, prefix: &str) -> Result<f64> {
+    Ok(frequency_ticks(text, prefix)? as f64 / 10.0)
+}
+fn level_ticks(text: &str, prefix: &str) -> Result<(i64, SpectrumAmplitudeUnit)> {
+    for (suffix, unit) in [
+        (" dBm", SpectrumAmplitudeUnit::Dbm),
+        (" dBV", SpectrumAmplitudeUnit::Dbv),
+        (" dBv", SpectrumAmplitudeUnit::Dbv),
+    ] {
+        if let Some(n) = text
+            .trim()
+            .strip_prefix(prefix)
+            .and_then(|s| s.strip_suffix(suffix))
+        {
+            return Ok((decimal_ticks(n, 1)?, unit));
+        }
+    }
+    Err(malformed())
+}
+fn log_level(text: &str, prefix: &str) -> Result<(f64, SpectrumAmplitudeUnit)> {
+    for (suffix, unit) in [
+        (" dBm", SpectrumAmplitudeUnit::Dbm),
+        (" dBV", SpectrumAmplitudeUnit::Dbv),
+        (" dBv", SpectrumAmplitudeUnit::Dbv),
+    ] {
+        if text.trim().ends_with(suffix) {
+            return Ok((labeled(text, prefix, suffix)?, unit));
+        }
+    }
+    Err(malformed())
+}
+// Table 3-9-9a permits three significant digits in remote reference entry.
+fn reference_text(value: f64) -> Result<String> {
+    if !value.is_finite()
+        || !(-160.0..=60.0).contains(&value)
+        || value != (value * 10.0).round() / 10.0
+    {
+        return Err(bad());
+    }
+    let text = if value.fract() == 0.0 {
+        format!("{value:.0}")
+    } else {
+        format!("{value:.1}")
+    };
+    if text.chars().filter(char::is_ascii_digit).count() > 3 {
+        return Err(bad());
+    }
+    Ok(text)
+}
+#[allow(clippy::manual_is_multiple_of)]
+fn sweep_text(seconds: f64) -> Result<String> {
+    if !seconds.is_finite() || !(0.2..=999_999.0).contains(&seconds) {
+        return Err(bad());
+    }
+    let ticks = (seconds * 10.0).round() as u64;
+    if seconds != ticks as f64 / 10.0
+        || if seconds < 100_000.0 {
+            ticks % 2 != 0
+        } else {
+            ticks % 10 != 0
+        }
+    {
+        return Err(bad());
+    }
+    Ok(if ticks % 10 == 0 {
+        (ticks / 10).to_string()
+    } else {
+        format!("{}.{:01}", ticks / 10, ticks % 10)
+    })
+}
+fn setting_status(bytes: &[u8], allow_uncal: bool) -> Result<()> {
+    if bytes.len() != 2 {
+        return Err(malformed());
+    }
+    // Sweeping/down-range are normal during configuration; overload/trip/LO/cal errors are not.
+    let mask = if allow_uncal { 0x55 } else { 0x5d };
+    if bytes[0] & mask != 0
+        || !matches!(bytes[1], 0 | 8 | 13 | 22 | 29 | 30 | 32 | 33)
+        || bytes[0] & 32 != 0 && bytes[1] == 0
+    {
+        return Err(device());
+    }
+    Ok(())
+}
+fn display_resolution(seconds: f64) -> f64 {
+    if seconds < 100.0 {
+        0.2
+    } else if seconds < 1000.0 {
+        1.0
+    } else if seconds < 6000.0 {
+        6.0
+    } else if seconds < 360_000.0 {
+        360.0
+    } else {
+        3600.0
+    }
+}
+#[allow(clippy::manual_is_multiple_of)]
 fn metadata(bytes: &[u8]) -> Result<Metadata> {
     if bytes.len() != 173 || !bytes.is_ascii() {
         return Err(malformed());
@@ -256,36 +409,87 @@ fn metadata(bytes: &[u8]) -> Result<Metadata> {
     {
         return Err(malformed());
     }
-    let (start, stop) = if lines[5].starts_with("START ") {
-        (
-            frequency(lines[5], "START ")?,
-            frequency(lines[6], "STOP ")?,
-        )
-    } else {
-        let center = frequency(lines[5], "CENTER ")?;
-        let span = frequency(lines[6], "SPAN ")?;
-        (center - span / 2.0, center + span / 2.0)
+    let (start, stop, span_ticks, start_half_ticks, stop_half_ticks) =
+        if lines[5].starts_with("START ") {
+            let a = frequency_ticks(lines[5], "START ")?;
+            let b = frequency_ticks(lines[6], "STOP ")?;
+            if !(0..=401_000_000).contains(&a) || !(0..=401_000_000).contains(&b) {
+                return Err(device());
+            }
+            (a as f64 / 10.0, b as f64 / 10.0, b - a, 2 * a, 2 * b)
+        } else {
+            let center = frequency_ticks(lines[5], "CENTER ")?;
+            let span = frequency_ticks(lines[6], "SPAN ")?;
+            if !(0..=401_000_000).contains(&center) || !(0..=401_000_000).contains(&span) {
+                return Err(device());
+            }
+            // Odd tenth-Hz spans have half-tenth endpoints. Preserve the displayed SPAN exactly.
+            (
+                (2 * center - span) as f64 / 20.0,
+                (2 * center + span) as f64 / 20.0,
+                span,
+                2 * center - span,
+                2 * center + span,
+            )
+        };
+    if !(0.0..=40_100_000.0).contains(&start) || stop < start || stop > 40_100_000.0 {
+        return Err(device());
+    }
+    let (reference_ticks, unit) = level_ticks(lines[0], "REF ")?;
+    let (range_ticks, range_unit) = level_ticks(lines[3], "RANGE ")?;
+    if unit != range_unit {
+        return Err(malformed());
+    }
+    let sweep = lines[9].trim().strip_prefix("ST ").ok_or_else(malformed)?;
+    let (number, time_unit) = sweep.rsplit_once(' ').ok_or_else(malformed)?;
+    let native_ticks = decimal_ticks(number, 1)?;
+    let multiplier = match time_unit {
+        "SEC" => 1,
+        "MIN" => 60,
+        "HR" | "HRS" => 3600,
+        _ => return Err(malformed()),
     };
-    let mut m = Metadata {
+    let sweep_ticks = native_ticks.checked_mul(multiplier).ok_or_else(malformed)?;
+    let (grid_ok, sweep_resolution_ticks) = match time_unit {
+        "SEC" => (
+            (2..=10000).contains(&sweep_ticks)
+                && if sweep_ticks < 1000 {
+                    sweep_ticks % 2 == 0
+                } else {
+                    sweep_ticks % 10 == 0
+                },
+            if sweep_ticks < 1000 { 2 } else { 10 },
+        ),
+        "MIN" => ((9960..=60000).contains(&sweep_ticks), 60),
+        "HR" | "HRS" => (
+            (57600..=2_147_481_600).contains(&sweep_ticks)
+                && (sweep_ticks < 3_600_000 || native_ticks % 10 == 0),
+            if sweep_ticks < 3_600_000 { 3600 } else { 36000 },
+        ),
+        _ => (false, 0),
+    };
+    if !grid_ok {
+        return Err(malformed());
+    }
+    let seconds = sweep_ticks as f64 / 10.0;
+    let m = Metadata {
         start,
         stop,
-        sweep_seconds: 0.0,
-        reference: labeled(lines[0], "REF ", " dBm")?,
+        span_ticks,
+        start_half_ticks,
+        stop_half_ticks,
+        unit,
+        reference_ticks,
+        range_ticks,
+        reference: reference_ticks as f64 / 10.0,
+        range: range_ticks as f64 / 10.0,
         division: labeled(lines[2], "", " dB/DIV")?,
-        range: labeled(lines[3], "RANGE ", " dBm")?,
         rbw: frequency(lines[7], "RBW ")?,
         vbw: frequency(lines[8], "VBW ")?,
+        sweep_seconds: seconds,
+        sweep_ticks,
+        sweep_resolution_ticks,
     };
-    let sweep = lines[9].trim().strip_prefix("ST ").ok_or_else(malformed)?;
-    let (n, unit) = sweep.rsplit_once(' ').ok_or_else(malformed)?;
-    let seconds = decimal(n)?
-        * match unit {
-            "SEC" => 1.0,
-            "MIN" => 60.0,
-            "HR" | "HRS" => 3600.0,
-            _ => return Err(malformed()),
-        };
-    m.sweep_seconds = seconds;
     if !(0.0..=40_100_000.0).contains(&m.start)
         || m.stop < m.start
         || m.stop > 40_100_000.0
@@ -300,8 +504,8 @@ fn metadata(bytes: &[u8]) -> Result<Metadata> {
         .contains(&m.vbw)
         || seconds <= 0.0
         || !(-40.0..=40.0).contains(&m.range)
-        || m.reference < m.range - 100.0
-        || m.reference > m.range + 10.0
+        || m.reference_ticks < m.range_ticks - 1000
+        || m.reference_ticks > m.range_ticks + 100
     {
         return Err(device());
     }
@@ -324,6 +528,23 @@ fn status_check(bytes: &[u8]) -> Result<()> {
     Ok(())
 }
 impl Core {
+    fn reference_plan(&self, value: f64, unit: SpectrumAmplitudeUnit) -> Result<Vec<Step<Check>>> {
+        let text = reference_text(value)?;
+        let suffix = if unit == SpectrumAmplitudeUnit::Dbm {
+            "DM"
+        } else {
+            "DV"
+        };
+        Ok(vec![
+            status(),
+            raw("D6,T4", Check::SettingStatus(true), 2),
+            raw("D7,T4", Check::RefGuard(value, unit), 173),
+            Step::Write(format!("RL{text}{suffix}")),
+            status(),
+            raw("D6,T4", Check::SettingStatus(true), 2),
+            raw("D7,T4", Check::RefActual(value, unit), 173),
+        ])
+    }
     pub(super) fn trace_commit(&mut self, r: &CatalogRequest) {
         use CatalogRequest::*;
         let mut state = self.state.lock().unwrap();
@@ -368,30 +589,44 @@ impl Core {
             let mut commands = Vec::<String>::new();
             match r {
                 SpectrumAnalyzerSetRefLevel { dbm } => {
-                    if !dbm.is_finite()
-                        || !(-140.0..=50.0).contains(dbm)
-                        || *dbm != (*dbm * 10.0).round() / 10.0
-                    {
+                    if !(-140.0..=50.0).contains(dbm) {
                         return Err(bad());
                     }
+                    return self.reference_plan(*dbm, SpectrumAmplitudeUnit::Dbm);
+                }
+                SpectrumAnalyzerSetReferenceLevel {
+                    level,
+                    amplitude_unit,
+                } => return self.reference_plan(*level, *amplitude_unit),
+                SpectrumAnalyzerSetSweepTime { seconds } => {
+                    let value = sweep_text(*seconds)?;
                     return Ok(vec![
                         status(),
-                        raw("D7,T4", Check::RefGuard(*dbm), 173),
-                        Step::Write(format!("RL{dbm:.1}DM")),
+                        raw("D6,T4", Check::SettingStatus(true), 2),
+                        raw("D7,T4", Check::SweepGuard(*seconds), 173),
+                        Step::Write(format!("ST{value}SC")),
                         status(),
-                        raw("D7,T4", Check::RefActual(*dbm), 173),
+                        raw("D6,T4", Check::SettingStatus(false), 2),
+                        raw("D7,T4", Check::SweepActual(*seconds), 173),
                     ]);
                 }
                 SpectrumAnalyzerMarkerX | SpectrumAnalyzerMarkerY | SpectrumAnalyzerMarkerPeak => {
-                    let mut steps = vec![
-                        status(),
+                    let mut steps = vec![status()];
+                    if matches!(r, SpectrumAnalyzerMarkerY) {
+                        steps.push(raw("D7,T4", Check::Units(true), 173));
+                    }
+                    steps.extend([
                         Step::Write("DG".into()),
                         Step::Write("OF0".into()),
                         Step::Write("NL0".into()),
                         Step::Write("CN0".into()),
                         Step::Write("CL".into()),
-                        raw("D7,T4", Check::Units, 173),
-                    ];
+                        raw(
+                            "D7,T4",
+                            Check::MarkerUnits(matches!(r, SpectrumAnalyzerMarkerY)),
+                            173,
+                        ),
+                    ]);
                     if matches!(r, SpectrumAnalyzerMarkerPeak) {
                         steps.push(Step::Write("SP".into()));
                     } else {
@@ -486,7 +721,7 @@ impl Core {
                 }
                 Reset => return Ok(vec![Step::Write("PO0".into()), status()]),
                 DeviceClear => return Ok(vec![Step::DeviceClear, status()]),
-                SpectrumAnalyzerSingleSweep => return Ok(start()),
+                SpectrumAnalyzerSingleSweep => return Ok(start(false)),
                 SpectrumAnalyzerWaitOpc => {
                     if !self.state.lock().unwrap().pending {
                         return Err(bad());
@@ -497,13 +732,13 @@ impl Core {
                         capture_status(),
                     ]);
                 }
-                SpectrumAnalyzerFetchTrace => {
+                SpectrumAnalyzerFetchTrace | SpectrumAnalyzerFetchSpectrum => {
                     let state = self.state.lock().unwrap();
                     if state.input.is_none() || state.calibration.is_none() {
                         return Err(bad());
                     }
                     drop(state);
-                    let mut s = start();
+                    let mut s = start(matches!(r, SpectrumAnalyzerFetchTrace));
                     s.extend([
                         poll(self.sweep_timeout),
                         Step::Write("CC".into()),
@@ -567,41 +802,60 @@ impl Core {
     pub(super) fn trace_decode(&self, c: Check, b: &[u8]) -> Result<Option<CatalogReply>> {
         let mut s = self.state.lock().unwrap();
         match c {
-            Check::RefGuard(target) => {
+            Check::RefGuard(target, unit) => {
                 let m = metadata(b)?;
-                if target < m.range - 100.0 || target > m.range + 10.0 {
+                let target_ticks = (target * 10.0).round() as i64;
+                if m.unit == unit
+                    && (target_ticks < m.range_ticks - 1000 || target_ticks > m.range_ticks + 100)
+                {
                     return Err(bad());
                 }
             }
-            Check::RefActual(target) => {
-                if metadata(b)?.reference != target {
+            Check::RefActual(target, unit) => {
+                let m = metadata(b)?;
+                if m.reference != target || m.unit != unit {
                     return Err(device());
                 }
             }
             Check::Setting(op, a, z) => {
                 let m = metadata(b)?;
                 let valid = match op {
-                    CatalogOperation::SpectrumAnalyzerSetStartFrequency => m.start == a,
-                    CatalogOperation::SpectrumAnalyzerSetStopFrequency => m.stop == a,
+                    CatalogOperation::SpectrumAnalyzerSetStartFrequency => {
+                        m.start_half_ticks == (a * 20.0).round() as i64
+                    }
+                    CatalogOperation::SpectrumAnalyzerSetStopFrequency => {
+                        m.stop_half_ticks == (a * 20.0).round() as i64
+                    }
                     CatalogOperation::SpectrumAnalyzerSetFrequencyRange => {
-                        m.start == a && m.stop == z
+                        m.start_half_ticks == (a * 20.0).round() as i64
+                            && m.stop_half_ticks == (z * 20.0).round() as i64
                     }
                     CatalogOperation::SpectrumAnalyzerSetCenterFrequency => {
-                        (m.start + m.stop) / 2.0 == a
+                        m.start_half_ticks + m.stop_half_ticks == (a * 40.0).round() as i64
                     }
-                    CatalogOperation::SpectrumAnalyzerSetSpan => m.stop - m.start == a,
+                    CatalogOperation::SpectrumAnalyzerSetSpan => {
+                        m.span_ticks == (a * 10.0).round() as i64
+                    }
                     CatalogOperation::SpectrumAnalyzerSetRbw => m.rbw == a,
                     CatalogOperation::SpectrumAnalyzerSetVbw => m.vbw == a,
                     CatalogOperation::SpectrumAnalyzerSetVerticalScale => m.division == a,
                     CatalogOperation::SpectrumAnalyzerSetInputRange => {
-                        let nominal = -30.0 + 5.0 * a;
-                        let shifted = if s.input == Some(1_000_000.0) && s.calibration == Some(75.0)
-                        {
-                            nominal - 1.8
+                        let nominal = (-30 + 5 * a as i64) * 10;
+                        if m.unit == SpectrumAmplitudeUnit::Dbm {
+                            m.range_ticks
+                                == nominal
+                                    - if s.input == Some(1_000_000.0) && s.calibration == Some(75.0)
+                                    {
+                                        18
+                                    } else {
+                                        0
+                                    }
+                        } else if s.input == Some(75.0) {
+                            let lower = (nominal * 10 - 1125).div_euclid(10);
+                            m.range_ticks == lower || m.range_ticks == lower + 1
                         } else {
-                            nominal
-                        };
-                        m.range == shifted
+                            m.range_ticks == nominal - 130
+                        }
                     }
                     _ => false,
                 };
@@ -609,8 +863,43 @@ impl Core {
                     return Err(device());
                 }
             }
-            Check::Units => {
-                metadata(b)?;
+            Check::Units(legacy_amplitude) => {
+                if metadata(b)?.unit != SpectrumAmplitudeUnit::Dbm && legacy_amplitude {
+                    return Err(bad());
+                }
+            }
+            Check::MarkerUnits(legacy) => {
+                let m = metadata(b)?;
+                if legacy {
+                    let field = std::str::from_utf8(&b[71..85]).map_err(|_| malformed())?;
+                    if m.unit != SpectrumAmplitudeUnit::Dbm
+                        || log_level(field, "").map(|(_, unit)| unit)
+                            != Ok(SpectrumAmplitudeUnit::Dbm)
+                    {
+                        return Err(bad());
+                    }
+                }
+            }
+            Check::SettingStatus(allow_uncal) => setting_status(b, allow_uncal)?,
+            Check::SweepGuard(target) => {
+                let m = metadata(b)?;
+                let factor = if m.rbw >= 10_000.0 { 10 } else { 200 };
+                if m.span_ticks <= 0 || (target * 10.0).round() as i64 > m.span_ticks * factor {
+                    return Err(bad());
+                }
+            }
+            Check::SweepActual(target) => {
+                let m = metadata(b)?;
+                let target_ticks = (target * 10.0).round() as i64;
+                let expected_resolution = (display_resolution(target) * 10.0) as i64;
+                let resolution = expected_resolution.max(m.sweep_resolution_ticks);
+                if if target_ticks < 1000 || m.sweep_ticks < 1000 {
+                    m.sweep_ticks != target_ticks
+                } else {
+                    (m.sweep_ticks - target_ticks).abs() >= resolution
+                } {
+                    return Err(device());
+                }
             }
             Check::Serial => {
                 if b.len() != 1 {
@@ -630,8 +919,13 @@ impl Core {
                 }
             }
             Check::Status => status_check(b)?,
-            Check::Before => {
-                s.before = Some(metadata(b)?);
+            Check::Before(legacy) => {
+                let m = metadata(b)?;
+                if legacy && m.unit != SpectrumAmplitudeUnit::Dbm {
+                    return Err(bad());
+                }
+                s.legacy_capture = legacy;
+                s.before = Some(m);
                 s.captured = None;
                 s.amplitudes.clear();
             }
@@ -674,6 +968,29 @@ impl Core {
                 let step = (m.stop - m.start) / 1000.0;
                 let mut f: Vec<_> = (0..1001).map(|i| m.start + f64::from(i) * step).collect();
                 f[1000] = m.stop;
+                if !s.legacy_capture {
+                    return Ok(Some(CatalogReply::SpectrumCapture(SpectrumCapture {
+                        frequency_hz: f,
+                        amplitudes: s.amplitudes.clone(),
+                        start_hz: m.start,
+                        stop_hz: m.stop,
+                        resolution_bandwidth_hz: m.rbw,
+                        video_bandwidth_hz: Some(m.vbw),
+                        video_filter_enabled: Some(true),
+                        reference_level: m.reference,
+                        db_per_division: m.division,
+                        representation: SpectrumRepresentation::PeakBins,
+                        bin_width_hz: Some(step),
+                        input_impedance_ohms: s.input,
+                        dbm_calibration_impedance_ohms: if m.unit == SpectrumAmplitudeUnit::Dbm {
+                            s.calibration
+                        } else {
+                            None
+                        },
+                        amplitude_unit: m.unit,
+                        reported_sweep_time_seconds: Some(m.sweep_seconds),
+                    })));
+                }
                 return Ok(Some(CatalogReply::SpectrumTrace(SpectrumTrace {
                     frequency_hz: f,
                     amplitude_dbm: s.amplitudes.clone(),

@@ -35,6 +35,12 @@
           "value": 0
         },
         {
+          "kind": "raw",
+          "message": "D7,T4",
+          "maxBytes": 173,
+          "response": "REF .0 dBm    \r\nMARKER 1 000 000.0 Hz    \r\n10 dB/DIV\r\nRANGE 30.0 dBm \r\n.00 dBm       \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n"
+        },
+        {
           "kind": "write",
           "message": "DG"
         },
@@ -2212,6 +2218,12 @@
           "value": 0
         },
         {
+          "kind": "raw",
+          "message": "D7,T4",
+          "maxBytes": 173,
+          "response": "REF .0 dBm    \r\nMARKER 1 000 000.0 Hz    \r\n10 dB/DIV\r\nRANGE 30.0 dBm \r\n.00 dBm       \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n"
+        },
+        {
           "kind": "write",
           "message": "DG"
         },
@@ -2297,6 +2309,12 @@
         {
           "kind": "status",
           "value": 0
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "maxBytes": 173,
+          "response": "REF .0 dBm    \r\nMARKER 1 000 000.0 Hz    \r\n10 dB/DIV\r\nRANGE 30.0 dBm \r\n.00 dBm       \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n"
         },
         {
           "kind": "write",
@@ -2386,6 +2404,12 @@
           "value": 0
         },
         {
+          "kind": "raw",
+          "message": "D7,T4",
+          "maxBytes": 173,
+          "response": "REF .0 dBm    \r\nMARKER 1 000 000.0 Hz    \r\n10 dB/DIV\r\nRANGE 30.0 dBm \r\n.00 dBm       \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n"
+        },
+        {
           "kind": "write",
           "message": "DG"
         },
@@ -2471,6 +2495,12 @@
         {
           "kind": "status",
           "value": 0
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "maxBytes": 173,
+          "response": "REF .0 dBm    \r\nMARKER 1 000 000.0 Hz    \r\n10 dB/DIV\r\nRANGE 30.0 dBm \r\n.00 dBm       \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n"
         },
         {
           "kind": "write",
@@ -2574,6 +2604,12 @@
         {
           "kind": "status",
           "value": 0
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "maxBytes": 173,
+          "response": "REF .0 dBm    \r\nMARKER 1 000 000.0 Hz    \r\n10 dB/DIV\r\nRANGE 30.0 dBm \r\n.00 dBm       \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n"
         },
         {
           "kind": "write",
@@ -2690,6 +2726,12 @@
         {
           "kind": "status",
           "value": 0
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "maxBytes": 173,
+          "response": "REF .0 dBm    \r\nMARKER 1 000 000.0 Hz    \r\n10 dB/DIV\r\nRANGE 30.0 dBm \r\n.00 dBm       \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n"
         },
         {
           "kind": "write",
@@ -2842,6 +2884,12 @@
         {
           "kind": "status",
           "value": 0
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "maxBytes": 173,
+          "response": "REF .0 dBm    \r\nMARKER 1 000 000.0 Hz    \r\n10 dB/DIV\r\nRANGE 30.0 dBm \r\n.00 dBm       \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n"
         },
         {
           "kind": "write",
@@ -8213,6 +8261,24 @@
         },
         {
           "kind": "write",
+          "message": ":SENS:TINT:ARM:STAR:SOUR IMM"
+        },
+        {
+          "kind": "write",
+          "message": ":SENS:TINT:ARM:STOP:SOUR IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:TINT:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:TINT:ARM:STOP:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "write",
           "message": ":FORM ASC"
         },
         {
@@ -8400,6 +8466,24 @@
         },
         {
           "kind": "write",
+          "message": ":SENS:TINT:ARM:STAR:SOUR IMM"
+        },
+        {
+          "kind": "write",
+          "message": ":SENS:TINT:ARM:STOP:SOUR IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:TINT:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:TINT:ARM:STOP:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "write",
           "message": ":FORM ASC"
         },
         {
@@ -8584,6 +8668,24 @@
           "kind": "query",
           "message": ":SYST:ERR?",
           "response": "0,\"No error\""
+        },
+        {
+          "kind": "write",
+          "message": ":SENS:TINT:ARM:STAR:SOUR IMM"
+        },
+        {
+          "kind": "write",
+          "message": ":SENS:TINT:ARM:STOP:SOUR IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:TINT:ARM:STAR:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:TINT:ARM:STOP:SOUR?",
+          "response": "IMM"
         },
         {
           "kind": "write",
@@ -13708,17 +13810,35 @@
         },
         {
           "kind": "raw",
+          "message": "D6,T4",
+          "bytes": [
+            0,
+            0
+          ],
+          "maxBytes": 2
+        },
+        {
+          "kind": "raw",
           "message": "D7,T4",
           "maxBytes": 173,
           "response": "REF .0 dBm    \r\nMARKER 1 000 000.0 Hz    \r\n10 dB/DIV\r\nRANGE 30.0 dBm \r\n.00 dBm       \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n"
         },
         {
           "kind": "write",
-          "message": "RL-10.0DM"
+          "message": "RL-10DM"
         },
         {
           "kind": "status",
           "value": 0
+        },
+        {
+          "kind": "raw",
+          "message": "D6,T4",
+          "bytes": [
+            0,
+            0
+          ],
+          "maxBytes": 2
         },
         {
           "kind": "raw",
