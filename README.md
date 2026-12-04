@@ -1,5 +1,7 @@
 # Instrument Components Keysight drivers
 
+Preview release candidate **0.4.0-alpha.2** targets the exact matching SDK. The implementation is updated with the counter/spectrum corrections. Check the versioned prerelease for actual public availability; hardware remains unvalidated.
+
 ## Published baseline and source follow-up
 
 The `0.4.0-alpha.1` SDK and driver packages are published. This branch adds the counter/spectrum follow-up described [below](#counterspectrum-corrections-after-040-alpha1), which is not yet released and requires a matching updated SDK. Historical0.3 installation commands below remain explicitly labelled. The [0.4 integration guide](https://github.com/josh-hemphill/instrument-components/blob/66c3316a601da98a5f2eca2f16fc132a10a676b9/docs/releases/0.4.0-alpha.1/INTEGRATION.md) describes host composition.
