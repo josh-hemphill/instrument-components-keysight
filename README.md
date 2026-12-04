@@ -1,8 +1,12 @@
 # Instrument Components Keysight drivers
 
+Preview release candidate **0.4.0-alpha.2** targets the exact matching SDK. The implementation is updated with the counter/spectrum corrections. Check the versioned prerelease for actual public availability; hardware remains unvalidated.
+
+Use the [0.4.0-alpha.2 integration handoff](https://github.com/josh-hemphill/instrument-components/blob/v0.4.0-alpha.2/docs/releases/0.4.0-alpha.2/INTEGRATION.md) and its public cohort manifest after release gates finish.
+
 ## Published baseline and source follow-up
 
-The `0.4.0-alpha.1` SDK and driver packages are published. This branch adds the counter/spectrum follow-up described [below](#counterspectrum-corrections-after-040-alpha1), which is not yet released and requires a matching updated SDK. Historical0.3 installation commands below remain explicitly labelled. The [0.4 integration guide](https://github.com/josh-hemphill/instrument-components/blob/66c3316a601da98a5f2eca2f16fc132a10a676b9/docs/releases/0.4.0-alpha.1/INTEGRATION.md) describes host composition.
+The `0.4.0-alpha.1` SDK and driver packages are published. This branch adds the counter/spectrum follow-up described [below](#counterspectrum-corrections-after-040-alpha1), which targets the matching0.4.0-alpha.2 SDK; check that prerelease for actual public availability. Historical0.3 installation commands below remain explicitly labelled. The [0.4 integration guide](https://github.com/josh-hemphill/instrument-components/blob/66c3316a601da98a5f2eca2f16fc132a10a676b9/docs/releases/0.4.0-alpha.1/INTEGRATION.md) describes host composition.
 
 The table below describes the published 0.4 expansion of the earlier 0.3 subsets. The later counter/spectrum additions require a new matching package cohort; publication and hardware validation remain separate gates. The older release tables below describe the baseline, not the expanded development API. See the [development contracts](spec/extended-capabilities.md) for model/option applicability, native commands, recovery and deliberate exclusions.
 
@@ -238,4 +242,4 @@ that is not device shutdown or a claim about undeclared auxiliary outputs.
 
 ## Counter/spectrum corrections after 0.4.0-alpha.1
 
-The next source candidate adds53132A timed TINT stop-event holdoff and3585B sweep-time programming plus unit-aware dBm/dBV reference levels and full capture. Basic CH1→CH2 TINT already existed. See [the correction specification](spec/counter-spectrum-gaps.md) for supported precision, explicit commissioning and compatibility. Use new `FetchSpectrum` for unit-aware results; old `FetchTrace` and scalar marker amplitudes (MarkerY) remain dBm; MarkerX retains Hz. This work requires the matching updated SDK and has no physical hardware validation. It is not yet a new public package release.
+The0.4.0-alpha.2 cohort adds53132A timed TINT stop-event holdoff and3585B sweep-time programming plus unit-aware dBm/dBV reference levels and full capture. Basic CH1→CH2 TINT already existed. See [the correction specification](spec/counter-spectrum-gaps.md) for supported precision, explicit commissioning and compatibility. Use new `FetchSpectrum` for unit-aware results; old `FetchTrace` and scalar marker amplitudes (MarkerY) remain dBm; MarkerX retains Hz. This work requires the matching updated SDK and has no physical hardware validation. Use its versioned release and cohort manifest to verify publication.

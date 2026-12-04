@@ -24,10 +24,10 @@ permissions:
 jobs:
   sdk:
     if: ${{ !inputs.reuse_sdk_artifacts }}
-    uses: josh-hemphill/instrument-components/.github/workflows/driver-sdk.yml@c4b48f366f34a6718c7770ef54120edd6f1b165d
+    uses: josh-hemphill/instrument-components/.github/workflows/driver-sdk.yml@1ea75e7e8c668b8b056655b768794391fa1cd16c
     with:
       source_repository: josh-hemphill/instrument-components
-      source_ref: c4b48f366f34a6718c7770ef54120edd6f1b165d
+      source_ref: 1ea75e7e8c668b8b056655b768794391fa1cd16c
   composition:
     needs: sdk
     if: ${{ always() && (needs.sdk.result == 'success' || (inputs.reuse_sdk_artifacts && needs.sdk.result == 'skipped')) }}
@@ -92,13 +92,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: josh-hemphill/instrument-components
-          ref: c4b48f366f34a6718c7770ef54120edd6f1b165d
+          ref: 1ea75e7e8c668b8b056655b768794391fa1cd16c
           path: standards-bootstrap
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: josh-hemphill/instrument-components
-          ref: c4b48f366f34a6718c7770ef54120edd6f1b165d
+          ref: 1ea75e7e8c668b8b056655b768794391fa1cd16c
           path: preview-helper
           sparse-checkout: |
             .gitignore
@@ -125,19 +125,42 @@ jobs:
           if os.environ['PUBLIC_REGISTRY']!='true':args+=['--feeds',str(root/'composition-proof/feeds')]
           if os.name!='nt' and os.environ['PROOF_FRAMEWORK']=='net8.0':args+=['--upgrade-from','0.2.0-alpha.1']
           subprocess.run(args,check=True)
-      - name: Pack the standards transport, then run bench self-test and config validation
+      - name: Execute bench self-test and config validation with mode-specific package sources
         shell: python
+        env:
+          PUBLIC_REGISTRY: ${{ inputs.public_registry || false }}
+          PROOF_FRAMEWORK: ${{ matrix.framework }}
         run: |
-          import os,pathlib,shutil,stat,subprocess
-          root=pathlib.Path(os.environ['RUNNER_TEMP']);proof=root/'composition-proof';feed=proof/'feeds/nuget-feed';source=pathlib.Path('standards-bootstrap')
-          subprocess.run(['dotnet','pack',str(source/'dotnet/src/InstrumentComponents.Visa/InstrumentComponents.Visa.csproj'),'-c','Release','-o',str(feed)],check=True)
+          import os,pathlib,shutil,stat,subprocess,json,hashlib
+          root=pathlib.Path(os.environ['RUNNER_TEMP']);proof=root/'composition-proof';feed=proof/'feeds/nuget-feed';source=pathlib.Path('standards-bootstrap');public=os.environ['PUBLIC_REGISTRY']=='true'
+          if not public:subprocess.run(['dotnet','pack',str(source/'dotnet/src/InstrumentComponents.Visa/InstrumentComponents.Visa.csproj'),'-c','Release','-o',str(feed)],check=True)
           def remove_readonly(call,path,error):
               os.chmod(path,stat.S_IWRITE);call(path)
           shutil.rmtree(source,onexc=remove_readonly)
           bench=root/'bench-software';shutil.copytree('validation/bench',bench,ignore=shutil.ignore_patterns('bin','obj','packages.lock.json'))
-          shutil.copy2(proof/'feeds/NuGet.Config',bench/'NuGet.Config')
-          for args in [['--self-test'],['--validate-config','--config',str(bench/'configs/example.json')]]:
-              subprocess.run(['dotnet','run','--project',str(bench/'Bench.csproj'),'-c','Release','--']+args,check=True)
+          project=bench/'Bench.csproj';project.write_text(project.read_text().replace('net8.0',os.environ['PROOF_FRAMEWORK']))
+          config=bench/'NuGet.Config'
+          if public:config.write_text('<configuration><packageSources><clear/><add key="nuget.org" value="https://api.nuget.org/v3/index.json"/></packageSources></configuration>')
+          else:shutil.copy2(proof/'feeds/NuGet.Config',config)
+          env=dict(os.environ,NUGET_PACKAGES=str(root/'bench-nuget'),NUGET_HTTP_CACHE_PATH=str(root/'bench-http'),DOTNET_CLI_HOME=str(root/'bench-dotnet'))
+          records=[]
+          def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
+          def run(label,args):
+              log=proof/('bench-'+label+'.log')
+              with log.open('w')as stream:result=subprocess.run(list(map(str,args)),env=env,stdout=stream,stderr=subprocess.STDOUT)
+              records.append(dict(name=label,command=list(map(str,args)),exitCode=result.returncode,log=log.name,sha256=sha(log)))
+              if result.returncode:raise RuntimeError(label+': '+log.read_text(errors='replace')[-8000:])
+          run('restore',['dotnet','restore',project,'--configfile',config])
+          for label,args in [('self-test',['--self-test']),('validate-config',['--validate-config','--config',str(bench/'configs/example.json')])]:run(label,['dotnet','run','--project',project,'-c','Release','--no-restore','--']+args)
+          assets=json.loads((bench/'obj/project.assets.json').read_text());packages=[]
+          for identity,data in assets['libraries'].items():
+              name,version=identity.split('/')
+              if data['type']!='package':raise ValueError('Bench must consume packages, not source references')
+              if not name.startswith('InstrumentComponents'):continue
+              if version!=json.loads(pathlib.Path('driver-package.json').read_text())['version']:raise ValueError('Bench cohort mismatch')
+              archive=pathlib.Path(env['NUGET_PACKAGES'])/name.lower()/version/(name.lower()+'.'+version+'.nupkg')
+              packages.append(dict(name=name,version=version,archiveSha256=sha(archive)))
+          (proof/'bench-proof.json').write_text(json.dumps(dict(mode='fresh-public-registry'if public else'standards-transport-bootstrap',declaredFramework=os.environ['PROOF_FRAMEWORK'],sourceConfigSha256=sha(config),packages=packages,execution=records,hardwareValidated=False,nativeAot=False),indent=2)+'\n')
       - uses: actions/upload-artifact@v4
         if: always()
         with:
