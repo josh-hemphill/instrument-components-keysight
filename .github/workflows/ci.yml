@@ -22,10 +22,10 @@ jobs:
       - run: python validation/composition/test-staging.py
   # Keep workflow and SDK source pins on the same reviewed candidate commit; publication remains separate.
   sdk:
-    uses: josh-hemphill/instrument-components/.github/workflows/driver-sdk.yml@dc0bf59b6731eba18273a7a7a70caba7f1889e96
+    uses: josh-hemphill/instrument-components/.github/workflows/driver-sdk.yml@cb59d82bfd7f420e96ceef4ae33677363d7cebfd
     with:
       source_repository: josh-hemphill/instrument-components
-      source_ref: dc0bf59b6731eba18273a7a7a70caba7f1889e96
+      source_ref: cb59d82bfd7f420e96ceef4ae33677363d7cebfd
   package:
     needs: [acceptance, sdk]
-    uses: josh-hemphill/instrument-components/.github/workflows/driver-package-bootstrap.yml@dc0bf59b6731eba18273a7a7a70caba7f1889e96
+    uses: josh-hemphill/instrument-components/.github/workflows/driver-package-bootstrap.yml@cb59d82bfd7f420e96ceef4ae33677363d7cebfd

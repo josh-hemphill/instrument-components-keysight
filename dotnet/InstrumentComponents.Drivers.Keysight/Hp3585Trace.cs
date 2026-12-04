@@ -47,7 +47,7 @@ public sealed partial class Hp3585Factory
     {
         var value=text.Trim();if(!value.StartsWith(prefix,StringComparison.Ordinal))throw Malformed();
         foreach(var (suffix,unit) in new[]{(" dBm",SpectrumAmplitudeUnit.Dbm),(" dBV",SpectrumAmplitudeUnit.Dbv),(" dBv",SpectrumAmplitudeUnit.Dbv)})
-            if(value.EndsWith(suffix,StringComparison.Ordinal))return(DisplayTicks(value.Substring(prefix.Length,value.Length-prefix.Length-suffix.Length),1),unit);
+            if(value.EndsWith(suffix,StringComparison.Ordinal)){if(value.Length<prefix.Length+suffix.Length)throw Malformed();return(DisplayTicks(value.Substring(prefix.Length,value.Length-prefix.Length-suffix.Length),1),unit);}
         throw Malformed();
     }
     private static (double Level,SpectrumAmplitudeUnit Unit) LogLevel(string text,string prefix)
@@ -148,7 +148,7 @@ public sealed partial class Hp3585Factory
                 case SpectrumAnalyzerSetReferenceLevelRequest p:return ReferencePlan(p.Level,p.AmplitudeUnit);
                 case SpectrumAnalyzerSetSweepTimeRequest p:
                     var duration=SweepText(p.Seconds);
-                    return[Status(),Raw("D6,T4",2,b=>{SettingStatus(b,true);return null;}),Raw("D7,T4",173,b=>{var m=ParseMetadata(b);var span=m.SpanTicks;var factor=m.Rbw>=10000?10:200;if(span<=0||(long)Math.Round(p.Seconds*10)>span*factor)throw Bad();return null;}),new("ST"+duration+"SC"),Status(),Raw("D6,T4",2,b=>{SettingStatus(b,false);return null;}),Raw("D7,T4",173,b=>{var actual=ParseMetadata(b);var target=(long)Math.Round(p.Seconds*10);var resolution=Math.Max(actual.SweepResolutionTicks,(long)(DisplayResolution(p.Seconds)*10));if(target<1000?actual.SweepTicks!=target:Math.Abs(actual.SweepTicks-target)>=resolution)throw Device();return null;})];
+                    return[Status(),Raw("D6,T4",2,b=>{SettingStatus(b,true);return null;}),Raw("D7,T4",173,b=>{var m=ParseMetadata(b);var span=m.SpanTicks;var factor=m.Rbw>=10000?10:200;if(span<=0||(long)Math.Round(p.Seconds*10)>span*factor)throw Bad();return null;}),new("ST"+duration+"SC"),Status(),Raw("D6,T4",2,b=>{SettingStatus(b,false);return null;}),Raw("D7,T4",173,b=>{var actual=ParseMetadata(b);var target=(long)Math.Round(p.Seconds*10);var resolution=Math.Max(actual.SweepResolutionTicks,(long)(DisplayResolution(p.Seconds)*10));if(target<1000||actual.SweepTicks<1000?actual.SweepTicks!=target:Math.Abs(actual.SweepTicks-target)>=resolution)throw Device();return null;})];
                 case SpectrumAnalyzerMarkerXRequest or SpectrumAnalyzerMarkerYRequest or SpectrumAnalyzerMarkerPeakRequest:
                     List<MessageStep> marker=[Status()];if(request is SpectrumAnalyzerMarkerYRequest)marker.Add(Raw("D7,T4",173,b=>ParseMetadata(b).Unit==SpectrumAmplitudeUnit.Dbm?null:throw Bad()));marker.AddRange([new("DG"),new("OF0"),new("NL0"),new("CN0"),new("CL"),Raw("D7,T4",173,b=>{if(request is SpectrumAnalyzerMarkerYRequest){if(ParseMetadata(b).Unit!=SpectrumAmplitudeUnit.Dbm)throw Bad();try{if(LogLevel(Encoding.ASCII.GetString(b,71,14),"").Unit!=SpectrumAmplitudeUnit.Dbm)throw Bad();}catch(DriverException){throw Bad();}}else ParseMetadata(b);return null;})]);marker.Add(request is SpectrumAnalyzerMarkerPeakRequest?new("SP"):new("D2,T6",b=>Decode(b,request is SpectrumAnalyzerMarkerXRequest?Unit.Hertz:Unit.Dbm)));marker.Add(Status());return marker;
                 case SpectrumAnalyzerSetCenterFrequencyRequest p:commands.Add("CF"+IntegerHz(p.Hz).ToString(CultureInfo.InvariantCulture)+"HZ");break;

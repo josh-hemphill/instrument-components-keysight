@@ -12749,6 +12749,388 @@
       "expected": {
         "kind": "unit"
       }
+    },
+    {
+      "id": "keysight.hp3585b|G|missing-ref-number-dBm",
+      "calls": [
+        {
+          "operation": "SpectrumAnalyzerSetSweepTime",
+          "arguments": {
+            "seconds": 2
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "raw",
+          "message": "D6,T4",
+          "bytes": [
+            0,
+            0
+          ],
+          "maxBytes": 2
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "response": "REF dBm       \r\nMARKER 1 000 000.0 Hz    \r\n5 dB/DIV \r\nRANGE 30.0 dBm \r\n-42.75 dBm    \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n",
+          "maxBytes": 173
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Parse"
+    },
+    {
+      "id": "keysight.hp3585b|G|missing-range-number-dBm",
+      "calls": [
+        {
+          "operation": "SpectrumAnalyzerSetSweepTime",
+          "arguments": {
+            "seconds": 2
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "raw",
+          "message": "D6,T4",
+          "bytes": [
+            0,
+            0
+          ],
+          "maxBytes": 2
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "response": "REF -10.0 dBm \r\nMARKER 1 000 000.0 Hz    \r\n5 dB/DIV \r\nRANGE dBm      \r\n-42.75 dBm    \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n",
+          "maxBytes": 173
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Parse"
+    },
+    {
+      "id": "keysight.hp3585b|G|missing-ref-number-dBV",
+      "calls": [
+        {
+          "operation": "SpectrumAnalyzerSetSweepTime",
+          "arguments": {
+            "seconds": 2
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "raw",
+          "message": "D6,T4",
+          "bytes": [
+            0,
+            0
+          ],
+          "maxBytes": 2
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "response": "REF dBV       \r\nMARKER 1 000 000.0 Hz    \r\n5 dB/DIV \r\nRANGE 17.0 dBV \r\n-42.75 dBV    \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n",
+          "maxBytes": 173
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Parse"
+    },
+    {
+      "id": "keysight.hp3585b|G|missing-range-number-dBV",
+      "calls": [
+        {
+          "operation": "SpectrumAnalyzerSetSweepTime",
+          "arguments": {
+            "seconds": 2
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "raw",
+          "message": "D6,T4",
+          "bytes": [
+            0,
+            0
+          ],
+          "maxBytes": 2
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "response": "REF -10.0 dBV \r\nMARKER 1 000 000.0 Hz    \r\n5 dB/DIV \r\nRANGE dBV      \r\n-42.75 dBV    \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n",
+          "maxBytes": 173
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Parse"
+    },
+    {
+      "id": "keysight.hp3585b|G|sweep-exact-boundary-100-99.8-SEC",
+      "calls": [
+        {
+          "operation": "SpectrumAnalyzerSetSweepTime",
+          "arguments": {
+            "seconds": 100
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "raw",
+          "message": "D6,T4",
+          "bytes": [
+            0,
+            0
+          ],
+          "maxBytes": 2
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "response": "REF -10.0 dBm \r\nMARKER 1 000 000.0 Hz    \r\n5 dB/DIV \r\nRANGE 30.0 dBm \r\n-42.75 dBm    \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n",
+          "maxBytes": 173
+        },
+        {
+          "kind": "write",
+          "message": "ST100SC"
+        },
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "raw",
+          "message": "D6,T4",
+          "bytes": [
+            0,
+            0
+          ],
+          "maxBytes": 2
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "response": "REF -10.0 dBm \r\nMARKER 1 000 000.0 Hz    \r\n5 dB/DIV \r\nRANGE 30.0 dBm \r\n-42.75 dBm    \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 99.8 SEC \r\n",
+          "maxBytes": 173
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Device"
+    },
+    {
+      "id": "keysight.hp3585b|G|sweep-exact-boundary-100.2-99.8-SEC",
+      "calls": [
+        {
+          "operation": "SpectrumAnalyzerSetSweepTime",
+          "arguments": {
+            "seconds": 100.2
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "raw",
+          "message": "D6,T4",
+          "bytes": [
+            0,
+            0
+          ],
+          "maxBytes": 2
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "response": "REF -10.0 dBm \r\nMARKER 1 000 000.0 Hz    \r\n5 dB/DIV \r\nRANGE 30.0 dBm \r\n-42.75 dBm    \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n",
+          "maxBytes": 173
+        },
+        {
+          "kind": "write",
+          "message": "ST100.2SC"
+        },
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "raw",
+          "message": "D6,T4",
+          "bytes": [
+            0,
+            0
+          ],
+          "maxBytes": 2
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "response": "REF -10.0 dBm \r\nMARKER 1 000 000.0 Hz    \r\n5 dB/DIV \r\nRANGE 30.0 dBm \r\n-42.75 dBm    \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 99.8 SEC \r\n",
+          "maxBytes": 173
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Device"
+    },
+    {
+      "id": "keysight.hp3585b|G|sweep-exact-boundary-100-100-SEC",
+      "calls": [
+        {
+          "operation": "SpectrumAnalyzerSetSweepTime",
+          "arguments": {
+            "seconds": 100
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "raw",
+          "message": "D6,T4",
+          "bytes": [
+            0,
+            0
+          ],
+          "maxBytes": 2
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "response": "REF -10.0 dBm \r\nMARKER 1 000 000.0 Hz    \r\n5 dB/DIV \r\nRANGE 30.0 dBm \r\n-42.75 dBm    \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n",
+          "maxBytes": 173
+        },
+        {
+          "kind": "write",
+          "message": "ST100SC"
+        },
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "raw",
+          "message": "D6,T4",
+          "bytes": [
+            0,
+            0
+          ],
+          "maxBytes": 2
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "response": "REF -10.0 dBm \r\nMARKER 1 000 000.0 Hz    \r\n5 dB/DIV \r\nRANGE 30.0 dBm \r\n-42.75 dBm    \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 100 SEC  \r\n",
+          "maxBytes": 173
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expected": {
+        "kind": "unit"
+      }
+    },
+    {
+      "id": "keysight.hp3585b|G|sweep-exact-boundary-99.8-100-SEC",
+      "calls": [
+        {
+          "operation": "SpectrumAnalyzerSetSweepTime",
+          "arguments": {
+            "seconds": 99.8
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "raw",
+          "message": "D6,T4",
+          "bytes": [
+            0,
+            0
+          ],
+          "maxBytes": 2
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "response": "REF -10.0 dBm \r\nMARKER 1 000 000.0 Hz    \r\n5 dB/DIV \r\nRANGE 30.0 dBm \r\n-42.75 dBm    \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n",
+          "maxBytes": 173
+        },
+        {
+          "kind": "write",
+          "message": "ST99.8SC"
+        },
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "raw",
+          "message": "D6,T4",
+          "bytes": [
+            0,
+            0
+          ],
+          "maxBytes": 2
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "response": "REF -10.0 dBm \r\nMARKER 1 000 000.0 Hz    \r\n5 dB/DIV \r\nRANGE 30.0 dBm \r\n-42.75 dBm    \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 100 SEC  \r\n",
+          "maxBytes": 173
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Device"
     }
   ]
 }

@@ -151,6 +151,24 @@ for operation,args,wire,center,span in [
  writes=[w(wire)] if wire else [w('FA0.9HZ'),w('FB1.9HZ')]
  case('hp3585b','existing-setting-exact-'+operation,[call(operation,**args)],[status(),*writes,status(),raw('D7,T4',center_meta(center,span))])
 
+# Native D7 requires a numeric level between each label and absolute unit.
+# Keep the complete fixed-width frame; missing numbers must be Parse before ST.
+for unit in ['dBm','dBV']:
+ for field,width,prefix in [(0,14,'REF'),(3,15,'RANGE')]:
+  lines=meta(unit=unit,rng='30.0' if unit=='dBm' else '17.0').split('\r\n')
+  lines[field]=(prefix+' '+unit).ljust(width)
+  malformed='\r\n'.join(lines);assert len(malformed)==173
+  case('hp3585b','missing-'+prefix.lower()+'-number-'+unit,[call('SpectrumAnalyzerSetSweepTime',seconds=2)],
+       [status(),d6(),raw('D7,T4',malformed)],error='Parse')
+# A precise sub-100s observation cannot validate a different >=100s setting.
+# The existing100.2→100SEC case separately proves accepted coarse readback.
+for seconds,text,display,ok in [(100,'100','99.8 SEC',False),(100.2,'100.2','99.8 SEC',False),
+                                (100,'100','100 SEC',True),(99.8,'99.8','100 SEC',False)]:
+ case('hp3585b','sweep-exact-boundary-'+text+'-'+display.replace(' ','-'),
+      [call('SpectrumAnalyzerSetSweepTime',seconds=seconds)],
+      [status(),d6(),raw('D7,T4',meta()),w('ST'+text+'SC'),status(),d6(),raw('D7,T4',meta(sweep=display))],
+      error=None if ok else 'Device')
+
 out=dict(schemaVersion=1,contractMajor=1,description='Independent manual-derived counter/spectrum corrections; synthetic only. See spec/counter-spectrum-gaps.md.',cases=CASES)
 (ROOT/'validation/gap-cases.json').write_text(json.dumps(out,indent=2)+'\n')
 print('PASS authored',len(CASES),'manual-derived gap cases')

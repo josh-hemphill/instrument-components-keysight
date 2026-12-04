@@ -893,7 +893,7 @@ impl Core {
                 let target_ticks = (target * 10.0).round() as i64;
                 let expected_resolution = (display_resolution(target) * 10.0) as i64;
                 let resolution = expected_resolution.max(m.sweep_resolution_ticks);
-                if if target_ticks < 1000 {
+                if if target_ticks < 1000 || m.sweep_ticks < 1000 {
                     m.sweep_ticks != target_ticks
                 } else {
                     (m.sweep_ticks - target_ticks).abs() >= resolution
