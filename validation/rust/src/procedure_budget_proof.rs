@@ -12,12 +12,12 @@ use std::{
     time::{Duration, Instant},
 };
 #[derive(Default)]
-struct Gate {
+pub(super) struct Gate {
     state: Mutex<(bool, bool, Option<Waker>)>,
     changed: Condvar,
 }
 impl Gate {
-    fn entered(&self) {
+    pub(super) fn entered(&self) {
         let start = Instant::now();
         let mut s = self.state.lock().unwrap();
         while !s.0 {
@@ -29,7 +29,7 @@ impl Gate {
                 .0;
         }
     }
-    fn wait(&self) {
+    pub(super) fn wait(&self) {
         let mut s = self.state.lock().unwrap();
         s.0 = true;
         self.changed.notify_all();
@@ -42,7 +42,7 @@ impl Gate {
             assert!(!t.timed_out(), "bounded raw frame gate");
         }
     }
-    async fn wait_async(&self) {
+    pub(super) async fn wait_async(&self) {
         tokio::time::timeout(
             Duration::from_secs(6),
             std::future::poll_fn(|cx| {
@@ -60,7 +60,7 @@ impl Gate {
         .await
         .expect("bounded raw frame gate");
     }
-    fn release(&self) {
+    pub(super) fn release(&self) {
         let mut s = self.state.lock().unwrap();
         s.1 = true;
         if let Some(w) = s.2.take() {

@@ -522,7 +522,7 @@ impl Engine for Core {
                     ]);
                     steps.extend(self.finite_dmm());
                     steps.extend([
-                        Step::Query(":TRIG:DEL:AUTO?".into(), Check::Exact(0.0)),
+                        Step::Query(":TRIG:DEL:AUTO?".into(), Check::ExpectedBoolean(false)),
                         Step::Query(":TRIG:DEL?".into(), Check::Exact(0.0)),
                         Step::Query(":SYST:ERR?".into(), Check::Errors),
                     ]);

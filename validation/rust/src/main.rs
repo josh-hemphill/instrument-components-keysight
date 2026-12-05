@@ -3,6 +3,7 @@ mod extended_proof;
 #[cfg(feature = "async")]
 mod procedure_budget_proof;
 #[cfg(feature = "async")]
+mod procedure_dmm_proof;
 mod procedure_proof;
 use instrument_api::{catalog::*, *};
 use instrument_driver_keysight as driver;
@@ -318,6 +319,8 @@ async fn asynchronous() -> Result<()> {
 }
 fn run() -> Result<()> {
     synchronous()?;
+    #[cfg(not(feature = "async"))]
+    procedure_proof::run_sync()?;
     #[cfg(feature = "async")]
     tokio::runtime::Builder::new_current_thread()
         .enable_time()
@@ -327,6 +330,7 @@ fn run() -> Result<()> {
             asynchronous().await?;
             procedure_proof::run().await?;
             procedure_budget_proof::run().await?;
+            procedure_dmm_proof::run().await?;
             extended_proof::run().await
         })?;
     println!("PASS Keysight package: {} independent cases; exact traffic, values, units, errors and resource lifetime",generated_cases::cases().len());

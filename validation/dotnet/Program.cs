@@ -8,6 +8,7 @@ using Vendor=InstrumentComponents.Drivers.Keysight.Drivers;
 using Identity=InstrumentComponents.Drivers.DeviceIdentity;
 await ProcedureProof.RunAsync();
 await ProcedureBudgetProof.RunAsync();
+await ProcedureDmmProof.RunAsync();
 await Proof.Run();
 await ExtendedProof.RunAsync();
 internal static class Proof {

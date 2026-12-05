@@ -234,13 +234,14 @@ impl Engine for Core {
         instrument_scpi::MessageCapabilities {
             max_body_bytes: 256,
             exclusive_session: true,
-            status_byte: !self.inputs.is_empty()
-                && matches!(
-                    op,
-                    CatalogOperation::CounterMeasureTimeInterval
-                        | CatalogOperation::CounterMeasureFrequency
-                        | CatalogOperation::CounterMeasurePeriod
-                ),
+            status_byte: op == CatalogOperation::CounterConfigureInput
+                || !self.inputs.is_empty()
+                    && matches!(
+                        op,
+                        CatalogOperation::CounterMeasureTimeInterval
+                            | CatalogOperation::CounterMeasureFrequency
+                            | CatalogOperation::CounterMeasurePeriod
+                    ),
             ..Default::default()
         }
     }
@@ -358,7 +359,7 @@ impl Engine for Core {
             .map(|s| format!("GA{},", crate::qualified_scpi::real12(s)))
             .unwrap_or_default();
         // Explicit CO0 prevents a prior common TINT from redirecting a later B measurement.
-        let route = if ti || self.common || !self.inputs.is_empty() {
+        let route = if ti || self.channel == 2 || self.common || !self.inputs.is_empty() {
             format!("CO{},", u8::from(common))
         } else {
             String::new()

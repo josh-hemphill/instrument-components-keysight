@@ -25,15 +25,39 @@ static (CatalogReply? Reply, DriverErrorKind? Error, int Exchanges)? Checkpoint(
         (longSweep, 4) or (positive, 4) => (new CatalogReply.State(true), null, 0),
         (longSweep, 5) => (null, DriverErrorKind.InvalidArgument, 1),
         (positive, 3) => (null, DriverErrorKind.InvalidArgument, 0),
+        ("keysight.hp5334a|P|no-status-conditioning-refuses-then-fresh-b", 0) => (null,DriverErrorKind.UnsupportedOperation, 0),
+        ("keysight.hp5334a|P|no-status-conditioning-refuses-then-fresh-b", 1) => (new CatalogReply.Empty(),null, 0),
+        ("keysight.hp5334b|P|no-status-conditioning-refuses-then-fresh-b", 0) => (null,DriverErrorKind.UnsupportedOperation, 0),
+        ("keysight.hp5334b|P|no-status-conditioning-refuses-then-fresh-b", 1) => (new CatalogReply.Empty(),null, 0),
+        ("keysight.hp3585b|P|high-z-unknown-dbm-marker-refuses-then-50-ohms", 1) => (null,DriverErrorKind.InvalidArgument, 2),
+        ("keysight.hp3585b|P|high-z-unknown-dbm-marker-refuses-then-75-ohms", 1) => (null,DriverErrorKind.InvalidArgument, 2),
+        ("keysight.hp3585b|P|input-range-unknown-input-malformed-d7-quarantine-clear", 0) => (null,DriverErrorKind.Parse, 2),
+        ("keysight.hp3585b|P|input-range-unknown-input-malformed-d7-quarantine-clear", 1) => (null,DriverErrorKind.SessionNeedsRecovery, 0),
+        ("keysight.hp3585b|P|input-range-unknown-input-malformed-d7-quarantine-clear", 2) => (new CatalogReply.Empty(),null, 2),
+        ("keysight.34401a|P|fixed-dc-failure-clear-requalify", 0) => (new CatalogReply.Empty(),null, 7),
+        ("keysight.34401a|P|fixed-dc-failure-clear-requalify", 1) => (new CatalogReply.Empty(),null, 20),
+        ("keysight.34401a|P|fixed-dc-failure-clear-requalify", 2) => (null,DriverErrorKind.Parse, 1),
+        ("keysight.34401a|P|fixed-dc-failure-clear-requalify", 3) => (null,DriverErrorKind.SessionNeedsRecovery, 0),
+        ("keysight.34401a|P|fixed-dc-failure-clear-requalify", 4) => (new CatalogReply.Empty(),null, 1),
+        ("keysight.34401a|P|fixed-dc-failure-clear-requalify", 5) => (null,DriverErrorKind.InvalidArgument, 0),
+        ("keysight.34401a|P|fixed-dc-failure-clear-requalify", 6) => (null,DriverErrorKind.InvalidArgument, 0),
+        ("keysight.34401a|P|fixed-dc-failure-clear-requalify", 7) => (new CatalogReply.Empty(),null, 7),
+        ("keysight.34401a|P|fixed-dc-failure-clear-requalify", 8) => (new CatalogReply.Empty(),null, 4),
+        ("keysight.34401a|P|fixed-dc-failure-clear-requalify", 9) => (new CatalogReply.Empty(),null, 3),
+        ("keysight.34401a|P|fixed-dc-failure-clear-requalify", 10) => (new CatalogReply.Empty(),null, 20),
+        ("keysight.34401a|P|fixed-dc-failure-clear-requalify", 11) => (new CatalogReply.Numeric(new Quantity(-0.0256721,Unit.Volt)),null, 1),
         _ => null,
     };
 }
 
 public static async Task RunAsync(){var count=0;foreach(var mode in Enumerable.Range(0,4))foreach(var test in ProcedureDrivers.GeneratedCases.Create()){
- var id=test.Id.Split('|')[0];var endpoint=new Endpoint(id.Contains("hp5334",StringComparison.Ordinal)||id.Contains("hp3585",StringComparison.Ordinal)?"hpib":"scpi","procedure-fixture");var script=new Script(test.Script,new(65536,EndOfMessage:true,RawMessages:true,StatusByte:true,AddressedClear:true,BoundedQueries:true,ExclusiveSession:true));var registry=new DriverRegistry([Factory(test.Id,endpoint,script)]);var candidate=new DeviceCandidate(endpoint,new());var select=new DriverSelection(DriverId:id);
+ var id=test.Id.Split('|')[0];var endpoint=new Endpoint(id.Contains("hp5334",StringComparison.Ordinal)||id.Contains("hp3585",StringComparison.Ordinal)?"hpib":"scpi","procedure-fixture");var script=new Script(test.Script,new(65536,EndOfMessage:!test.Id.Contains("no-status-conditioning-",StringComparison.Ordinal),RawMessages:!test.Id.Contains("no-status-conditioning-",StringComparison.Ordinal),StatusByte:!test.Id.Contains("no-status-conditioning-",StringComparison.Ordinal),AddressedClear:true,BoundedQueries:true,ExclusiveSession:!test.Id.Contains("host-no-exclusive-capability",StringComparison.Ordinal)));var registry=new DriverRegistry([Factory(test.Id,endpoint,script)]);var candidate=new DeviceCandidate(endpoint,new());var select=new DriverSelection(DriverId:id);
  var sync=mode==0?registry.Open(candidate,select):null;var native=mode==1?await registry.OpenNativeAsync(candidate,select):null;var worker=mode>=2?await registry.OpenWorkerAsync(candidate,select):null;
+ var available=sync?.Operations??native?.Operations??worker!.Operations;
+ if(test.Id.Contains("no-status-conditioning-",StringComparison.Ordinal)){Require(!available.Contains(Operation.CatalogCounterConfigureInput),"Missing status host advertised conditioning");Require(available.Contains(Operation.CatalogCounterMeasureFrequency),"Legacy frequency must remain available");}
+ if(test.Id.Contains("host-no-exclusive-capability",StringComparison.Ordinal))foreach(var op in new[]{Operation.CatalogDmmBeginVoltageDcPolling,Operation.CatalogDmmPollVoltageDc,Operation.CatalogDmmEndVoltageDcPolling})Require(!available.Contains(op),"Nonexclusive host advertised owned polling");
  async Task<CatalogReply> Invoke(CatalogRequest request)=>mode==0?sync!.Invoke(request):mode==1?await native!.InvokeAsync(request):mode==2?await worker!.InvokeAsync(request):worker!.Invoke(request);
- try{for(var i=0;i<test.Calls.Count;i++){var check=Checkpoint(test.Id,i);var before=script.Events.Count;CatalogReply? actual=null;DriverException? failure=null;try{actual=await Invoke(test.Calls[i]);}catch(DriverException e){failure=e;}var label=test.Id+" mode"+mode+" call"+i;if(check is {} cp){Require(script.Events.Count-before==cp.Exchanges,label+" exchange count");if(cp.Error is {} e)Require(failure?.Kind==e,label+" error "+failure);else{Require(failure is null,label+" unexpected "+failure);Compare(actual!,cp.Reply!,label);}continue;}if(i+1==test.Calls.Count&&test.ExpectedError is {} kind)Require(failure?.Kind==kind,label+" expected "+kind+" actual "+failure);else{if(failure is not null)throw new InvalidOperationException(label+": "+failure,failure);if(i+1==test.Calls.Count)Compare(actual!,test.Expected!,label);}}}
+ try{for(var i=0;i<test.Calls.Count;i++){var check=Checkpoint(test.Id,i);var before=script.Events.Count;CatalogReply? actual=null;DriverException? failure=null;try{actual=await Invoke(test.Calls[i]);}catch(DriverException e){failure=e;}var label=test.Id+" mode"+mode+" call"+i;if(i+1==test.Calls.Count&&test.ExpectedError is(DriverErrorKind.Parse or DriverErrorKind.Device or DriverErrorKind.Timeout or DriverErrorKind.Transport)&&test.Calls[i] is not(DeviceClearRequest or AbortAndResetRequest)){var after=script.Events.Count;DriverException? follow=null;try{await Invoke(test.Calls[i]);}catch(DriverException e){follow=e;}Require(follow?.Kind==DriverErrorKind.SessionNeedsRecovery,label+" terminal failure follow-up");Require(script.Events.Count==after,label+" terminal failure replay");}if(check is {} cp){Require(script.Events.Count-before==cp.Exchanges,label+" exchange count");if(cp.Error is {} e)Require(failure?.Kind==e,label+" error "+failure);else{Require(failure is null,label+" unexpected "+failure);Compare(actual!,cp.Reply!,label);}continue;}if(i+1==test.Calls.Count&&test.ExpectedError is {} kind)Require(failure?.Kind==kind,label+" expected "+kind+" actual "+failure);else{if(failure is not null)throw new InvalidOperationException(label+": "+failure,failure);if(i+1==test.Calls.Count)Compare(actual!,test.Expected!,label);}}}
  finally{if(sync is not null)sync.Close();if(native is not null)await native.CloseAsync();if(worker is not null)await worker.CloseAsync();}
  script.AssertComplete();if(mode>=2)script.AssertThreadAffinity();count++;
 }Console.WriteLine("PASS procedure registered scenarios: "+count);}

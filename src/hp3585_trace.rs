@@ -1036,7 +1036,11 @@ impl Core {
                 }
             }
             Check::Units(legacy_amplitude) => {
-                if metadata(b)?.unit != SpectrumAmplitudeUnit::Dbm && legacy_amplitude {
+                let m = metadata(b)?;
+                if legacy_amplitude
+                    && (m.unit != SpectrumAmplitudeUnit::Dbm
+                        || s.input == Some(1_000_000.0) && s.calibration.is_none())
+                {
                     return Err(bad());
                 }
             }

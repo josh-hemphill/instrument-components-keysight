@@ -14001,6 +14001,2901 @@
         "value": 0.0456,
         "unit": "Volt"
       }
+    },
+    {
+      "id": "keysight.hp5334a|P|no-status-conditioning-refuses-then-fresh-b",
+      "calls": [
+        {
+          "operation": "CounterConfigureInput",
+          "arguments": {
+            "channel": 1,
+            "level_volts": 0,
+            "slope": "Positive",
+            "coupling": "Dc",
+            "low_pass_enabled": false,
+            "attenuation": 1
+          }
+        },
+        {
+          "operation": "CounterSelectChannel",
+          "arguments": {
+            "channel": 2
+          }
+        },
+        {
+          "operation": "CounterMeasureFrequency",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "FN2,CO0,HS0,MD1,WA1,RE",
+          "response": "F   +4.58341265E+05"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expected": {
+        "kind": "quantity",
+        "value": 458341.265,
+        "unit": "Hertz",
+        "status": "Valid"
+      }
+    },
+    {
+      "id": "keysight.hp5334b|P|no-status-conditioning-refuses-then-fresh-b",
+      "calls": [
+        {
+          "operation": "CounterConfigureInput",
+          "arguments": {
+            "channel": 1,
+            "level_volts": 0,
+            "slope": "Positive",
+            "coupling": "Dc",
+            "low_pass_enabled": false,
+            "attenuation": 1
+          }
+        },
+        {
+          "operation": "CounterSelectChannel",
+          "arguments": {
+            "channel": 2
+          }
+        },
+        {
+          "operation": "CounterMeasureFrequency",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "FN2,CO0,HS0,MD1,WA1,RE",
+          "response": "F   +4.58341265E+05"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expected": {
+        "kind": "quantity",
+        "value": 458341.265,
+        "unit": "Hertz",
+        "status": "Valid"
+      }
+    },
+    {
+      "id": "keysight.hp3585b|P|high-z-unknown-dbm-marker-refuses-then-50-ohms",
+      "calls": [
+        {
+          "operation": "SpectrumAnalyzerSetInputImpedance",
+          "arguments": {
+            "ohms": 1000000
+          }
+        },
+        {
+          "operation": "SpectrumAnalyzerMarkerY",
+          "arguments": {}
+        },
+        {
+          "operation": "SpectrumAnalyzerSetInputImpedance",
+          "arguments": {
+            "ohms": 50
+          }
+        },
+        {
+          "operation": "SpectrumAnalyzerMarkerY",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "write",
+          "message": "I1"
+        },
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "response": "REF -10.0 dBm \r\nMARKER 1 000 000.0 Hz    \r\n5 dB/DIV \r\nRANGE 30.0 dBm \r\n-42.75 dBm    \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n",
+          "maxBytes": 173
+        },
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "write",
+          "message": "I2"
+        },
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "response": "REF -10.0 dBm \r\nMARKER 1 000 000.0 Hz    \r\n5 dB/DIV \r\nRANGE 30.0 dBm \r\n-42.75 dBm    \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n",
+          "maxBytes": 173
+        },
+        {
+          "kind": "write",
+          "message": "DG"
+        },
+        {
+          "kind": "write",
+          "message": "OF0"
+        },
+        {
+          "kind": "write",
+          "message": "NL0"
+        },
+        {
+          "kind": "write",
+          "message": "CN0"
+        },
+        {
+          "kind": "write",
+          "message": "CL"
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "response": "REF -10.0 dBm \r\nMARKER 1 000 000.0 Hz    \r\n5 dB/DIV \r\nRANGE 30.0 dBm \r\n-42.75 dBm    \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n",
+          "maxBytes": 173
+        },
+        {
+          "kind": "query",
+          "message": "D2,T6",
+          "response": "+  1000000.0,-  42.75E-0"
+        },
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expected": {
+        "kind": "quantity",
+        "value": -42.75,
+        "unit": "Dbm"
+      }
+    },
+    {
+      "id": "keysight.hp3585b|P|high-z-unknown-dbm-marker-refuses-then-75-ohms",
+      "calls": [
+        {
+          "operation": "SpectrumAnalyzerSetInputImpedance",
+          "arguments": {
+            "ohms": 1000000
+          }
+        },
+        {
+          "operation": "SpectrumAnalyzerMarkerY",
+          "arguments": {}
+        },
+        {
+          "operation": "SpectrumAnalyzerSetInputImpedance",
+          "arguments": {
+            "ohms": 75
+          }
+        },
+        {
+          "operation": "SpectrumAnalyzerMarkerY",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "write",
+          "message": "I1"
+        },
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "response": "REF -10.0 dBm \r\nMARKER 1 000 000.0 Hz    \r\n5 dB/DIV \r\nRANGE 30.0 dBm \r\n-42.75 dBm    \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n",
+          "maxBytes": 173
+        },
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "write",
+          "message": "I3"
+        },
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "response": "REF -10.0 dBm \r\nMARKER 1 000 000.0 Hz    \r\n5 dB/DIV \r\nRANGE 30.0 dBm \r\n-42.75 dBm    \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n",
+          "maxBytes": 173
+        },
+        {
+          "kind": "write",
+          "message": "DG"
+        },
+        {
+          "kind": "write",
+          "message": "OF0"
+        },
+        {
+          "kind": "write",
+          "message": "NL0"
+        },
+        {
+          "kind": "write",
+          "message": "CN0"
+        },
+        {
+          "kind": "write",
+          "message": "CL"
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "response": "REF -10.0 dBm \r\nMARKER 1 000 000.0 Hz    \r\n5 dB/DIV \r\nRANGE 30.0 dBm \r\n-42.75 dBm    \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n",
+          "maxBytes": 173
+        },
+        {
+          "kind": "query",
+          "message": "D2,T6",
+          "response": "+  1000000.0,-  42.75E-0"
+        },
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expected": {
+        "kind": "quantity",
+        "value": -42.75,
+        "unit": "Dbm"
+      }
+    },
+    {
+      "id": "keysight.hp3585b|P|input-range-unknown-input-malformed-d7-quarantine-clear",
+      "calls": [
+        {
+          "operation": "SpectrumAnalyzerSetInputRange",
+          "arguments": {
+            "range": 11
+          }
+        },
+        {
+          "operation": "SpectrumAnalyzerSetInputImpedance",
+          "arguments": {
+            "ohms": 50
+          }
+        },
+        {
+          "operation": "DeviceClear",
+          "arguments": {}
+        },
+        {
+          "operation": "SpectrumAnalyzerSetInputImpedance",
+          "arguments": {
+            "ohms": 50
+          }
+        },
+        {
+          "operation": "SpectrumAnalyzerSetInputRange",
+          "arguments": {
+            "range": 11
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "maxBytes": 173,
+          "response": "REF .0 dBm    \r\nMARKER 1 000 000.0 Hz    \r\n10 dB/DIV\r\nRANGE 25.0 dBm \r\n.00 dBm       \r\nSTARX 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n"
+        },
+        {
+          "kind": "clear"
+        },
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "write",
+          "message": "I2"
+        },
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "maxBytes": 173,
+          "response": "REF .0 dBm    \r\nMARKER 1 000 000.0 Hz    \r\n10 dB/DIV\r\nRANGE 25.0 dBm \r\n.00 dBm       \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n"
+        },
+        {
+          "kind": "write",
+          "message": "R11"
+        },
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "maxBytes": 173,
+          "response": "REF .0 dBm    \r\nMARKER 1 000 000.0 Hz    \r\n10 dB/DIV\r\nRANGE 25.0 dBm \r\n.00 dBm       \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expected": {
+        "kind": "unit"
+      }
+    },
+    {
+      "id": "keysight.34401a|P|fixed-dc-live-ac-function",
+      "calls": [
+        {
+          "operation": "DmmConfigureVoltageDcIntegration",
+          "arguments": {
+            "range": 10,
+            "nplc": 0.02
+          }
+        },
+        {
+          "operation": "DmmBeginVoltageDcPolling",
+          "arguments": {
+            "exclusive_control": true,
+            "zero_trigger_delay": true
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "write",
+          "message": ":CONF:VOLT:DC 1.00000000000E+01,DEF"
+        },
+        {
+          "kind": "write",
+          "message": ":VOLT:DC:NPLC 2.00000000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "\"VOLT\""
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:NPLC?",
+          "response": "+2.000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG?",
+          "response": "+1.000000E+01"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "\"VOLT:AC\""
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Device"
+    },
+    {
+      "id": "keysight.34401a|P|fixed-dc-live-autorange-on",
+      "calls": [
+        {
+          "operation": "DmmConfigureVoltageDcIntegration",
+          "arguments": {
+            "range": 10,
+            "nplc": 0.02
+          }
+        },
+        {
+          "operation": "DmmBeginVoltageDcPolling",
+          "arguments": {
+            "exclusive_control": true,
+            "zero_trigger_delay": true
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "write",
+          "message": ":CONF:VOLT:DC 1.00000000000E+01,DEF"
+        },
+        {
+          "kind": "write",
+          "message": ":VOLT:DC:NPLC 2.00000000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "\"VOLT\""
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:NPLC?",
+          "response": "+2.000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG?",
+          "response": "+1.000000E+01"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "\"VOLT\""
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG:AUTO?",
+          "response": "1"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Device"
+    },
+    {
+      "id": "keysight.34401a|P|fixed-dc-configured-ac-refusal",
+      "calls": [
+        {
+          "operation": "DmmConfigureVoltageAcBandwidth",
+          "arguments": {
+            "range": 10,
+            "minimum_bandwidth_hz": 20
+          }
+        },
+        {
+          "operation": "DmmBeginVoltageDcPolling",
+          "arguments": {
+            "exclusive_control": true,
+            "zero_trigger_delay": true
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "write",
+          "message": ":CONF:VOLT:AC 1.00000000000E+01,DEF"
+        },
+        {
+          "kind": "write",
+          "message": ":DET:BAND 2.00000000000E+01"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "\"VOLT:AC\""
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:AC:RANG:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":DET:BAND?",
+          "response": "+2.000000E+01"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:AC:RANG?",
+          "response": "+1.000000E+01"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "InvalidArgument"
+    },
+    {
+      "id": "keysight.34401a|P|fixed-dc-configured-autorange-refusal",
+      "calls": [
+        {
+          "operation": "DmmConfigureVoltageDcIntegration",
+          "arguments": {
+            "range": null,
+            "nplc": 0.02
+          }
+        },
+        {
+          "operation": "DmmBeginVoltageDcPolling",
+          "arguments": {
+            "exclusive_control": true,
+            "zero_trigger_delay": true
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "write",
+          "message": ":CONF:VOLT:DC DEF,DEF"
+        },
+        {
+          "kind": "write",
+          "message": ":VOLT:DC:NPLC 2.00000000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "\"VOLT\""
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG:AUTO?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:NPLC?",
+          "response": "+2.000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "InvalidArgument"
+    },
+    {
+      "id": "keysight.34401a|P|fixed-dc-host-no-exclusive-capability",
+      "calls": [
+        {
+          "operation": "DmmBeginVoltageDcPolling",
+          "arguments": {
+            "exclusive_control": true,
+            "zero_trigger_delay": true
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "UnsupportedOperation"
+    },
+    {
+      "id": "keysight.34401a|P|fixed-dc-auto-delay-still-on",
+      "calls": [
+        {
+          "operation": "DmmConfigureVoltageDcIntegration",
+          "arguments": {
+            "range": 10,
+            "nplc": 0.02
+          }
+        },
+        {
+          "operation": "DmmBeginVoltageDcPolling",
+          "arguments": {
+            "exclusive_control": true,
+            "zero_trigger_delay": true
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "write",
+          "message": ":CONF:VOLT:DC 1.00000000000E+01,DEF"
+        },
+        {
+          "kind": "write",
+          "message": ":VOLT:DC:NPLC 2.00000000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "\"VOLT\""
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:NPLC?",
+          "response": "+2.000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG?",
+          "response": "+1.000000E+01"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "\"VOLT\""
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:NPLC?",
+          "response": "+2.000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG?",
+          "response": "+1.000000E+01"
+        },
+        {
+          "kind": "query",
+          "message": ":CALC:STAT?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":ZERO:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:DEL:AUTO OFF"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:DEL 0"
+        },
+        {
+          "kind": "write",
+          "message": ":DATA:FEED RDG_STORE,\"CALC\""
+        },
+        {
+          "kind": "write",
+          "message": ":SAMP:COUN 1"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:SOUR IMM"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:COUN 1"
+        },
+        {
+          "kind": "query",
+          "message": ":SAMP:COUN?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:COUN?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:DEL:AUTO?",
+          "response": "1"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Device"
+    },
+    {
+      "id": "keysight.34401a|P|fixed-dc-nonzero-delay-readback",
+      "calls": [
+        {
+          "operation": "DmmConfigureVoltageDcIntegration",
+          "arguments": {
+            "range": 10,
+            "nplc": 0.02
+          }
+        },
+        {
+          "operation": "DmmBeginVoltageDcPolling",
+          "arguments": {
+            "exclusive_control": true,
+            "zero_trigger_delay": true
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "write",
+          "message": ":CONF:VOLT:DC 1.00000000000E+01,DEF"
+        },
+        {
+          "kind": "write",
+          "message": ":VOLT:DC:NPLC 2.00000000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "\"VOLT\""
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:NPLC?",
+          "response": "+2.000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG?",
+          "response": "+1.000000E+01"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "\"VOLT\""
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:NPLC?",
+          "response": "+2.000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG?",
+          "response": "+1.000000E+01"
+        },
+        {
+          "kind": "query",
+          "message": ":CALC:STAT?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":ZERO:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:DEL:AUTO OFF"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:DEL 0"
+        },
+        {
+          "kind": "write",
+          "message": ":DATA:FEED RDG_STORE,\"CALC\""
+        },
+        {
+          "kind": "write",
+          "message": ":SAMP:COUN 1"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:SOUR IMM"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:COUN 1"
+        },
+        {
+          "kind": "query",
+          "message": ":SAMP:COUN?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:COUN?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:DEL:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:DEL?",
+          "response": "+1.000000E-02"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Device"
+    },
+    {
+      "id": "keysight.34401a|P|fixed-dc-malformed-auto-delay-leading-plus",
+      "calls": [
+        {
+          "operation": "DmmConfigureVoltageDcIntegration",
+          "arguments": {
+            "range": 10,
+            "nplc": 0.02
+          }
+        },
+        {
+          "operation": "DmmBeginVoltageDcPolling",
+          "arguments": {
+            "exclusive_control": true,
+            "zero_trigger_delay": true
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "write",
+          "message": ":CONF:VOLT:DC 1.00000000000E+01,DEF"
+        },
+        {
+          "kind": "write",
+          "message": ":VOLT:DC:NPLC 2.00000000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "\"VOLT\""
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:NPLC?",
+          "response": "+2.000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG?",
+          "response": "+1.000000E+01"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "\"VOLT\""
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:NPLC?",
+          "response": "+2.000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG?",
+          "response": "+1.000000E+01"
+        },
+        {
+          "kind": "query",
+          "message": ":CALC:STAT?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":ZERO:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:DEL:AUTO OFF"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:DEL 0"
+        },
+        {
+          "kind": "write",
+          "message": ":DATA:FEED RDG_STORE,\"CALC\""
+        },
+        {
+          "kind": "write",
+          "message": ":SAMP:COUN 1"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:SOUR IMM"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:COUN 1"
+        },
+        {
+          "kind": "query",
+          "message": ":SAMP:COUN?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:COUN?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:DEL:AUTO?",
+          "response": "+0"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Parse"
+    },
+    {
+      "id": "keysight.34401a|P|fixed-dc-malformed-auto-delay-fractional-zero",
+      "calls": [
+        {
+          "operation": "DmmConfigureVoltageDcIntegration",
+          "arguments": {
+            "range": 10,
+            "nplc": 0.02
+          }
+        },
+        {
+          "operation": "DmmBeginVoltageDcPolling",
+          "arguments": {
+            "exclusive_control": true,
+            "zero_trigger_delay": true
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "write",
+          "message": ":CONF:VOLT:DC 1.00000000000E+01,DEF"
+        },
+        {
+          "kind": "write",
+          "message": ":VOLT:DC:NPLC 2.00000000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "\"VOLT\""
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:NPLC?",
+          "response": "+2.000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG?",
+          "response": "+1.000000E+01"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "\"VOLT\""
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:NPLC?",
+          "response": "+2.000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG?",
+          "response": "+1.000000E+01"
+        },
+        {
+          "kind": "query",
+          "message": ":CALC:STAT?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":ZERO:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:DEL:AUTO OFF"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:DEL 0"
+        },
+        {
+          "kind": "write",
+          "message": ":DATA:FEED RDG_STORE,\"CALC\""
+        },
+        {
+          "kind": "write",
+          "message": ":SAMP:COUN 1"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:SOUR IMM"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:COUN 1"
+        },
+        {
+          "kind": "query",
+          "message": ":SAMP:COUN?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:COUN?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:DEL:AUTO?",
+          "response": "0.0"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Parse"
+    },
+    {
+      "id": "keysight.34401a|P|fixed-dc-malformed-auto-delay-exponent-zero",
+      "calls": [
+        {
+          "operation": "DmmConfigureVoltageDcIntegration",
+          "arguments": {
+            "range": 10,
+            "nplc": 0.02
+          }
+        },
+        {
+          "operation": "DmmBeginVoltageDcPolling",
+          "arguments": {
+            "exclusive_control": true,
+            "zero_trigger_delay": true
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "write",
+          "message": ":CONF:VOLT:DC 1.00000000000E+01,DEF"
+        },
+        {
+          "kind": "write",
+          "message": ":VOLT:DC:NPLC 2.00000000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "\"VOLT\""
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:NPLC?",
+          "response": "+2.000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG?",
+          "response": "+1.000000E+01"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "\"VOLT\""
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:NPLC?",
+          "response": "+2.000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG?",
+          "response": "+1.000000E+01"
+        },
+        {
+          "kind": "query",
+          "message": ":CALC:STAT?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":ZERO:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:DEL:AUTO OFF"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:DEL 0"
+        },
+        {
+          "kind": "write",
+          "message": ":DATA:FEED RDG_STORE,\"CALC\""
+        },
+        {
+          "kind": "write",
+          "message": ":SAMP:COUN 1"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:SOUR IMM"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:COUN 1"
+        },
+        {
+          "kind": "query",
+          "message": ":SAMP:COUN?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:COUN?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:DEL:AUTO?",
+          "response": "0E0"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Parse"
+    },
+    {
+      "id": "keysight.34401a|P|fixed-dc-poll-short-field",
+      "calls": [
+        {
+          "operation": "DmmConfigureVoltageDcIntegration",
+          "arguments": {
+            "range": 10,
+            "nplc": 0.02
+          }
+        },
+        {
+          "operation": "DmmBeginVoltageDcPolling",
+          "arguments": {
+            "exclusive_control": true,
+            "zero_trigger_delay": true
+          }
+        },
+        {
+          "operation": "DmmPollVoltageDc",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "write",
+          "message": ":CONF:VOLT:DC 1.00000000000E+01,DEF"
+        },
+        {
+          "kind": "write",
+          "message": ":VOLT:DC:NPLC 2.00000000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "\"VOLT\""
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:NPLC?",
+          "response": "+2.000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG?",
+          "response": "+1.000000E+01"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "\"VOLT\""
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:NPLC?",
+          "response": "+2.000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG?",
+          "response": "+1.000000E+01"
+        },
+        {
+          "kind": "query",
+          "message": ":CALC:STAT?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":ZERO:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:DEL:AUTO OFF"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:DEL 0"
+        },
+        {
+          "kind": "write",
+          "message": ":DATA:FEED RDG_STORE,\"CALC\""
+        },
+        {
+          "kind": "write",
+          "message": ":SAMP:COUN 1"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:SOUR IMM"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:COUN 1"
+        },
+        {
+          "kind": "query",
+          "message": ":SAMP:COUN?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:COUN?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:DEL:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:DEL?",
+          "response": "+0.000000E+00"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ?",
+          "response": "+1.230000E-02"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Parse"
+    },
+    {
+      "id": "keysight.34401a|P|fixed-dc-poll-bad-exponent",
+      "calls": [
+        {
+          "operation": "DmmConfigureVoltageDcIntegration",
+          "arguments": {
+            "range": 10,
+            "nplc": 0.02
+          }
+        },
+        {
+          "operation": "DmmBeginVoltageDcPolling",
+          "arguments": {
+            "exclusive_control": true,
+            "zero_trigger_delay": true
+          }
+        },
+        {
+          "operation": "DmmPollVoltageDc",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "write",
+          "message": ":CONF:VOLT:DC 1.00000000000E+01,DEF"
+        },
+        {
+          "kind": "write",
+          "message": ":VOLT:DC:NPLC 2.00000000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "\"VOLT\""
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:NPLC?",
+          "response": "+2.000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG?",
+          "response": "+1.000000E+01"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "\"VOLT\""
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:NPLC?",
+          "response": "+2.000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG?",
+          "response": "+1.000000E+01"
+        },
+        {
+          "kind": "query",
+          "message": ":CALC:STAT?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":ZERO:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:DEL:AUTO OFF"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:DEL 0"
+        },
+        {
+          "kind": "write",
+          "message": ":DATA:FEED RDG_STORE,\"CALC\""
+        },
+        {
+          "kind": "write",
+          "message": ":SAMP:COUN 1"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:SOUR IMM"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:COUN 1"
+        },
+        {
+          "kind": "query",
+          "message": ":SAMP:COUN?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:COUN?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:DEL:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:DEL?",
+          "response": "+0.000000E+00"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ?",
+          "response": "+1.23000000E*02"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Parse"
+    },
+    {
+      "id": "keysight.34401a|P|fixed-dc-poll-implausible-scalar",
+      "calls": [
+        {
+          "operation": "DmmConfigureVoltageDcIntegration",
+          "arguments": {
+            "range": 10,
+            "nplc": 0.02
+          }
+        },
+        {
+          "operation": "DmmBeginVoltageDcPolling",
+          "arguments": {
+            "exclusive_control": true,
+            "zero_trigger_delay": true
+          }
+        },
+        {
+          "operation": "DmmPollVoltageDc",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "write",
+          "message": ":CONF:VOLT:DC 1.00000000000E+01,DEF"
+        },
+        {
+          "kind": "write",
+          "message": ":VOLT:DC:NPLC 2.00000000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "\"VOLT\""
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:NPLC?",
+          "response": "+2.000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG?",
+          "response": "+1.000000E+01"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "\"VOLT\""
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:NPLC?",
+          "response": "+2.000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG?",
+          "response": "+1.000000E+01"
+        },
+        {
+          "kind": "query",
+          "message": ":CALC:STAT?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":ZERO:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:DEL:AUTO OFF"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:DEL 0"
+        },
+        {
+          "kind": "write",
+          "message": ":DATA:FEED RDG_STORE,\"CALC\""
+        },
+        {
+          "kind": "write",
+          "message": ":SAMP:COUN 1"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:SOUR IMM"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:COUN 1"
+        },
+        {
+          "kind": "query",
+          "message": ":SAMP:COUN?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:COUN?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:DEL:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:DEL?",
+          "response": "+0.000000E+00"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ?",
+          "response": "+9.91000000E+37"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Parse"
+    },
+    {
+      "id": "keysight.34401a|P|fixed-dc-poll-host-timeout",
+      "calls": [
+        {
+          "operation": "DmmConfigureVoltageDcIntegration",
+          "arguments": {
+            "range": 10,
+            "nplc": 0.02
+          }
+        },
+        {
+          "operation": "DmmBeginVoltageDcPolling",
+          "arguments": {
+            "exclusive_control": true,
+            "zero_trigger_delay": true
+          }
+        },
+        {
+          "operation": "DmmPollVoltageDc",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "write",
+          "message": ":CONF:VOLT:DC 1.00000000000E+01,DEF"
+        },
+        {
+          "kind": "write",
+          "message": ":VOLT:DC:NPLC 2.00000000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "\"VOLT\""
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:NPLC?",
+          "response": "+2.000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG?",
+          "response": "+1.000000E+01"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "\"VOLT\""
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:NPLC?",
+          "response": "+2.000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG?",
+          "response": "+1.000000E+01"
+        },
+        {
+          "kind": "query",
+          "message": ":CALC:STAT?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":ZERO:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:DEL:AUTO OFF"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:DEL 0"
+        },
+        {
+          "kind": "write",
+          "message": ":DATA:FEED RDG_STORE,\"CALC\""
+        },
+        {
+          "kind": "write",
+          "message": ":SAMP:COUN 1"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:SOUR IMM"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:COUN 1"
+        },
+        {
+          "kind": "query",
+          "message": ":SAMP:COUN?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:COUN?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:DEL:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:DEL?",
+          "response": "+0.000000E+00"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ?",
+          "error": "Timeout"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Timeout"
+    },
+    {
+      "id": "keysight.34401a|P|fixed-dc-poll-host-transport",
+      "calls": [
+        {
+          "operation": "DmmConfigureVoltageDcIntegration",
+          "arguments": {
+            "range": 10,
+            "nplc": 0.02
+          }
+        },
+        {
+          "operation": "DmmBeginVoltageDcPolling",
+          "arguments": {
+            "exclusive_control": true,
+            "zero_trigger_delay": true
+          }
+        },
+        {
+          "operation": "DmmPollVoltageDc",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "write",
+          "message": ":CONF:VOLT:DC 1.00000000000E+01,DEF"
+        },
+        {
+          "kind": "write",
+          "message": ":VOLT:DC:NPLC 2.00000000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "\"VOLT\""
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:NPLC?",
+          "response": "+2.000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG?",
+          "response": "+1.000000E+01"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "\"VOLT\""
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:NPLC?",
+          "response": "+2.000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG?",
+          "response": "+1.000000E+01"
+        },
+        {
+          "kind": "query",
+          "message": ":CALC:STAT?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":ZERO:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:DEL:AUTO OFF"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:DEL 0"
+        },
+        {
+          "kind": "write",
+          "message": ":DATA:FEED RDG_STORE,\"CALC\""
+        },
+        {
+          "kind": "write",
+          "message": ":SAMP:COUN 1"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:SOUR IMM"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:COUN 1"
+        },
+        {
+          "kind": "query",
+          "message": ":SAMP:COUN?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:COUN?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:DEL:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:DEL?",
+          "response": "+0.000000E+00"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ?",
+          "error": "Transport"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Transport"
+    },
+    {
+      "id": "keysight.34401a|P|fixed-dc-poll-host-device",
+      "calls": [
+        {
+          "operation": "DmmConfigureVoltageDcIntegration",
+          "arguments": {
+            "range": 10,
+            "nplc": 0.02
+          }
+        },
+        {
+          "operation": "DmmBeginVoltageDcPolling",
+          "arguments": {
+            "exclusive_control": true,
+            "zero_trigger_delay": true
+          }
+        },
+        {
+          "operation": "DmmPollVoltageDc",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "write",
+          "message": ":CONF:VOLT:DC 1.00000000000E+01,DEF"
+        },
+        {
+          "kind": "write",
+          "message": ":VOLT:DC:NPLC 2.00000000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "\"VOLT\""
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:NPLC?",
+          "response": "+2.000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG?",
+          "response": "+1.000000E+01"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "\"VOLT\""
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:NPLC?",
+          "response": "+2.000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG?",
+          "response": "+1.000000E+01"
+        },
+        {
+          "kind": "query",
+          "message": ":CALC:STAT?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":ZERO:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:DEL:AUTO OFF"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:DEL 0"
+        },
+        {
+          "kind": "write",
+          "message": ":DATA:FEED RDG_STORE,\"CALC\""
+        },
+        {
+          "kind": "write",
+          "message": ":SAMP:COUN 1"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:SOUR IMM"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:COUN 1"
+        },
+        {
+          "kind": "query",
+          "message": ":SAMP:COUN?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:COUN?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:DEL:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:DEL?",
+          "response": "+0.000000E+00"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ?",
+          "error": "Device"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Device"
+    },
+    {
+      "id": "keysight.34401a|P|fixed-dc-poll-overload-status",
+      "calls": [
+        {
+          "operation": "DmmConfigureVoltageDcIntegration",
+          "arguments": {
+            "range": 10,
+            "nplc": 0.02
+          }
+        },
+        {
+          "operation": "DmmBeginVoltageDcPolling",
+          "arguments": {
+            "exclusive_control": true,
+            "zero_trigger_delay": true
+          }
+        },
+        {
+          "operation": "DmmPollVoltageDc",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "write",
+          "message": ":CONF:VOLT:DC 1.00000000000E+01,DEF"
+        },
+        {
+          "kind": "write",
+          "message": ":VOLT:DC:NPLC 2.00000000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "\"VOLT\""
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:NPLC?",
+          "response": "+2.000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG?",
+          "response": "+1.000000E+01"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "\"VOLT\""
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:NPLC?",
+          "response": "+2.000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG?",
+          "response": "+1.000000E+01"
+        },
+        {
+          "kind": "query",
+          "message": ":CALC:STAT?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":ZERO:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:DEL:AUTO OFF"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:DEL 0"
+        },
+        {
+          "kind": "write",
+          "message": ":DATA:FEED RDG_STORE,\"CALC\""
+        },
+        {
+          "kind": "write",
+          "message": ":SAMP:COUN 1"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:SOUR IMM"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:COUN 1"
+        },
+        {
+          "kind": "query",
+          "message": ":SAMP:COUN?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:COUN?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:DEL:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:DEL?",
+          "response": "+0.000000E+00"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ?",
+          "response": "+9.90000000E+37"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expected": {
+        "kind": "quantity",
+        "value": 0,
+        "unit": "Volt",
+        "status": "Overload"
+      }
+    },
+    {
+      "id": "keysight.34401a|P|fixed-dc-failure-clear-requalify",
+      "calls": [
+        {
+          "operation": "DmmConfigureVoltageDcIntegration",
+          "arguments": {
+            "range": 10,
+            "nplc": 0.02
+          }
+        },
+        {
+          "operation": "DmmBeginVoltageDcPolling",
+          "arguments": {
+            "exclusive_control": true,
+            "zero_trigger_delay": true
+          }
+        },
+        {
+          "operation": "DmmPollVoltageDc",
+          "arguments": {}
+        },
+        {
+          "operation": "DmmPollVoltageDc",
+          "arguments": {}
+        },
+        {
+          "operation": "DeviceClear",
+          "arguments": {}
+        },
+        {
+          "operation": "DmmPollVoltageDc",
+          "arguments": {}
+        },
+        {
+          "operation": "DmmBeginVoltageDcPolling",
+          "arguments": {
+            "exclusive_control": true,
+            "zero_trigger_delay": true
+          }
+        },
+        {
+          "operation": "DmmConfigureVoltageDcIntegration",
+          "arguments": {
+            "range": 10,
+            "nplc": 0.02
+          }
+        },
+        {
+          "operation": "DmmSetAutoZero",
+          "arguments": {
+            "mode": "Off"
+          }
+        },
+        {
+          "operation": "DmmSetMathEnabled",
+          "arguments": {
+            "enabled": false
+          }
+        },
+        {
+          "operation": "DmmBeginVoltageDcPolling",
+          "arguments": {
+            "exclusive_control": true,
+            "zero_trigger_delay": true
+          }
+        },
+        {
+          "operation": "DmmPollVoltageDc",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "write",
+          "message": ":CONF:VOLT:DC 1.00000000000E+01,DEF"
+        },
+        {
+          "kind": "write",
+          "message": ":VOLT:DC:NPLC 2.00000000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "\"VOLT\""
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:NPLC?",
+          "response": "+2.000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG?",
+          "response": "+1.000000E+01"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "\"VOLT\""
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:NPLC?",
+          "response": "+2.000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG?",
+          "response": "+1.000000E+01"
+        },
+        {
+          "kind": "query",
+          "message": ":CALC:STAT?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":ZERO:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:DEL:AUTO OFF"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:DEL 0"
+        },
+        {
+          "kind": "write",
+          "message": ":DATA:FEED RDG_STORE,\"CALC\""
+        },
+        {
+          "kind": "write",
+          "message": ":SAMP:COUN 1"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:SOUR IMM"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:COUN 1"
+        },
+        {
+          "kind": "query",
+          "message": ":SAMP:COUN?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:COUN?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:DEL:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:DEL?",
+          "response": "+0.000000E+00"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ?",
+          "response": "+1.230000E-02"
+        },
+        {
+          "kind": "clear"
+        },
+        {
+          "kind": "write",
+          "message": ":CONF:VOLT:DC 1.00000000000E+01,DEF"
+        },
+        {
+          "kind": "write",
+          "message": ":VOLT:DC:NPLC 2.00000000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "\"VOLT\""
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:NPLC?",
+          "response": "+2.000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG?",
+          "response": "+1.000000E+01"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "\"VOLT\""
+        },
+        {
+          "kind": "write",
+          "message": ":ZERO:AUTO OFF"
+        },
+        {
+          "kind": "query",
+          "message": ":ZERO:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "write",
+          "message": ":CALC:STAT OFF"
+        },
+        {
+          "kind": "query",
+          "message": ":CALC:STAT?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "\"VOLT\""
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:NPLC?",
+          "response": "+2.000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG?",
+          "response": "+1.000000E+01"
+        },
+        {
+          "kind": "query",
+          "message": ":CALC:STAT?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":ZERO:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:DEL:AUTO OFF"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:DEL 0"
+        },
+        {
+          "kind": "write",
+          "message": ":DATA:FEED RDG_STORE,\"CALC\""
+        },
+        {
+          "kind": "write",
+          "message": ":SAMP:COUN 1"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:SOUR IMM"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:COUN 1"
+        },
+        {
+          "kind": "query",
+          "message": ":SAMP:COUN?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:COUN?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:DEL:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:DEL?",
+          "response": "+0.000000E+00"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ?",
+          "response": "-2.56721000E-02"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expected": {
+        "kind": "quantity",
+        "value": -0.0256721,
+        "unit": "Volt"
+      }
     }
   ]
 }
