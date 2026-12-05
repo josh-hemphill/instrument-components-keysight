@@ -1,7 +1,8 @@
 //! Native HP 5334A/B counters. See spec/legacy/HP5334A.md and HP5334B.md.
 //! The application commissions exclusive REMOTE/native/internal-gating operation.
+use crate::message_backend::{self as tx, Engine, Step};
 use instrument_api::{catalog::*, *};
-use instrument_scpi::{Connector, MessageIo};
+use instrument_scpi::Connector;
 use std::{collections::BTreeSet, sync::Arc};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -40,6 +41,8 @@ fn operations() -> BTreeSet<Operation> {
         CatalogOperation::CounterMeasureFrequency,
         CatalogOperation::CounterMeasurePeriod,
         CatalogOperation::CounterSetGateTime,
+        CatalogOperation::CounterMeasureTimeInterval,
+        CatalogOperation::CounterConfigureInput,
         CatalogOperation::Reset,
     ]
     .into_iter()
@@ -142,12 +145,11 @@ impl DriverFactory for Factory {
     }
     fn open(&self, context: &OpenContext<'_>) -> Result<Box<dyn DeviceBackend>> {
         validate(self.model, context)?;
-        Ok(Box::new(Device {
-            core: Core::default(),
-            io: self.connector.open(context)?,
-            ownership: context.ownership,
-            closed: false,
-        }))
+        Ok(Box::new(tx::Device::new(
+            Core::new(self.model),
+            self.connector.open(context)?,
+            context.ownership,
+        )))
     }
     #[cfg(feature = "async")]
     fn open_native<'a>(
@@ -163,133 +165,309 @@ impl DriverFactory for Factory {
                 )
             })?;
             let io = connector.open(context).await?;
-            Ok(Box::new(AsyncDevice {
-                core: Core::default(),
+            Ok(Box::new(tx::AsyncDevice::new(
+                Core::new(self.model),
                 io,
-                ownership: context.ownership,
-                closed: false,
-            }) as Box<dyn AsyncDeviceBackend>)
+                context.ownership,
+            )) as Box<dyn AsyncDeviceBackend>)
         })
     }
 }
 
-enum Action {
-    Local,
-    Write(String),
-    Query(String, Unit),
-}
-enum Update {
-    None,
-    Channel(u32),
-    Gate(f64),
-    Reset,
-}
-struct Prepared {
-    action: Action,
-    update: Update,
-}
 struct Core {
+    model: Model,
     channel: u32,
     gate: Option<f64>,
-    healthy: bool,
+    inputs: std::collections::BTreeMap<u32, CatalogRequest>,
+    common: bool,
 }
-impl Default for Core {
-    fn default() -> Self {
-        Self {
-            channel: 1,
-            gate: None,
-            healthy: true,
-        }
-    }
+enum Check {
+    Value(Unit, bool),
+    Levels(f64, f64),
+    Status,
 }
-fn gate_text(seconds: f64) -> String {
-    let raw = format!("{seconds:.11E}");
-    let (mantissa, exponent) = raw.split_once('E').expect("scientific formatter");
-    format!(
-        "{mantissa}E{:+03}",
-        exponent.parse::<i32>().expect("scientific exponent")
-    )
+fn bad() -> DriverError {
+    error(ErrorKind::InvalidArgument,"HP5334 requires both manual trigger intents, own-model conditioning and qualified level grid")
 }
 impl Core {
-    fn prepare(&self, request: &CatalogRequest) -> Result<Prepared> {
-        request.validate()?;
-        if !self.healthy {
-            return Err(error(
-                ErrorKind::SessionNeedsRecovery,
-                "HP counter requires external resynchronization and reopen",
-            ));
+    fn new(model: Model) -> Self {
+        Self {
+            model,
+            channel: 1,
+            gate: None,
+            inputs: Default::default(),
+            common: false,
         }
-        let (action, update) = match request {
-            CatalogRequest::CounterSelectChannel { channel } => {
+    }
+    fn input(&self, r: &CatalogRequest) -> Result<()> {
+        if let CatalogRequest::CounterConfigureInput {
+            channel,
+            level_volts,
+            attenuation,
+            low_pass_enabled,
+            ..
+        } = r
+        {
+            if !matches!(channel, 1 | 2)
+                || !matches!(*attenuation, 1.0 | 10.0)
+                || *low_pass_enabled && (*channel != 1)
+                || !level_volts.is_finite()
+                || (*attenuation == 10.0 && *level_volts != 0.0)
+                || level_volts.abs() > 5.1
+                || *level_volts != (*level_volts * 50.0).round() / 50.0
+            {
+                return Err(bad());
+            }
+        }
+        Ok(())
+    }
+}
+impl Engine for Core {
+    type Check = Check;
+    fn can_recover(&self) -> bool {
+        false
+    }
+    fn operations(&self) -> BTreeSet<Operation> {
+        operations()
+    }
+    fn requirements(&self, op: CatalogOperation) -> instrument_scpi::MessageCapabilities {
+        instrument_scpi::MessageCapabilities {
+            max_body_bytes: 256,
+            exclusive_session: true,
+            status_byte: op == CatalogOperation::CounterConfigureInput
+                || !self.inputs.is_empty()
+                    && matches!(
+                        op,
+                        CatalogOperation::CounterMeasureTimeInterval
+                            | CatalogOperation::CounterMeasureFrequency
+                            | CatalogOperation::CounterMeasurePeriod
+                    ),
+            ..Default::default()
+        }
+    }
+    fn prepare(&self, r: &CatalogRequest) -> Result<Vec<Step<Check>>> {
+        use CatalogRequest::*;
+        match r {
+            CounterSelectChannel { channel } => {
                 if !matches!(channel, 1 | 2) {
-                    return Err(error(
-                        ErrorKind::InvalidArgument,
-                        "only channels 1=A and 2=B are configured",
-                    ));
+                    return Err(bad());
                 }
-                (Action::Local, Update::Channel(*channel))
+                return Ok(vec![]);
             }
-            CatalogRequest::CounterSetGateTime { seconds } => {
+            CounterConfigureInput { .. } => {
+                self.input(r)?;
+                return Ok(vec![]);
+            }
+            CounterSetGateTime { seconds } => {
                 if !(0.001..=99.999).contains(seconds) {
-                    return Err(error(
-                        ErrorKind::InvalidArgument,
-                        "gate time must be 0.001 through 99.999 seconds",
-                    ));
+                    return Err(bad());
                 }
-                (
-                    Action::Write(format!("GA{}", gate_text(*seconds))),
-                    Update::Gate(*seconds),
-                )
+                return Ok(vec![Step::Write(format!(
+                    "GA{}",
+                    crate::qualified_scpi::real12(*seconds)
+                ))]);
             }
-            CatalogRequest::CounterMeasureFrequency | CatalogRequest::CounterMeasurePeriod => {
-                let period = matches!(request, CatalogRequest::CounterMeasurePeriod);
-                if period && self.channel != 1 {
+            Reset => return Ok(vec![Step::Write("IN".into())]),
+            _ => {}
+        }
+        let (function, unit, common, ti) = match r {
+            CounterMeasureFrequency => (self.channel, Unit::Hertz, false, false),
+            CounterMeasurePeriod => {
+                if self.channel != 1 {
                     return Err(error(
                         ErrorKind::UnsupportedOperation,
-                        "period is supported on channel A only",
+                        "period supports A only",
                     ));
                 }
-                let function = if period { 4 } else { self.channel };
-                let gate = self
-                    .gate
-                    .map(|v| format!("GA{},", gate_text(v)))
-                    .unwrap_or_default();
-                (
-                    Action::Query(
-                        format!("FN{function},HS0,MD1,WA1,{gate}RE"),
-                        if period { Unit::Second } else { Unit::Hertz },
-                    ),
-                    Update::None,
-                )
+                (4, Unit::Second, false, false)
             }
-            CatalogRequest::Reset => (Action::Write("IN".into()), Update::Reset),
+            CounterMeasureTimeInterval {
+                start_channel,
+                stop_channel,
+            } => {
+                if *start_channel != 1 || !matches!(stop_channel, 1 | 2) {
+                    return Err(bad());
+                }
+                (5, Unit::Second, *stop_channel == 1, true)
+            }
             _ => {
                 return Err(error(
                     ErrorKind::UnsupportedOperation,
-                    "operation not implemented by HP counter",
+                    "outside HP5334 qualified operations",
                 ))
             }
         };
-        Ok(Prepared { action, update })
-    }
-    fn finish(&mut self, prepared: Prepared, response: Option<String>) -> Result<CatalogReply> {
-        let reply = match prepared.action {
-            Action::Query(_, unit) => {
-                CatalogReply::Quantity(parse(response.as_deref().unwrap_or_default(), unit)?)
+        if !self.inputs.is_empty() && self.inputs.len() != 2 {
+            return Err(bad());
+        }
+        let mut steps = vec![];
+        if !self.inputs.is_empty() {
+            steps.push(Step::Write(format!("FN{function},HS0,MD1")));
+            steps.push(Step::Write(format!(
+                "CO{},AU0,SE0{}",
+                u8::from(common),
+                if self.model == Model::Hp5334A {
+                    ",TR1"
+                } else {
+                    ""
+                }
+            )));
+            let mut levels = [0.0; 2];
+            for channel in [1, 2] {
+                if let Some(CounterConfigureInput {
+                    level_volts,
+                    slope,
+                    coupling,
+                    low_pass_enabled,
+                    attenuation,
+                    ..
+                }) = self.inputs.get(&channel)
+                {
+                    let path = if channel == 1 { "A" } else { "B" };
+                    levels[(channel - 1) as usize] = *level_volts;
+                    if !common || channel == 1 {
+                        steps.push(Step::Write(format!(
+                            "{path}A{}",
+                            u8::from(*coupling == SignalCoupling::Ac)
+                        )));
+                    }
+                    steps.push(Step::Write(format!(
+                        "{path}X{}",
+                        u8::from(*attenuation == 10.0)
+                    )));
+                    if channel == 1 {
+                        steps.push(Step::Write(format!("FI{}", u8::from(*low_pass_enabled))));
+                    }
+                    steps.push(Step::Write(format!(
+                        "{path}S{}",
+                        u8::from(*slope == EdgeSlope::Negative)
+                    )));
+                    steps.push(Step::Write(format!("{path}T{level_volts:+.2}")));
+                }
             }
-            _ => CatalogReply::Unit,
+            steps.push(Step::ReadStatus {
+                check: Check::Status,
+                timeout: std::time::Duration::from_secs(5),
+            });
+            steps.push(Step::MutatingQuery(
+                "FN13".into(),
+                Check::Levels(levels[0], levels[1]),
+            ));
+        }
+        let gate = self
+            .gate
+            .map(|s| format!("GA{},", crate::qualified_scpi::real12(s)))
+            .unwrap_or_default();
+        // Explicit CO0 prevents a prior common TINT from redirecting a later B measurement.
+        let route = if ti || self.channel == 2 || self.common || !self.inputs.is_empty() {
+            format!("CO{},", u8::from(common))
+        } else {
+            String::new()
         };
-        match prepared.update {
-            Update::None => {}
-            Update::Channel(c) => self.channel = c,
-            Update::Gate(v) => self.gate = Some(v),
-            Update::Reset => {
-                self.channel = 1;
-                self.gate = None;
+        if self.inputs.is_empty() {
+            steps.push(Step::MutatingQuery(
+                format!("FN{function},{route}HS0,MD1,WA1,{gate}RE"),
+                Check::Value(unit, ti),
+            ));
+        } else {
+            steps.push(Step::Write(
+                format!(
+                    "FN{function},{route}HS0,MD1,WA1,{}",
+                    gate.trim_end_matches(',')
+                )
+                .trim_end_matches(',')
+                .into(),
+            ));
+            steps.push(Step::ReadStatus {
+                check: Check::Status,
+                timeout: std::time::Duration::from_secs(5),
+            });
+            steps.push(Step::MutatingQuery("RE".into(), Check::Value(unit, ti)));
+        }
+        Ok(steps)
+    }
+    fn decode(&self, c: Check, b: &str) -> Result<Option<CatalogReply>> {
+        match c {
+            Check::Status => Err(error(
+                ErrorKind::DriverContractViolation,
+                "binary status decoder required",
+            )),
+            Check::Value(unit, ti) => {
+                let q = parse(b, unit)?;
+                if ti
+                    && q.status == MeasurementStatus::Valid
+                    && !(-1e-9..=1000.0).contains(&q.value)
+                {
+                    return Err(error(
+                        ErrorKind::Device,
+                        "TINT outside manual interval range",
+                    ));
+                }
+                Ok(Some(CatalogReply::Quantity(q)))
+            }
+            Check::Levels(a, z) => {
+                let (left, right) = b
+                    .split_once(',')
+                    .ok_or_else(|| error(ErrorKind::Parse, "FN13 requires split A/B levels"))?;
+                let parse_level = |field: &str, prefix: &str| -> Result<f64> {
+                    let s = field
+                        .strip_prefix(prefix)
+                        .ok_or_else(|| error(ErrorKind::Parse, "FN13 channel label"))?;
+                    if !(3..=7).contains(&s.len())
+                        || !matches!(s.as_bytes()[0], b'+' | b'-')
+                        || !s[1..].split_once('.').is_some_and(|(a, b)| {
+                            !a.is_empty()
+                                && a.len() <= 2
+                                && !b.is_empty()
+                                && b.len() <= 2
+                                && a.bytes().chain(b.bytes()).all(|x| x.is_ascii_digit())
+                        })
+                    {
+                        return Err(error(ErrorKind::Parse, "FN13 exact signed level grammar"));
+                    }
+                    crate::qualified_scpi::decimal(s)
+                };
+                if parse_level(left, "A ")? != a || parse_level(right, "B ")? != z {
+                    return Err(error(ErrorKind::Device, "FN13 level mismatch"));
+                }
+                Ok(None)
             }
         }
-        self.healthy = true;
-        Ok(reply)
+    }
+    fn decode_bytes(&self, c: Check, b: &[u8]) -> Result<Option<CatalogReply>> {
+        if !matches!(c, Check::Status) || b.len() != 1 || b[0] & 0x82 != 0 {
+            return Err(error(ErrorKind::Parse, "invalid HP5334 serial status"));
+        }
+        if b[0] & 0x3c != 0 {
+            return Err(error(
+                ErrorKind::Device,
+                "HP5334 native setting error/local/failure/no-oscillator",
+            ));
+        }
+        Ok(None)
+    }
+    fn invalidate(&mut self) {
+        self.channel = 1;
+        self.gate = None;
+        self.common = false;
+        self.inputs.clear();
+    }
+    fn commit(&mut self, r: &CatalogRequest) {
+        match r {
+            CatalogRequest::CounterMeasureTimeInterval { stop_channel, .. } => {
+                self.common = *stop_channel == 1
+            }
+            CatalogRequest::CounterMeasureFrequency | CatalogRequest::CounterMeasurePeriod => {
+                self.common = false
+            }
+            CatalogRequest::Reset => self.invalidate(),
+            CatalogRequest::CounterSelectChannel { channel } => self.channel = *channel,
+            CatalogRequest::CounterSetGateTime { seconds } => self.gate = Some(*seconds),
+            CatalogRequest::CounterConfigureInput { channel, .. } => {
+                self.inputs.insert(*channel, r.clone());
+            }
+            _ => {}
+        }
     }
 }
 fn parse(body: &str, unit: Unit) -> Result<Quantity> {
@@ -351,148 +529,4 @@ fn parse(body: &str, unit: Unit) -> Result<Quantity> {
         unit,
         status: MeasurementStatus::Valid,
     })
-}
-
-struct Device {
-    core: Core,
-    io: Box<dyn MessageIo>,
-    ownership: ConnectionOwnership,
-    closed: bool,
-}
-impl Device {
-    fn release(&mut self) -> Result<()> {
-        if self.closed {
-            return Ok(());
-        }
-        self.closed = true;
-        if self.ownership == ConnectionOwnership::Owned {
-            self.io.close()
-        } else {
-            Ok(())
-        }
-    }
-}
-impl Drop for Device {
-    fn drop(&mut self) {
-        let _ = self.release();
-    }
-}
-impl CatalogBackend for Device {
-    fn invoke(&mut self, request: CatalogRequest) -> Result<CatalogReply> {
-        if self.closed {
-            return Err(error(
-                ErrorKind::SessionClosed,
-                "HP counter resource closed",
-            ));
-        }
-        let prepared = self.core.prepare(&request)?;
-        let response = match &prepared.action {
-            Action::Local => None,
-            Action::Write(command) => {
-                self.core.healthy = false;
-                self.io.write(command)?;
-                None
-            }
-            Action::Query(command, _) => {
-                self.core.healthy = false;
-                Some(self.io.query(command)?)
-            }
-        };
-        self.core.finish(prepared, response)
-    }
-}
-impl Reset for Device {
-    fn reset(&mut self) -> Result<()> {
-        self.invoke(CatalogRequest::Reset)?.into_unit()
-    }
-}
-impl DeviceBackend for Device {
-    fn operations(&self) -> BTreeSet<Operation> {
-        operations()
-    }
-    fn catalog(&mut self) -> Option<&mut dyn CatalogBackend> {
-        Some(self)
-    }
-    fn reset(&mut self) -> Option<&mut dyn Reset> {
-        Some(self)
-    }
-    fn close(&mut self) -> Result<()> {
-        self.release()
-    }
-}
-
-#[cfg(feature = "async")]
-struct AsyncDevice {
-    core: Core,
-    io: Box<dyn instrument_scpi::AsyncMessageIo>,
-    ownership: ConnectionOwnership,
-    closed: bool,
-}
-#[cfg(feature = "async")]
-impl AsyncDevice {
-    fn release(&mut self) -> Result<()> {
-        if self.closed {
-            return Ok(());
-        }
-        self.closed = true;
-        if self.ownership == ConnectionOwnership::Owned {
-            self.io.close()
-        } else {
-            Ok(())
-        }
-    }
-}
-#[cfg(feature = "async")]
-impl Drop for AsyncDevice {
-    fn drop(&mut self) {
-        let _ = self.release();
-    }
-}
-#[cfg(feature = "async")]
-impl AsyncCatalogBackend for AsyncDevice {
-    fn invoke_async(&mut self, request: CatalogRequest) -> DriverFuture<'_, CatalogReply> {
-        Box::pin(async move {
-            if self.closed {
-                return Err(error(
-                    ErrorKind::SessionClosed,
-                    "HP counter resource closed",
-                ));
-            }
-            let prepared = self.core.prepare(&request)?;
-            let response = match &prepared.action {
-                Action::Local => None,
-                Action::Write(command) => {
-                    self.core.healthy = false;
-                    self.io.write(command).await?;
-                    None
-                }
-                Action::Query(command, _) => {
-                    self.core.healthy = false;
-                    Some(self.io.query(command).await?)
-                }
-            };
-            self.core.finish(prepared, response)
-        })
-    }
-}
-#[cfg(feature = "async")]
-impl AsyncReset for AsyncDevice {
-    fn reset(&mut self) -> DriverFuture<'_, ()> {
-        Box::pin(async { self.invoke_async(CatalogRequest::Reset).await?.into_unit() })
-    }
-}
-#[cfg(feature = "async")]
-impl AsyncDeviceBackend for AsyncDevice {
-    fn operations(&self) -> BTreeSet<Operation> {
-        operations()
-    }
-    fn catalog(&mut self) -> Option<&mut dyn AsyncCatalogBackend> {
-        Some(self)
-    }
-    fn reset(&mut self) -> Option<&mut dyn AsyncReset> {
-        Some(self)
-    }
-    fn close(&mut self) -> Result<()> {
-        self.release()
-    }
 }

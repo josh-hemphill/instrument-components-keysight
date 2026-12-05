@@ -1,0 +1,14 @@
+{
+  "keysight.34401a|P|fixed-dc-end-resumes-ordinary-read": {
+    "2": {
+      "kind": "quantity",
+      "value": 0.0123,
+      "unit": "Volt"
+    },
+    "3": {
+      "kind": "quantity",
+      "value": 0.0456,
+      "unit": "Volt"
+    }
+  }
+}

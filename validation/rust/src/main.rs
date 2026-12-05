@@ -1,5 +1,10 @@
 #[cfg(feature = "async")]
 mod extended_proof;
+#[cfg(feature = "async")]
+mod procedure_budget_proof;
+#[cfg(feature = "async")]
+mod procedure_dmm_proof;
+mod procedure_proof;
 use instrument_api::{catalog::*, *};
 use instrument_driver_keysight as driver;
 use instrument_runtime::*;
@@ -16,6 +21,7 @@ mod hp_async_proof;
 mod hp_counter_proof;
 mod hp_fixture;
 mod hp_legacy_proof;
+mod hp_radio_control_proof;
 mod qualified_examples;
 mod qualified_fixture;
 #[cfg(feature = "async")]
@@ -209,6 +215,7 @@ fn synchronous() -> Result<()> {
     identities()?;
     hp_counter_proof::synchronous()?;
     hp_legacy_proof::synchronous()?;
+    hp_radio_control_proof::synchronous()?;
     hp_admission_proof::synchronous()?;
     for case in generated_cases::cases() {
         let script = crate::trusted_script(case.script.clone());
@@ -242,6 +249,7 @@ async fn asynchronous() -> Result<()> {
     qualified_proof::selected_route_admission().await?;
     qualified_pending_proof::run().await?;
     hp_counter_proof::asynchronous().await?;
+    hp_radio_control_proof::asynchronous().await?;
     hp_async_proof::run().await?;
     hp_admission_proof::asynchronous().await?;
     for mode in 0..3 {
@@ -314,6 +322,8 @@ async fn asynchronous() -> Result<()> {
 }
 fn run() -> Result<()> {
     synchronous()?;
+    #[cfg(not(feature = "async"))]
+    procedure_proof::run_sync()?;
     #[cfg(feature = "async")]
     tokio::runtime::Builder::new_current_thread()
         .enable_time()
@@ -321,6 +331,9 @@ fn run() -> Result<()> {
         .unwrap()
         .block_on(async {
             asynchronous().await?;
+            procedure_proof::run().await?;
+            procedure_budget_proof::run().await?;
+            procedure_dmm_proof::run().await?;
             extended_proof::run().await
         })?;
     println!("PASS Keysight package: {} independent cases; exact traffic, values, units, errors and resource lifetime",generated_cases::cases().len());

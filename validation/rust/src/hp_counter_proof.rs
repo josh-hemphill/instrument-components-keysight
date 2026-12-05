@@ -187,6 +187,12 @@ mod cancellation {
         closes: Arc<AtomicUsize>,
     }
     impl AsyncMessageIo for PendingIo {
+        fn capabilities(&self) -> instrument_scpi::MessageCapabilities {
+            instrument_scpi::MessageCapabilities {
+                exclusive_session: true,
+                ..Default::default()
+            }
+        }
         fn write<'a>(&'a mut self, _: &'a str) -> DriverFuture<'a, ()> {
             Box::pin(async { panic!("unexpected write") })
         }

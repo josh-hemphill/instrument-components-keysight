@@ -94,6 +94,7 @@ internal static class HpCounterProof
 
     private sealed class PendingIo : IAsyncScpiConnector, IAsyncMessageIo
     {
+        public MessageCapabilities Capabilities=>new(ExclusiveSession:true);
         public int Queries, Closes, Active;
         public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public ValueTask<IAsyncMessageIo> OpenAsync(DriverOpenContext context, CancellationToken cancellationToken = default) => ValueTask.FromResult<IAsyncMessageIo>(this);
