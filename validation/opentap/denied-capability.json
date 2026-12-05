@@ -1,0 +1,8 @@
+{
+  "caseId": "keysight.34401a|P|fixed-dc-end-resumes-ordinary-read",
+  "operation": "DmmBeginVoltageDcPolling",
+  "settings": {
+    "ExclusiveControl": true,
+    "ZeroTriggerDelay": true
+  }
+}

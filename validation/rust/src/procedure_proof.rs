@@ -52,6 +52,9 @@ fn checkpoint(
     const LONG_SWEEP: &str = "keysight.hp3585b|P|sweep-long-parked-trace";
     const POSITIVE_SPAN: &str = "keysight.hp3585b|P|positive-span-completed-time-trace-benign";
     Some(match (id, call) {
+        ("keysight.34401a|Q|ratio-recognized-refuses-then-read", 0) => {
+            (Err(ErrorKind::InvalidArgument), 1)
+        }
         ("keysight.34401a|P|fixed-dc-clear-status-preserves-owned-polling", 2) => {
             (Err(ErrorKind::InvalidArgument), 0)
         }

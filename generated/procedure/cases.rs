@@ -2543,5 +2543,21 @@ ScriptStep::Query(":READ?".into(), Ok("-2.56721000E-02".into())),
 ScriptStep::Close(Ok(())),
 ],
 expected: Some(CatalogReply::Quantity(Quantity { value: -0.0256721, unit: Unit::Volt, status: MeasurementStatus::Valid })), expected_error: None },
+CatalogCase { id: "keysight.34401a|Q|ratio-recognized-refuses-then-read", calls: vec![
+CatalogRequest::DmmSetAutoZero { mode: AutoZeroMode::Off },
+CatalogRequest::DmmReadAutoZero,
+], script: vec![
+ScriptStep::Query(":FUNC?".into(), Ok("\"VOLT:DC:RAT\"".into())),
+ScriptStep::Query(":ZERO:AUTO?".into(), Ok("1".into())),
+ScriptStep::Close(Ok(())),
+],
+expected: Some(CatalogReply::Boolean(true)), expected_error: None },
+CatalogCase { id: "keysight.34401a|Q|ratio-uncertain-token-quarantines", calls: vec![
+CatalogRequest::DmmSetAutoZero { mode: AutoZeroMode::Off },
+], script: vec![
+ScriptStep::Query(":FUNC?".into(), Ok("\"VOLT:RAT\"".into())),
+ScriptStep::Close(Ok(())),
+],
+expected: None, expected_error: Some(ErrorKind::Parse) },
 ] }
 }

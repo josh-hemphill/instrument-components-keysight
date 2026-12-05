@@ -2546,4 +2546,20 @@ new ScriptStep("query", ":READ?", "-2.56721000E-02", null),
 new ScriptStep("close", "", "", null),
 },
 new CatalogReply.Numeric(new Quantity(-0.0256721, Unit.Volt, MeasurementStatus.Valid))),
+new CatalogCase("keysight.34401a|Q|ratio-recognized-refuses-then-read", new CatalogRequest[] {
+new DmmSetAutoZeroRequest(AutoZeroMode.Off),
+new DmmReadAutoZeroRequest(),
+}, new ScriptStep[] {
+new ScriptStep("query", ":FUNC?", "\"VOLT:DC:RAT\"", null),
+new ScriptStep("query", ":ZERO:AUTO?", "1", null),
+new ScriptStep("close", "", "", null),
+},
+new CatalogReply.State(true)),
+new CatalogCase("keysight.34401a|Q|ratio-uncertain-token-quarantines", new CatalogRequest[] {
+new DmmSetAutoZeroRequest(AutoZeroMode.Off),
+}, new ScriptStep[] {
+new ScriptStep("query", ":FUNC?", "\"VOLT:RAT\"", null),
+new ScriptStep("close", "", "", null),
+},
+null, DriverErrorKind.Parse),
 }; }

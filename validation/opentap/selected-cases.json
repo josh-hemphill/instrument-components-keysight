@@ -1,0 +1,14 @@
+[
+  "keysight.53132a|P|relative-percent-endpoints-common",
+  "keysight.hp5334a|P|tint-common-a-x10-b-x1-filter-and-split",
+  "keysight.hp5334b|P|tint-separate-conditioned-level-endpoints",
+  "keysight.hp3585b|P|zero-span-fresh-high-z-dbv",
+  "keysight.hp3585b|P|tracking-ac1-one-d6-informational-29",
+  "keysight.34401a|P|autozero-off-readback",
+  "keysight.34401a|P|autozero-once-readback",
+  "keysight.34401a|P|fixed-dc-end-resumes-ordinary-read",
+  "keysight.34980a|P|abus-independent-authority",
+  "keysight.34980a|P|slot8-34922a-logical-order-and-boundaries",
+  "keysight.34980a|P|slot8-34937a-form-boundaries",
+  "keysight.34980a|P|slot8-34950a-slot-only-clock"
+]

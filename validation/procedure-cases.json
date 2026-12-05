@@ -16896,6 +16896,62 @@
         "value": -0.0256721,
         "unit": "Volt"
       }
+    },
+    {
+      "id": "keysight.34401a|Q|ratio-recognized-refuses-then-read",
+      "calls": [
+        {
+          "operation": "DmmSetAutoZero",
+          "arguments": {
+            "mode": "Off"
+          }
+        },
+        {
+          "operation": "DmmReadAutoZero",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "\"VOLT:DC:RAT\""
+        },
+        {
+          "kind": "query",
+          "message": ":ZERO:AUTO?",
+          "response": "1"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expected": {
+        "kind": "boolean",
+        "value": true
+      }
+    },
+    {
+      "id": "keysight.34401a|Q|ratio-uncertain-token-quarantines",
+      "calls": [
+        {
+          "operation": "DmmSetAutoZero",
+          "arguments": {
+            "mode": "Off"
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "\"VOLT:RAT\""
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Parse"
     }
   ]
 }
