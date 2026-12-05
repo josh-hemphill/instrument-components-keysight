@@ -6,6 +6,7 @@ using InstrumentComponents.TestKit;
 using InstrumentComponents.Drivers.Keysight;
 using Vendor=InstrumentComponents.Drivers.Keysight.Drivers;
 using Identity=InstrumentComponents.Drivers.DeviceIdentity;
+await ProcedureProof.RunAsync();
 await Proof.Run();
 await ExtendedProof.RunAsync();
 internal static class Proof {

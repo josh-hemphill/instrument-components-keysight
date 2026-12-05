@@ -40,6 +40,12 @@ impl Connector for Host {
     }
 }
 impl MessageIo for Host {
+    fn capabilities(&self) -> MessageCapabilities {
+        MessageCapabilities {
+            exclusive_session: true,
+            ..Default::default()
+        }
+    }
     fn write(&mut self, _: &str) -> Result<()> {
         assert!(
             !self.native_only,
@@ -83,6 +89,12 @@ impl AsyncConnector for Host {
     }
 }
 impl AsyncMessageIo for Host {
+    fn capabilities(&self) -> MessageCapabilities {
+        MessageCapabilities {
+            exclusive_session: true,
+            ..Default::default()
+        }
+    }
     fn write<'a>(&'a mut self, _: &'a str) -> DriverFuture<'a, ()> {
         Box::pin(async move {
             self.calls.fetch_add(1, Ordering::SeqCst);

@@ -175,6 +175,8 @@ fn factory(id: &str, endpoint: &Endpoint, script: &Script) -> Result<Arc<dyn Dri
                 vec![hp::Binding {
                     endpoint: endpoint.clone(),
                     commissioning: hp::Commissioning::QualifiedNativeTraceNormalModeConfirmed,
+                    sweep_timeout: None,
+                    ungated_zero_span_confirmed: false,
                 }],
                 host.clone(),
             )?
@@ -218,6 +220,7 @@ fn factory(id: &str, endpoint: &Endpoint, script: &Script) -> Result<Arc<dyn Dri
                             local: 301,
                         }],
                         chassis_open_all_authorized: true,
+                        chassis_analog_bus_open_all_authorized: false,
                     },
                 }],
                 host.clone(),
@@ -394,6 +397,7 @@ fn address_admission() -> Result<()> {
         clocks: vec![],
         counters: vec![],
         chassis_open_all_authorized: false,
+        chassis_analog_bus_open_all_authorized: false,
     };
     assert_eq!(
         h::Factory::new(

@@ -15,4 +15,4 @@ async = ["instrument-api/async", "instrument-scpi/async"]
 [dev-dependencies]
 instrument-runtime = {version="=0.4.0-alpha.2",features=["async"]}
 instrument-testkit = {version="=0.4.0-alpha.2",features=["async"]}
-tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time"] }

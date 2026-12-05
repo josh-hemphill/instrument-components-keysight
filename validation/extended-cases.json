@@ -31,6 +31,12 @@
           "value": 0
         },
         {
+          "kind": "raw",
+          "message": "D7,T4",
+          "maxBytes": 173,
+          "response": "REF .0 dBm    \r\nMARKER 1 000 000.0 Hz    \r\n10 dB/DIV\r\nRANGE 30.0 dBm \r\n.00 dBm       \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n"
+        },
+        {
           "kind": "status",
           "value": 0
         },
@@ -2214,6 +2220,12 @@
           "value": 0
         },
         {
+          "kind": "raw",
+          "message": "D7,T4",
+          "maxBytes": 173,
+          "response": "REF .0 dBm    \r\nMARKER 1 000 000.0 Hz    \r\n10 dB/DIV\r\nRANGE 30.0 dBm \r\n.00 dBm       \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n"
+        },
+        {
           "kind": "status",
           "value": 0
         },
@@ -2305,6 +2317,12 @@
         {
           "kind": "status",
           "value": 0
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "maxBytes": 173,
+          "response": "REF .0 dBm    \r\nMARKER 1 000 000.0 Hz    \r\n10 dB/DIV\r\nRANGE 30.0 dBm \r\n.00 dBm       \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n"
         },
         {
           "kind": "status",
@@ -2400,6 +2418,12 @@
           "value": 0
         },
         {
+          "kind": "raw",
+          "message": "D7,T4",
+          "maxBytes": 173,
+          "response": "REF .0 dBm    \r\nMARKER 1 000 000.0 Hz    \r\n10 dB/DIV\r\nRANGE 30.0 dBm \r\n.00 dBm       \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n"
+        },
+        {
           "kind": "status",
           "value": 0
         },
@@ -2491,6 +2515,12 @@
         {
           "kind": "status",
           "value": 0
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "maxBytes": 173,
+          "response": "REF .0 dBm    \r\nMARKER 1 000 000.0 Hz    \r\n10 dB/DIV\r\nRANGE 30.0 dBm \r\n.00 dBm       \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n"
         },
         {
           "kind": "status",
@@ -2600,6 +2630,12 @@
         {
           "kind": "status",
           "value": 0
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "maxBytes": 173,
+          "response": "REF .0 dBm    \r\nMARKER 1 000 000.0 Hz    \r\n10 dB/DIV\r\nRANGE 30.0 dBm \r\n.00 dBm       \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n"
         },
         {
           "kind": "status",
@@ -2722,6 +2758,12 @@
         {
           "kind": "status",
           "value": 0
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "maxBytes": 173,
+          "response": "REF .0 dBm    \r\nMARKER 1 000 000.0 Hz    \r\n10 dB/DIV\r\nRANGE 30.0 dBm \r\n.00 dBm       \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n"
         },
         {
           "kind": "status",
@@ -2880,6 +2922,12 @@
         {
           "kind": "status",
           "value": 0
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "maxBytes": 173,
+          "response": "REF .0 dBm    \r\nMARKER 1 000 000.0 Hz    \r\n10 dB/DIV\r\nRANGE 30.0 dBm \r\n.00 dBm       \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n"
         },
         {
           "kind": "status",
@@ -6905,6 +6953,11 @@
           "response": "10"
         },
         {
+          "kind": "query",
+          "message": ":CALC:STAT?",
+          "response": "0"
+        },
+        {
           "kind": "write",
           "message": ":DATA:FEED RDG_STORE,\"CALC\""
         },
@@ -7029,6 +7082,11 @@
           "response": "10"
         },
         {
+          "kind": "query",
+          "message": ":CALC:STAT?",
+          "response": "0"
+        },
+        {
           "kind": "write",
           "message": ":DATA:FEED RDG_STORE,\"CALC\""
         },
@@ -7092,6 +7150,11 @@
           "kind": "query",
           "message": ":VOLT:DC:RANG?",
           "response": "10"
+        },
+        {
+          "kind": "query",
+          "message": ":CALC:STAT?",
+          "response": "0"
         },
         {
           "kind": "query",
@@ -7166,6 +7229,11 @@
           "kind": "query",
           "message": ":DET:BAND?",
           "response": "20"
+        },
+        {
+          "kind": "query",
+          "message": ":CALC:STAT?",
+          "response": "0"
         },
         {
           "kind": "write",
@@ -7282,6 +7350,11 @@
           "response": "20"
         },
         {
+          "kind": "query",
+          "message": ":CALC:STAT?",
+          "response": "0"
+        },
+        {
           "kind": "write",
           "message": ":DATA:FEED RDG_STORE,\"CALC\""
         },
@@ -7340,6 +7413,11 @@
           "kind": "query",
           "message": ":DET:BAND?",
           "response": "20"
+        },
+        {
+          "kind": "query",
+          "message": ":CALC:STAT?",
+          "response": "0"
         },
         {
           "kind": "query",
@@ -7461,6 +7539,11 @@
           "kind": "query",
           "message": ":VOLT:DC:RANG?",
           "response": "10"
+        },
+        {
+          "kind": "query",
+          "message": ":CALC:STAT?",
+          "response": "0"
         },
         {
           "kind": "write",
@@ -7613,6 +7696,11 @@
           "response": "10"
         },
         {
+          "kind": "query",
+          "message": ":CALC:STAT?",
+          "response": "0"
+        },
+        {
           "kind": "write",
           "message": ":DATA:FEED RDG_STORE,\"\""
         },
@@ -7741,6 +7829,11 @@
           "kind": "query",
           "message": ":VOLT:DC:RANG?",
           "response": "10"
+        },
+        {
+          "kind": "query",
+          "message": ":CALC:STAT?",
+          "response": "0"
         },
         {
           "kind": "write",
@@ -8141,6 +8234,15 @@
         },
         {
           "kind": "write",
+          "message": ":SENS:EVEN2:FEED \"INP2\""
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:EVEN2:FEED?",
+          "response": "\"INP2\""
+        },
+        {
+          "kind": "write",
           "message": ":INP1:ATT 1"
         },
         {
@@ -8346,6 +8448,15 @@
         },
         {
           "kind": "write",
+          "message": ":SENS:EVEN2:FEED \"INP2\""
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:EVEN2:FEED?",
+          "response": "\"INP2\""
+        },
+        {
+          "kind": "write",
           "message": ":INP1:ATT 1"
         },
         {
@@ -8548,6 +8659,15 @@
         {
           "kind": "write",
           "message": ":CONF:TINT (@1),(@2)"
+        },
+        {
+          "kind": "write",
+          "message": ":SENS:EVEN2:FEED \"INP2\""
+        },
+        {
+          "kind": "query",
+          "message": ":SENS:EVEN2:FEED?",
+          "response": "\"INP2\""
         },
         {
           "kind": "write",
@@ -12760,6 +12880,15 @@
           "message": "AC1"
         },
         {
+          "kind": "raw",
+          "message": "D6,T4",
+          "bytes": [
+            128,
+            29
+          ],
+          "maxBytes": 2
+        },
+        {
           "kind": "status",
           "value": 0
         },
@@ -12776,24 +12905,13 @@
           "message": "AC1"
         },
         {
-          "kind": "status",
-          "value": 0
-        },
-        {
-          "kind": "status",
-          "value": 0
-        },
-        {
-          "kind": "write",
-          "message": "TO1"
-        },
-        {
-          "kind": "write",
-          "message": "CS250.1HZ"
-        },
-        {
-          "kind": "write",
-          "message": "AC1"
+          "kind": "raw",
+          "message": "D6,T4",
+          "bytes": [
+            128,
+            30
+          ],
+          "maxBytes": 2
         },
         {
           "kind": "status",
@@ -12803,9 +12921,7 @@
           "kind": "close"
         }
       ],
-      "expected": {
-        "kind": "unit"
-      }
+      "expectedError": "InvalidArgument"
     },
     {
       "id": "keysight.34980a|X|form-c-open",
@@ -13644,7 +13760,7 @@
         },
         {
           "kind": "write",
-          "message": "FS100000HZ"
+          "message": "FS100000.0HZ"
         },
         {
           "kind": "status",
@@ -13770,6 +13886,12 @@
         {
           "kind": "status",
           "value": 0
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "maxBytes": 173,
+          "response": "REF .0 dBm    \r\nMARKER 1 000 000.0 Hz    \r\n10 dB/DIV\r\nRANGE 25.0 dBm \r\n.00 dBm       \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n"
         },
         {
           "kind": "write",

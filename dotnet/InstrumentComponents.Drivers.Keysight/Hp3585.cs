@@ -4,11 +4,11 @@ using InstrumentComponents.Drivers.Catalog;
 using InstrumentComponents.Scpi;
 namespace InstrumentComponents.Drivers.Keysight;
 public enum Hp3585Commissioning { Unknown, QualifiedNativeScalarConfirmed, QualifiedNativeTraceNormalModeConfirmed }
-public sealed record Hp3585Binding(Endpoint Endpoint,Hp3585Commissioning Commissioning);
+public sealed record Hp3585Binding(Endpoint Endpoint,Hp3585Commissioning Commissioning,TimeSpan? SweepTimeout=null,bool UngatedZeroSpanConfirmed=false);
 /// <summary>Native scalar subset; stored peak selection and selected-point validity are distinct.</summary>
 public sealed partial class Hp3585Factory:IDriverFactory
 {
-    private readonly FrozenDictionary<(string,string),bool> _routes;
+    private readonly FrozenDictionary<(string,string),(bool Extended,TimeSpan? Budget,bool Ungated)> _routes;
     private readonly IScpiConnector _connector;
     private readonly IAsyncScpiConnector? _native;private readonly TimeSpan _sweepTimeout;
     private static DriverException Error(DriverErrorKind kind,string message)=>new(kind,message);
@@ -22,23 +22,24 @@ public sealed partial class Hp3585Factory:IDriverFactory
     {
         ArgumentNullException.ThrowIfNull(bindings);ArgumentNullException.ThrowIfNull(connector);
         var copy=bindings.Take(4097).ToArray();if(copy.Length is 0 or >4096)throw Error(DriverErrorKind.InvalidArgument,"Bind1..4096 qualified native endpoints");
-        var routes=new Dictionary<(string,string),bool>();
+        var routes=new Dictionary<(string,string),(bool Extended,TimeSpan? Budget,bool Ungated)>();
         foreach(var binding in copy)
         {
             if(binding is null)throw Error(DriverErrorKind.InvalidArgument,"Null binding");EndpointValid(binding.Endpoint);
-            if(binding.Commissioning is not(Hp3585Commissioning.QualifiedNativeScalarConfirmed or Hp3585Commissioning.QualifiedNativeTraceNormalModeConfirmed)||!routes.TryAdd(NativeMessages.Key(binding.Endpoint),binding.Commissioning==Hp3585Commissioning.QualifiedNativeTraceNormalModeConfirmed))throw Error(DriverErrorKind.InvalidArgument,"Explicit qualification and unique endpoints required");
+            if(binding.SweepTimeout is {} budget&&(budget<=TimeSpan.Zero||budget>TimeSpan.FromSeconds(600)||budget.Ticks%TimeSpan.TicksPerMillisecond!=0)||binding.UngatedZeroSpanConfirmed&&binding.Commissioning!=Hp3585Commissioning.QualifiedNativeTraceNormalModeConfirmed)throw Error(DriverErrorKind.InvalidArgument,"Exact millisecond budget and normal ungated qualification required");
+            if(binding.Commissioning is not(Hp3585Commissioning.QualifiedNativeScalarConfirmed or Hp3585Commissioning.QualifiedNativeTraceNormalModeConfirmed)||!routes.TryAdd(NativeMessages.Key(binding.Endpoint),(binding.Commissioning==Hp3585Commissioning.QualifiedNativeTraceNormalModeConfirmed,binding.SweepTimeout,binding.UngatedZeroSpanConfirmed)))throw Error(DriverErrorKind.InvalidArgument,"Explicit qualification and unique endpoints required");
         }
         _routes=routes.ToFrozenDictionary();_connector=connector;_native=nativeConnector;_sweepTimeout=sweepTimeout??TimeSpan.FromSeconds(60);if(_sweepTimeout<=TimeSpan.Zero||_sweepTimeout>TimeSpan.FromSeconds(600))throw Error(DriverErrorKind.InvalidArgument,"Sweep deadline outside0..600s");
     }
-    public DriverDescriptor Descriptor=>new("keysight.hp3585b",DriverContract.Major,new[]{"HP","HEWLETT-PACKARD","Agilent Technologies"}.Select(m=>new ExactIdentityRule("hpib",m,"3585B")),_routes.Values.Any(extended=>extended)?Supported:ScalarSupported);
+    public DriverDescriptor Descriptor=>new("keysight.hp3585b",DriverContract.Major,new[]{"HP","HEWLETT-PACKARD","Agilent Technologies"}.Select(m=>new ExactIdentityRule("hpib",m,"3585B")),_routes.Values.Any(route=>route.Extended)?Supported.Where(op=>_routes.Values.Any(route=>route.Ungated)||op is not(Operation.CatalogSpectrumAnalyzerCaptureTimeTrace or Operation.CatalogSpectrumAnalyzerFetchCompletedTimeTrace)).ToFrozenSet():ScalarSupported);
     public IReadOnlySet<ExecutionMode> ExecutionModes=>NativeMessages.Modes(_native is not null);
     private Core Selected(DriverOpenContext context)
     {
         EndpointValid(context.Candidate.Endpoint);
         if(!Enum.IsDefined(context.Ownership))throw Error(DriverErrorKind.InvalidArgument,"Unknown ownership");
         if(!_routes.ContainsKey(NativeMessages.Key(context.Candidate.Endpoint)))throw Error(DriverErrorKind.InvalidArgument,"Unbound qualified endpoint");
-        if(context.RequiredOperations is{} required&&!required.IsSubsetOf(_routes[NativeMessages.Key(context.Candidate.Endpoint)]?Supported:ScalarSupported))throw Error(DriverErrorKind.UnsupportedOperation,"Required operation outside qualified subset");
-        return new(_routes[NativeMessages.Key(context.Candidate.Endpoint)],_sweepTimeout);
+        if(context.RequiredOperations is{} required&&!required.IsSubsetOf(_routes[NativeMessages.Key(context.Candidate.Endpoint)].Extended?Supported:ScalarSupported))throw Error(DriverErrorKind.UnsupportedOperation,"Required operation outside qualified subset");
+        var route=_routes[NativeMessages.Key(context.Candidate.Endpoint)];var core=new Core(route.Extended,route.Budget??_sweepTimeout,route.Ungated);if(context.RequiredOperations is {} selected&&!selected.IsSubsetOf(core.Operations))throw Error(DriverErrorKind.UnsupportedOperation,"Ungated time trace qualification required");return core;
     }
     public IDeviceBackend Open(DriverOpenContext context){var core=Selected(context);return new MessageDevice(core,_connector.Open(context),context.Ownership);}
     public async ValueTask<IAsyncDeviceBackend> OpenNativeAsync(DriverOpenContext context,CancellationToken cancellationToken=default)
@@ -62,9 +63,9 @@ public sealed partial class Hp3585Factory:IDriverFactory
         var digits=text[1..point].TrimStart(' ');if(digits.Length==0||digits.Any(c=>!char.IsAsciiDigit(c)))throw Error(DriverErrorKind.Parse,"Invalid native leading-space field");
         return QualifiedScpiFactory.Decimal(text[..1]+digits+"."+text[(point+1)..]);
     }
-    private sealed partial class Core(bool extended,TimeSpan sweepTimeout):IMessageEngine
+    private sealed partial class Core(bool extended,TimeSpan sweepTimeout,bool ungated):IMessageEngine
     {
-        public IReadOnlySet<Operation> Operations=>extended?Supported:ScalarSupported;
+        public IReadOnlySet<Operation> Operations=>extended?Supported.Where(op=>ungated||op is not(Operation.CatalogSpectrumAnalyzerCaptureTimeTrace or Operation.CatalogSpectrumAnalyzerFetchCompletedTimeTrace)).ToFrozenSet():ScalarSupported;
         public IReadOnlyList<MessageStep> Prepare(CatalogRequest request)
         {
             var extra=PrepareTrace(request);if(extra is not null)return extra;

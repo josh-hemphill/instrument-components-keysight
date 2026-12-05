@@ -3,6 +3,7 @@ using System.Globalization;
 using InstrumentComponents.Drivers;
 using InstrumentComponents.Drivers.Catalog;
 using InstrumentComponents.Scpi;
+using InstrumentComponents.Scpi.Procedural;
 
 namespace InstrumentComponents.Drivers.Keysight;
 
@@ -19,7 +20,7 @@ public sealed class Hp5334Factory : IDriverFactory
     internal static readonly FrozenSet<Operation> Supported = new[] {
         Operation.CatalogCounterSelectChannel, Operation.CatalogCounterMeasureFrequency,
         Operation.CatalogCounterMeasurePeriod, Operation.CatalogCounterSetGateTime,
-        Operation.CatalogReset, Operation.Reset
+        Operation.CatalogReset, Operation.Reset, Operation.CatalogCounterMeasureTimeInterval, Operation.CatalogCounterConfigureInput
     }.ToFrozenSet();
 
     public Hp5334Factory(Hp5334Model model, Hp5334Commissioning commissioning,
@@ -55,7 +56,7 @@ public sealed class Hp5334Factory : IDriverFactory
     public IDeviceBackend Open(DriverOpenContext context)
     {
         Validate(context);
-        return new Device(_connector.Open(context), context.Ownership);
+        return new MessageDevice(new Core(_model),_connector.Open(context),context.Ownership);
     }
 
     public async ValueTask<IAsyncDeviceBackend> OpenNativeAsync(DriverOpenContext context, CancellationToken cancellationToken = default)
@@ -64,72 +65,35 @@ public sealed class Hp5334Factory : IDriverFactory
         Validate(context);
         if (_native is null) throw new DriverException(DriverErrorKind.UnsupportedExecutionMode, "Native connector not configured");
         var io = await _native.OpenAsync(context, cancellationToken).ConfigureAwait(false);
-        return new AsyncDevice(io, context.Ownership);
+        return new AsyncMessageDevice(new Core(_model),io,context.Ownership);
     }
 
-    private enum ActionKind { Local, Write, Query }
-    private enum UpdateKind { None, Channel, Gate, Reset }
-    private sealed record Prepared(ActionKind Action, string Message = "", Unit Unit = Unit.Unknown,
-        UpdateKind Update = UpdateKind.None, uint Channel = 0, double Gate = 0);
 
-    private sealed class Core
-    {
-        private uint _channel = 1;
-        private double? _gate;
-        public bool Healthy { get; set; } = true;
-        private static string GateText(double value)
-        {
-            // Standard E11 rounds the actual binary64 value like Rust's .11E.
-            // Custom numeric formatting first rounds to a decimal precision that
-            // changes midpoint decisions, producing different wire values.
-            var text = value.ToString("E11", CultureInfo.InvariantCulture);
-            var marker = text.IndexOf('E');
-            var exponent = int.Parse(text.AsSpan(marker + 1), CultureInfo.InvariantCulture);
-            return text[..(marker + 1)] + (exponent < 0 ? "-" : "+")
-                + Math.Abs(exponent).ToString("00", CultureInfo.InvariantCulture);
+    private sealed class Core(Hp5334Model model):IMessageEngine {
+        private uint _channel=1;private double? _gate;private bool _common;private readonly Dictionary<uint,CounterConfigureInputRequest> _inputs=[];
+        public IReadOnlySet<Operation> Operations=>Supported;
+        public bool CanRecover=>false;
+        public MessageCapabilities Requirements(CatalogOperation operation)=>new(256,ExclusiveSession:true,StatusByte:_inputs.Count!=0&&operation is(CatalogOperation.CounterMeasureTimeInterval or CatalogOperation.CounterMeasureFrequency or CatalogOperation.CounterMeasurePeriod));
+        private void Input(CounterConfigureInputRequest p){if(p.Channel is not(1 or 2)||p.Attenuation is not(1 or 10)||p.LowPassEnabled&&(p.Channel!=1)||!double.IsFinite(p.LevelVolts)||p.Attenuation==10&&p.LevelVolts!=0||Math.Abs(p.LevelVolts)>5.1||p.LevelVolts!=Math.Round(p.LevelVolts*50)/50)throw Invalid("Own-model trigger grid/conditioning required");}
+        public IReadOnlyList<MessageStep> Prepare(CatalogRequest request){
+            switch(request){case CounterSelectChannelRequest p:if(p.Channel is not(1 or 2))throw Invalid("Channels A/B only");return [];case CounterConfigureInputRequest p:Input(p);return [];case CounterSetGateTimeRequest p:if(p.Seconds<.001||p.Seconds>99.999)throw Invalid("Gate .001..99.999s");return [new("GA"+QualifiedScpiFactory.Real12(p.Seconds))];case ResetRequest:return [new("IN")];}
+            var ti=request is CounterMeasureTimeIntervalRequest;var common=request is CounterMeasureTimeIntervalRequest{StopChannel:1};
+            if(request is CounterMeasureTimeIntervalRequest interval&&(interval.StartChannel!=1||interval.StopChannel is not(1 or 2)))throw Invalid("TINT physical1→1 or1→2");
+            var period=request is CounterMeasurePeriodRequest;if(period&&_channel!=1)throw new DriverException(DriverErrorKind.UnsupportedOperation,"Period supports A only");
+            if(request is not(CounterMeasureTimeIntervalRequest or CounterMeasureFrequencyRequest or CounterMeasurePeriodRequest))throw new DriverException(DriverErrorKind.UnsupportedOperation,"Outside HP5334 operations");
+            if(_inputs.Count is not(0 or 2))throw Invalid("Both manual trigger intents required before global AU0");
+            List<MessageStep> steps=[];
+            if(_inputs.Count!=0){steps.Add(new("FN"+(ti?5:period?4:_channel).ToString(CultureInfo.InvariantCulture)+",HS0,MD1"));steps.Add(new($"CO{(common?1:0)},AU0,SE0"+(model==Hp5334Model.Hp5334A?",TR1":"")));foreach(var channel in new uint[]{1,2}){var p=_inputs[channel];var path=channel==1?"A":"B";if(!common||channel==1)steps.Add(new(path+"A"+(p.Coupling==SignalCoupling.Ac?1:0)));steps.Add(new(path+"X"+(p.Attenuation==10?1:0)));if(channel==1)steps.Add(new("FI"+(p.LowPassEnabled?1:0)));steps.Add(new(path+"S"+(p.Slope==EdgeSlope.Negative?1:0)));steps.Add(new(path+"T"+p.LevelVolts.ToString("+0.00;-0.00;+0.00",CultureInfo.InvariantCulture)));}
+                steps.Add(Status());steps.Add(new("FN13",body=>{var fields=body.Split(',');if(fields.Length!=2)throw new DriverException(DriverErrorKind.Parse,"FN13 split A/B record");for(var i=0;i<2;i++){var prefix=i==0?"A ":"B ";var f=fields[i];var numeric=f.Length>2?f[2..]:"";var parts=numeric.Length>1?numeric[1..].Split('.'):[];if(!f.StartsWith(prefix,StringComparison.Ordinal)||numeric.Length is <3 or >7||numeric[0] is not('+' or '-')||parts.Length!=2||parts[0].Length is <1 or >2||parts[1].Length is <1 or >2||parts.Any(s=>s.Any(c=>!char.IsAsciiDigit(c))))throw new DriverException(DriverErrorKind.Parse,"FN13 exact signed grammar");if(QualifiedScpiFactory.Decimal(f[2..])!=_inputs[(uint)i+1].LevelVolts)throw new DriverException(DriverErrorKind.Device,"FN13 level mismatch");}return null;},MutatesState:true));}
+            var function=ti?5:period?4:_channel;var unit=ti||period?Unit.Second:Unit.Hertz;var route=ti||_common||_inputs.Count!=0?$"CO{(common?1:0)},":"";var gate=_gate is {} g?"GA"+QualifiedScpiFactory.Real12(g)+",":"";
+            if(_inputs.Count!=0){steps.Add(new($"FN{function},{route}HS0,MD1,WA1,{gate}".TrimEnd(',')));steps.Add(Status());}
+            var message=_inputs.Count==0?$"FN{function},{route}HS0,MD1,WA1,{gate}RE":"RE";
+            steps.Add(new(message,body=>{var value=Parse(body,unit);if(ti&&value.Status==MeasurementStatus.Valid&&(value.Value< -1e-9||value.Value>1000))throw new DriverException(DriverErrorKind.Device,"TINT outside manual range");return new CatalogReply.Numeric(value);},MutatesState:true));return steps;
         }
-
-        public Prepared Prepare(CatalogRequest request)
-        {
-            request.Validate();
-            if (!Healthy) throw new DriverException(DriverErrorKind.SessionNeedsRecovery, "HP counter requires external resynchronization and reopen");
-            switch (request)
-            {
-                case CounterSelectChannelRequest select:
-                    if (select.Channel is not (1 or 2)) throw Invalid("Only channels 1=A and 2=B are configured");
-                    return new(ActionKind.Local, Update: UpdateKind.Channel, Channel: select.Channel);
-                case CounterSetGateTimeRequest gate:
-                    if (gate.Seconds is < 0.001 or > 99.999) throw Invalid("Gate time must be 0.001 through 99.999 seconds");
-                    return new(ActionKind.Write, "GA" + GateText(gate.Seconds), Update: UpdateKind.Gate, Gate: gate.Seconds);
-                case CounterMeasureFrequencyRequest:
-                case CounterMeasurePeriodRequest:
-                    var period = request is CounterMeasurePeriodRequest;
-                    if (period && _channel != 1) throw new DriverException(DriverErrorKind.UnsupportedOperation, "Period is supported on channel A only");
-                    var function = period ? 4 : _channel;
-                    var explicitGate = _gate is { } value ? "GA" + GateText(value) + "," : "";
-                    return new(ActionKind.Query, $"FN{function},HS0,MD1,WA1,{explicitGate}RE", period ? Unit.Second : Unit.Hertz);
-                case ResetRequest:
-                    return new(ActionKind.Write, "IN", Update: UpdateKind.Reset);
-                default:
-                    throw new DriverException(DriverErrorKind.UnsupportedOperation, "Operation not implemented by HP counter");
-            }
-        }
-
-        public CatalogReply Finish(Prepared prepared, string? response)
-        {
-            CatalogReply result = prepared.Action == ActionKind.Query
-                ? new CatalogReply.Numeric(Parse(response ?? "", prepared.Unit)) : new CatalogReply.Empty();
-            switch (prepared.Update)
-            {
-                case UpdateKind.Channel: _channel = prepared.Channel; break;
-                case UpdateKind.Gate: _gate = prepared.Gate; break;
-                case UpdateKind.Reset: _channel = 1; _gate = null; break;
-            }
-            Healthy = true;
-            return result;
-        }
+        private static MessageStep Status()=>new("",Action:MessageAction.ReadStatus,Duration:TimeSpan.FromSeconds(5),DecodeBytes:b=>{if(b.Length!=1||(b[0]&0x82)!=0)throw new DriverException(DriverErrorKind.Parse,"Invalid HP5334 serial status");if((b[0]&0x3c)!=0)throw new DriverException(DriverErrorKind.Device,"HP5334 native setting error/local/failure/no-oscillator");return null;});
+        public void Invalidate(){_channel=1;_gate=null;_common=false;_inputs.Clear();}
+        public void Commit(CatalogRequest request){switch(request){case CounterMeasureTimeIntervalRequest p:_common=p.StopChannel==1;break;case CounterMeasureFrequencyRequest or CounterMeasurePeriodRequest:_common=false;break;case ResetRequest:Invalidate();break;case CounterSelectChannelRequest p:_channel=p.Channel;break;case CounterSetGateTimeRequest p:_gate=p.Seconds;break;case CounterConfigureInputRequest p:_inputs[p.Channel]=p;break;}}
     }
-
     private static Quantity Parse(string body, Unit unit)
     {
         static DriverException Bad() => new(DriverErrorKind.Parse, "Invalid HP5334 native ASCII measurement record");
@@ -155,52 +119,4 @@ public sealed class Hp5334Factory : IDriverFactory
         return true;
     }
 
-    private sealed class Device(IMessageIo io, ConnectionOwnership ownership) : IDeviceBackend, ICatalogBackend, IDeviceReset
-    {
-        private readonly Core _core = new();
-        private bool _closed;
-        public IReadOnlySet<Operation> Operations => Supported;
-        public ICatalogBackend Catalog => this;
-        public IDeviceReset Reset => this;
-        public CatalogReply Invoke(CatalogRequest request)
-        {
-            if (_closed) throw new DriverException(DriverErrorKind.SessionClosed, "HP counter resource closed");
-            var prepared = _core.Prepare(request);
-            string? response = null;
-            if (prepared.Action != ActionKind.Local)
-            {
-                _core.Healthy = false;
-                if (prepared.Action == ActionKind.Write) io.Write(prepared.Message);
-                else response = io.Query(prepared.Message);
-            }
-            return _core.Finish(prepared, response);
-        }
-        void IDeviceReset.Reset() => Invoke(new ResetRequest()).IntoUnit();
-        public void Dispose() { if (_closed) return; _closed = true; if (ownership == ConnectionOwnership.Owned) io.Dispose(); }
-    }
-
-    private sealed class AsyncDevice(IAsyncMessageIo io, ConnectionOwnership ownership) : IAsyncDeviceBackend, IAsyncCatalogBackend, IAsyncReset
-    {
-        private readonly Core _core = new();
-        private bool _closed;
-        public IReadOnlySet<Operation> Operations => Supported;
-        public IAsyncCatalogBackend Catalog => this;
-        public IAsyncReset Reset => this;
-        public async ValueTask<CatalogReply> InvokeAsync(CatalogRequest request, CancellationToken cancellationToken = default)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (_closed) throw new DriverException(DriverErrorKind.SessionClosed, "HP counter resource closed");
-            var prepared = _core.Prepare(request);
-            string? response = null;
-            if (prepared.Action != ActionKind.Local)
-            {
-                _core.Healthy = false;
-                if (prepared.Action == ActionKind.Write) await io.WriteAsync(prepared.Message, cancellationToken).ConfigureAwait(false);
-                else response = await io.QueryAsync(prepared.Message, cancellationToken).ConfigureAwait(false);
-            }
-            return _core.Finish(prepared, response);
-        }
-        async ValueTask IAsyncReset.ResetAsync(CancellationToken cancellationToken) => (await InvokeAsync(new ResetRequest(), cancellationToken).ConfigureAwait(false)).IntoUnit();
-        public void Dispose() { if (_closed) return; _closed = true; if (ownership == ConnectionOwnership.Owned) io.Dispose(); }
-    }
 }

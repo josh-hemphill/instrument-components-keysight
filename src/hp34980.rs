@@ -57,6 +57,8 @@ pub struct Configuration {
     pub counters: Vec<CounterChannel>,
     /// Explicit permission to affect all eligible relay cards in the chassis, beyond bound views.
     pub chassis_open_all_authorized: bool,
+    /// Whole-chassis ABus scope is independently commissioned; defaults must be false.
+    pub chassis_analog_bus_open_all_authorized: bool,
 }
 #[derive(Clone, Debug)]
 pub struct Binding {
@@ -185,6 +187,7 @@ struct Core {
     counters: BTreeMap<u32, u16>,
     batch_closed: std::sync::Mutex<bool>,
     global_open: bool,
+    global_abus: bool,
     thresholds: std::sync::Mutex<BTreeMap<u32, f64>>,
     totalizing: std::sync::Mutex<BTreeSet<u32>>,
     switches: BTreeMap<u32, u16>,
@@ -199,6 +202,7 @@ impl Clone for Core {
             ports: self.ports.clone(),
             batch_closed: std::sync::Mutex::new(true),
             global_open: self.global_open,
+            global_abus: self.global_abus,
             thresholds: Default::default(),
             totalizing: Default::default(),
         }
@@ -229,6 +233,8 @@ impl Core {
             counters: BTreeMap::new(),
             batch_closed: std::sync::Mutex::new(true),
             global_open: config.chassis_open_all_authorized,
+            global_abus: config.chassis_analog_bus_open_all_authorized
+                && config.switches.iter().any(|x| x.module == Module::Hp34922A),
             thresholds: Default::default(),
             totalizing: Default::default(),
             switches: BTreeMap::new(),
@@ -316,6 +322,8 @@ impl Core {
     }
 }
 enum Check {
+    NoAutonomous,
+    Inactive,
     States(usize),
     Status,
     Exact(f64),
@@ -360,6 +368,11 @@ impl Engine for Core {
             } else {
                 CatalogOperation::DigitalIoWriteByte
             }));
+        }
+        if self.global_abus {
+            values.insert(Operation::Catalog(
+                CatalogOperation::SwitchOpenAllAnalogBuses,
+            ));
         }
         if self.global_open && !self.switches.is_empty() {
             values.insert(Operation::Catalog(CatalogOperation::SwitchOpenAll));
@@ -412,6 +425,20 @@ impl Engine for Core {
         if matches!(r, CatalogRequest::ClearStatus) {
             return Ok(vec![
                 Step::Write("*CLS".into()),
+                Step::Query("*STB?".into(), Check::Status),
+            ]);
+        }
+        if matches!(r, CatalogRequest::SwitchOpenAllAnalogBuses) {
+            if !self.global_abus {
+                return Err(error(ErrorKind::UnsupportedOperation,"independent whole-chassis analog bus authority and eligible mux inventory required"));
+            }
+            return Ok(vec![
+                Step::Query("*STB?".into(), Check::Status),
+                Step::Query(":STAT:OPER:COND?".into(), Check::NoAutonomous),
+                Step::Query(":ROUT:MON:STAT?".into(), Check::Inactive),
+                Step::Query(":SYST:ABUS:INT:SIM?".into(), Check::Inactive),
+                Step::Write(":ROUT:OPEN:ABUS ALL".into()),
+                Step::Query("*OPC?".into(), Check::Exact(1.0)),
                 Step::Query("*STB?".into(), Check::Status),
             ]);
         }
@@ -492,6 +519,35 @@ impl Engine for Core {
                 let mut all = self.batch_closed.lock().unwrap();
                 *all &= states.iter().all(|v| *v == "1");
                 Ok(Some(CatalogReply::Boolean(*all)))
+            }
+            Check::Inactive => {
+                let n = crate::qualified_scpi::decimal(body)?;
+                if ![0.0, 1.0].contains(&n) {
+                    return Err(error(ErrorKind::Parse, "expected boolean status"));
+                }
+                if n != 0.0 {
+                    return Err(error(
+                        ErrorKind::InvalidArgument,
+                        "active monitor or simulated ABus forbids chassis open",
+                    ));
+                }
+                Ok(None)
+            }
+            Check::NoAutonomous => {
+                let value = crate::qualified_scpi::decimal(body)?;
+                if !(0.0..=65535.0).contains(&value) || value.fract() != 0.0 {
+                    return Err(error(
+                        ErrorKind::Parse,
+                        "invalid operation condition register",
+                    ));
+                }
+                if value as u16 & ((1 << 4) | (1 << 5) | (1 << 14)) != 0 {
+                    return Err(error(
+                        ErrorKind::InvalidArgument,
+                        "active scan/wait/sequence forbids chassis ABus open",
+                    ));
+                }
+                Ok(None)
             }
             Check::Status => {
                 let text = body.strip_prefix('+').unwrap_or(body);
