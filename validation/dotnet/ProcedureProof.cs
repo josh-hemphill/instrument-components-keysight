@@ -5,7 +5,7 @@ using InstrumentComponents.Scpi;
 using InstrumentComponents.TestKit;
 internal static class ProcedureProof {
 static void Require(bool condition,string message){if(!condition)throw new InvalidOperationException(message);}
-static void Compare(CatalogReply actual,CatalogReply expected,string id){
+internal static void Compare(CatalogReply actual,CatalogReply expected,string id){
  if(actual is CatalogReply.TimeTrace a&&expected is CatalogReply.TimeTrace b){Require(a.Value.NominalTimeS.SequenceEqual(b.Value.NominalTimeS)&&a.Value.Amplitudes.SequenceEqual(b.Value.Amplitudes),id+" time trace data");Require(a.Value with{NominalTimeS=b.Value.NominalTimeS,Amplitudes=b.Value.Amplitudes}==b.Value,id+" time trace metadata");return;}
  Require(Equals(actual,expected),id+" expected "+expected+" actual "+actual);
 }
@@ -16,6 +16,7 @@ static (CatalogReply? Reply, DriverErrorKind? Error, int Exchanges)? Checkpoint(
     const string positive = "keysight.hp3585b|P|positive-span-completed-time-trace-benign";
     return (id, call) switch
     {
+        ("keysight.34401a|P|fixed-dc-clear-status-preserves-owned-polling", 2) => (null,DriverErrorKind.InvalidArgument,0),
         (fixedDc, 2) => (new CatalogReply.Numeric(new Quantity(0.0123, Unit.Volt)), null, 1),
         (fixedDc, 3) => (new CatalogReply.Numeric(new Quantity(0.0456, Unit.Volt)), null, 1),
         (fixedDc, 4) => (new CatalogReply.Empty(), null, 0),

@@ -461,6 +461,15 @@ impl Engine for Core {
                     "abort active acquisition before other operations",
                 ));
             }
+            if self.model == Model::Agilent34401A
+                && self.fast_poll
+                && matches!(request, ClearStatus)
+            {
+                return Err(error(
+                    ErrorKind::InvalidArgument,
+                    "end exclusive DC polling before clearing status",
+                ));
+            }
             if matches!(request, ClearStatus) {
                 return Ok(vec![Step::Write("*CLS".into())]);
             }

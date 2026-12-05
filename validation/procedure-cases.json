@@ -13823,6 +13823,184 @@
       "expected": {
         "kind": "unit"
       }
+    },
+    {
+      "id": "keysight.34401a|P|fixed-dc-clear-status-preserves-owned-polling",
+      "calls": [
+        {
+          "operation": "DmmConfigureVoltageDcIntegration",
+          "arguments": {
+            "range": 10,
+            "nplc": 0.02
+          }
+        },
+        {
+          "operation": "DmmBeginVoltageDcPolling",
+          "arguments": {
+            "exclusive_control": true,
+            "zero_trigger_delay": true
+          }
+        },
+        {
+          "operation": "ClearStatus",
+          "arguments": {}
+        },
+        {
+          "operation": "DmmPollVoltageDc",
+          "arguments": {}
+        },
+        {
+          "operation": "DmmPollVoltageDc",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "write",
+          "message": ":CONF:VOLT:DC 1.00000000000E+01,DEF"
+        },
+        {
+          "kind": "write",
+          "message": ":VOLT:DC:NPLC 2.00000000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "\"VOLT\""
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:NPLC?",
+          "response": "+2.000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG?",
+          "response": "+1.000000E+01"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":FUNC?",
+          "response": "\"VOLT\""
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:NPLC?",
+          "response": "+2.000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":VOLT:DC:RANG?",
+          "response": "+1.000000E+01"
+        },
+        {
+          "kind": "query",
+          "message": ":CALC:STAT?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":ZERO:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:DEL:AUTO OFF"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:DEL 0"
+        },
+        {
+          "kind": "write",
+          "message": ":DATA:FEED RDG_STORE,\"CALC\""
+        },
+        {
+          "kind": "write",
+          "message": ":SAMP:COUN 1"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:SOUR IMM"
+        },
+        {
+          "kind": "write",
+          "message": ":TRIG:COUN 1"
+        },
+        {
+          "kind": "query",
+          "message": ":SAMP:COUN?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:SOUR?",
+          "response": "IMM"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:COUN?",
+          "response": "1"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:DEL:AUTO?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":TRIG:DEL?",
+          "response": "+0.000000E+00"
+        },
+        {
+          "kind": "query",
+          "message": ":SYST:ERR?",
+          "response": "0,\"No error\""
+        },
+        {
+          "kind": "query",
+          "message": ":READ?",
+          "response": "+1.23000000E-02"
+        },
+        {
+          "kind": "query",
+          "message": ":READ?",
+          "response": "+4.56000000E-02"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expected": {
+        "kind": "quantity",
+        "value": 0.0456,
+        "unit": "Volt"
+      }
     }
   ]
 }

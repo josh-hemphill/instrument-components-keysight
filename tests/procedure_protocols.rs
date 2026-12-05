@@ -1,7 +1,14 @@
 #![cfg(feature = "async")]
-#[path = "../validation/rust/src/procedure_proof.rs"]
-mod proof;
 #[tokio::test]
 async fn independent_procedure_scenarios() -> instrument_api::Result<()> {
-    proof::run().await
+    procedure_proof::run().await
+}
+
+#[path = "../validation/rust/src/procedure_budget_proof.rs"]
+mod procedure_budget_proof;
+#[path = "../validation/rust/src/procedure_proof.rs"]
+mod procedure_proof;
+#[tokio::test]
+async fn actual_vendor_budgets() -> instrument_api::Result<()> {
+    procedure_budget_proof::run().await
 }

@@ -311,7 +311,23 @@ impl Engine for Core {
         ops
     }
     fn operation_budget(&self, r: &CatalogRequest) -> Result<Option<std::time::Duration>> {
-        if !self.extended {
+        use CatalogRequest::*;
+        if !self.extended
+            || !matches!(
+                r,
+                SpectrumAnalyzerWaitOpc
+                    | SpectrumAnalyzerWaitOpcWithTimeout { .. }
+                    | SpectrumAnalyzerReadSweepComplete { .. }
+                    | SpectrumAnalyzerCaptureTimeTrace { .. }
+                    | SpectrumAnalyzerFetchCompletedTimeTrace
+                    | SpectrumAnalyzerFetchTrace
+                    | SpectrumAnalyzerFetchSpectrum
+                    | SpectrumAnalyzerSingleSweep
+                    | SpectrumAnalyzerManualPoint { .. }
+                    | SpectrumAnalyzerSetTrackingOffset { .. }
+                    | SpectrumAnalyzerSetTrackingOffsetEnabled { .. }
+            )
+        {
             return Ok(None);
         }
         self.trace_budget(r).map(Some)

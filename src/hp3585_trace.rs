@@ -729,7 +729,12 @@ impl Core {
                 SpectrumAnalyzerSetCenterFrequency { hz: v } => {
                     commands.push(format!("CF{}HZ", integer_hz(*v)?))
                 }
-                SpectrumAnalyzerSetSpan { hz: v } => commands.push(format!("FS{}HZ", hz(*v)?)),
+                SpectrumAnalyzerSetSpan { hz: v } => {
+                    if *v != 0.0 {
+                        integer_hz(*v)?;
+                    }
+                    commands.push(format!("FS{}HZ", hz(*v)?));
+                }
                 SpectrumAnalyzerSetRbw { hz: v } | SpectrumAnalyzerSetVbw { hz: v } => {
                     let n = integer_hz(*v)?;
                     let video = matches!(r, SpectrumAnalyzerSetVbw { .. });

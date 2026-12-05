@@ -5,13 +5,13 @@ use instrument_scpi::MessageCapabilities;
 use instrument_testkit::*;
 use std::{collections::BTreeSet, sync::Arc};
 include!("../../../generated/procedure/cases.rs");
-enum Handle {
+pub(super) enum Handle {
     Sync(DeviceHandle),
     Native(NativeDeviceHandle),
     Worker(WorkerDeviceHandle, bool),
 }
 impl Handle {
-    async fn invoke(&self, r: CatalogRequest) -> Result<CatalogReply> {
+    pub(super) async fn invoke(&self, r: CatalogRequest) -> Result<CatalogReply> {
         match self {
             Self::Sync(h) => h.invoke(r),
             Self::Native(h) => h.invoke_async(r).await,
@@ -19,7 +19,7 @@ impl Handle {
             Self::Worker(h, false) => h.invoke(r),
         }
     }
-    async fn close(&self) -> Result<()> {
+    pub(super) async fn close(&self) -> Result<()> {
         match self {
             Self::Sync(h) => h.close(false),
             Self::Native(h) => h.close(false).await,
@@ -42,6 +42,9 @@ fn checkpoint(
     const LONG_SWEEP: &str = "keysight.hp3585b|P|sweep-long-parked-trace";
     const POSITIVE_SPAN: &str = "keysight.hp3585b|P|positive-span-completed-time-trace-benign";
     Some(match (id, call) {
+        ("keysight.34401a|P|fixed-dc-clear-status-preserves-owned-polling", 2) => {
+            (Err(ErrorKind::InvalidArgument), 0)
+        }
         (FIXED_DC, 2) => (Ok(volts(0.0123)), 1),
         (FIXED_DC, 3) => (Ok(volts(0.0456)), 1),
         (FIXED_DC, 4) => (Ok(CatalogReply::Unit), 0),

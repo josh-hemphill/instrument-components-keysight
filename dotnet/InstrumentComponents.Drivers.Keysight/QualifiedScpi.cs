@@ -184,6 +184,7 @@ public sealed class QualifiedScpiFactory : IDriverFactory
                 if(request is DeviceClearRequest or AbortAndResetRequest||model==QualifiedScpiModel.Agilent34401A&&request is AbortRequest)
                     return request is AbortAndResetRequest?[DeviceClear(),new("*RST"),..ResetGuards()]:[DeviceClear()];
                 if(model==QualifiedScpiModel.Agilent34401A&&(_continuous||_pending)&&request is not DmmFetchRequest)throw Error(DriverErrorKind.InvalidArgument,"Abort active acquisition before changing settings or reading");
+                if(model==QualifiedScpiModel.Agilent34401A&&_fastPoll&&request is ClearStatusRequest)throw Error(DriverErrorKind.InvalidArgument,"End exclusive DC polling before clearing status");
                 if(request is ClearStatusRequest)return [new("*CLS")];
                 if(request is ResetRequest)return [new("*RST"),..ResetGuards()];
             }
