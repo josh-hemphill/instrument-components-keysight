@@ -9,6 +9,7 @@ using Identity=InstrumentComponents.Drivers.DeviceIdentity;
 await ProcedureProof.RunAsync();
 await ProcedureBudgetProof.RunAsync();
 await ProcedureDmmProof.RunAsync();
+await HpRadioControlProof.RunAsync();
 await Proof.Run();
 await ExtendedProof.RunAsync();
 internal static class Proof {

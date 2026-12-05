@@ -183,7 +183,8 @@ public sealed class HpRadioFactory : IDriverFactory
     {
         private bool _configured, _previous;
         public IReadOnlySet<Operation> Operations => HpRadioFactory.Operations(config);
-        public void Begin(CatalogRequest request) { _previous = _configured; _configured = false; }
+        public void Begin(CatalogRequest request) { _previous = _configured; }
+        public void FirstMutation(CatalogRequest request) { _configured = false; }
         public void Commit(CatalogRequest request) => _configured = request switch { RfSignalGeneratorConfigureRequest => true, RfReceiverMeasureFrequencyRequest or RfReceiverMeasurePowerRequest => false, _ => _previous };
         public IReadOnlyList<MessageStep> Prepare(CatalogRequest request)
         {
