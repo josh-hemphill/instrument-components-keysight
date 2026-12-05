@@ -352,7 +352,20 @@ pub async fn run() -> Result<()> {
             } else if stimulus == "caller" {
                 caller.cancel();
             }
-            std::thread::sleep(Duration::from_millis(30));
+            if stimulus == "caller" && matches!(mode, 1 | 2) {
+                let until = Instant::now();
+                while !counts.dropped.load(Ordering::SeqCst) {
+                    assert!(
+                        until.elapsed() < Duration::from_secs(6),
+                        "cancellation observer did not drop the invocation"
+                    );
+                    std::thread::sleep(Duration::from_millis(1));
+                }
+            } else {
+                // In particular this exceeds the fake complete-query deadline;
+                // native/worker future-drop ordering uses the explicit signal above.
+                std::thread::sleep(Duration::from_millis(30));
+            }
             if stimulus == "caller" && mode == 1 {
                 assert!(
                     counts.dropped.load(Ordering::SeqCst),
