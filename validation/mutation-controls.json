@@ -1,0 +1,28 @@
+{
+  "controls": [
+    {
+      "id": "tracking-intent-retirement",
+      "file": "src/hp3585_trace.rs",
+      "before": "SpectrumAnalyzerSetTrackingOffsetEnabled { enabled: false } => {\n                state.tracking_offset = None;",
+      "after": "SpectrumAnalyzerSetTrackingOffsetEnabled { enabled: false } => {",
+      "command": [
+        "cargo",
+        "test",
+        "--test",
+        "tracking_retirement",
+        "disabled_tracking_intent_cannot_be_resurrected",
+        "--",
+        "--exact",
+        "--nocapture"
+      ],
+      "baselineWitnesses": [
+        "test disabled_tracking_intent_cannot_be_resurrected ... ok"
+      ],
+      "mutantWitnesses": [
+        "retired offset must refuse before a new transfer",
+        "left: DriverContractViolation",
+        "right: InvalidArgument"
+      ]
+    }
+  ]
+}

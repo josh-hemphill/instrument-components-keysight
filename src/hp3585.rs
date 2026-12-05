@@ -17,10 +17,12 @@ pub enum Commissioning {
 pub struct Binding {
     pub endpoint: Endpoint,
     pub commissioning: Commissioning,
+    pub sweep_timeout: Option<std::time::Duration>,
+    pub ungated_zero_span_confirmed: bool,
 }
 #[derive(Clone)]
 pub struct Factory {
-    routes: BTreeMap<(String, String), bool>,
+    routes: BTreeMap<(String, String), (bool, Option<std::time::Duration>, bool)>,
     connector: Arc<dyn Connector>,
     sweep_timeout: std::time::Duration,
     #[cfg(feature = "async")]
@@ -62,6 +64,24 @@ impl Factory {
         let mut routes = BTreeMap::new();
         for binding in bindings {
             endpoint(&binding.endpoint)?;
+            if binding.sweep_timeout.is_some_and(|d| {
+                d.is_zero()
+                    || d > std::time::Duration::from_secs(600)
+                    || d.as_nanos() % 1_000_000 != 0
+            }) {
+                return Err(error(
+                    ErrorKind::InvalidArgument,
+                    "per-endpoint sweep budget must be exact1..600000ms",
+                ));
+            }
+            if binding.ungated_zero_span_confirmed
+                && binding.commissioning != Commissioning::QualifiedNativeTraceNormalModeConfirmed
+            {
+                return Err(error(
+                    ErrorKind::InvalidArgument,
+                    "ungated time axis requires normal trace qualification",
+                ));
+            }
             if !matches!(
                 binding.commissioning,
                 Commissioning::QualifiedNativeScalarConfirmed
@@ -69,7 +89,12 @@ impl Factory {
             ) || routes
                 .insert(
                     tx::endpoint_key(&binding.endpoint),
-                    binding.commissioning == Commissioning::QualifiedNativeTraceNormalModeConfirmed,
+                    (
+                        binding.commissioning
+                            == Commissioning::QualifiedNativeTraceNormalModeConfirmed,
+                        binding.sweep_timeout,
+                        binding.ungated_zero_span_confirmed,
+                    ),
                 )
                 .is_some()
             {
@@ -88,7 +113,10 @@ impl Factory {
         })
     }
     pub fn with_sweep_timeout(mut self, timeout: std::time::Duration) -> Result<Self> {
-        if timeout.is_zero() || timeout > std::time::Duration::from_secs(600) {
+        if timeout.is_zero()
+            || timeout > std::time::Duration::from_secs(600)
+            || timeout != std::time::Duration::from_millis(timeout.as_millis() as u64)
+        {
             return Err(error(
                 ErrorKind::InvalidArgument,
                 "Sweep deadline outside0..600s",
@@ -122,18 +150,27 @@ impl Factory {
                 "Required operation outside native scalar subset",
             ));
         }
-        let extended = self.routes[&tx::endpoint_key(&context.candidate.endpoint)];
+        let (extended, budget, ungated) =
+            self.routes[&tx::endpoint_key(&context.candidate.endpoint)];
         if !context.required.is_subset(&core_operations(extended)) {
             return Err(error(
                 ErrorKind::UnsupportedOperation,
                 "Trace commissioning required",
             ));
         }
-        Ok(Core {
+        let core = Core {
             extended,
-            sweep_timeout: self.sweep_timeout,
+            sweep_timeout: budget.unwrap_or(self.sweep_timeout),
+            ungated,
             state: std::sync::Mutex::new(trace::State::default()),
-        })
+        };
+        if !context.required.is_subset(&core.operations()) {
+            return Err(error(
+                ErrorKind::UnsupportedOperation,
+                "ungated time-axis qualification required before opening transport",
+            ));
+        }
+        Ok(core)
     }
 }
 impl DriverFactory for Factory {
@@ -149,7 +186,19 @@ impl DriverFactory for Factory {
                     model: "3585B".into(),
                 })
                 .collect(),
-            operations: core_operations(self.routes.values().any(|extended| *extended)),
+            operations: {
+                let mut ops =
+                    core_operations(self.routes.values().any(|(extended, _, _)| *extended));
+                if !self.routes.values().any(|(_, _, ungated)| *ungated) {
+                    ops.remove(&Operation::Catalog(
+                        CatalogOperation::SpectrumAnalyzerCaptureTimeTrace,
+                    ));
+                    ops.remove(&Operation::Catalog(
+                        CatalogOperation::SpectrumAnalyzerFetchCompletedTimeTrace,
+                    ));
+                }
+                ops
+            },
         }
     }
     fn execution_modes(&self) -> BTreeSet<ExecutionMode> {
@@ -194,6 +243,7 @@ struct Core {
     extended: bool,
     sweep_timeout: std::time::Duration,
     state: std::sync::Mutex<trace::State>,
+    ungated: bool,
 }
 fn core_operations(extended: bool) -> BTreeSet<Operation> {
     let mut ops = scalar_operations();
@@ -249,7 +299,57 @@ fn field(text: &str, integers: usize, fractions: usize) -> Result<f64> {
 impl Engine for Core {
     type Check = trace::Check;
     fn operations(&self) -> BTreeSet<Operation> {
-        core_operations(self.extended)
+        let mut ops = core_operations(self.extended);
+        if !self.ungated {
+            ops.remove(&Operation::Catalog(
+                CatalogOperation::SpectrumAnalyzerCaptureTimeTrace,
+            ));
+            ops.remove(&Operation::Catalog(
+                CatalogOperation::SpectrumAnalyzerFetchCompletedTimeTrace,
+            ));
+        }
+        ops
+    }
+    fn operation_budget(&self, r: &CatalogRequest) -> Result<Option<std::time::Duration>> {
+        use CatalogRequest::*;
+        if !self.extended
+            || !matches!(
+                r,
+                SpectrumAnalyzerWaitOpc
+                    | SpectrumAnalyzerWaitOpcWithTimeout { .. }
+                    | SpectrumAnalyzerReadSweepComplete { .. }
+                    | SpectrumAnalyzerCaptureTimeTrace { .. }
+                    | SpectrumAnalyzerFetchCompletedTimeTrace
+                    | SpectrumAnalyzerFetchTrace
+                    | SpectrumAnalyzerFetchSpectrum
+                    | SpectrumAnalyzerSingleSweep
+                    | SpectrumAnalyzerManualPoint { .. }
+                    | SpectrumAnalyzerSetTrackingOffset { .. }
+                    | SpectrumAnalyzerSetTrackingOffsetEnabled { .. }
+            )
+        {
+            return Ok(None);
+        }
+        self.trace_budget(r).map(Some)
+    }
+    fn initial_reply(&self, r: &CatalogRequest) -> CatalogReply {
+        if matches!(r, CatalogRequest::SpectrumAnalyzerReadSweepComplete { .. }) {
+            CatalogReply::Boolean(self.state.lock().unwrap().complete)
+        } else {
+            CatalogReply::Unit
+        }
+    }
+    fn should_run(&self, c: &trace::Check) -> Result<bool> {
+        match c {
+            trace::Check::IfReady => Ok(self.state.lock().unwrap().ready),
+            _ => Err(error(
+                ErrorKind::DriverContractViolation,
+                "invalid condition",
+            )),
+        }
+    }
+    fn first_mutation(&mut self, r: &CatalogRequest) {
+        self.retire_on_mutation(r);
     }
     fn requirements(&self, op: CatalogOperation) -> instrument_scpi::MessageCapabilities {
         if self.extended {

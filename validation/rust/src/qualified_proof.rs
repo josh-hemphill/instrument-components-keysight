@@ -70,6 +70,8 @@ fn factory(
         3 => Arc::new(a::Factory::new(
             ends.into_iter()
                 .map(|endpoint| a::Binding {
+                    sweep_timeout: None,
+                    ungated_zero_span_confirmed: false,
                     endpoint,
                     commissioning: if confirmed {
                         a::Commissioning::QualifiedNativeScalarConfirmed
@@ -86,6 +88,7 @@ fn factory(
                     endpoint,
                     configuration: m::Configuration {
                         chassis_open_all_authorized: false,
+                        chassis_analog_bus_open_all_authorized: false,
                         clocks: vec![],
                         counters: vec![],
                         commissioning: if confirmed {
@@ -471,6 +474,7 @@ fn frozen_inventory_and_counter_intent() -> Result<()> {
         endpoint: candidate(IDS[4]).endpoint,
         configuration: m::Configuration {
             chassis_open_all_authorized: false,
+            chassis_analog_bus_open_all_authorized: false,
             clocks: vec![],
             counters: vec![],
             commissioning: m::Commissioning::NoAutonomousActionsConfirmed,
@@ -545,6 +549,7 @@ pub async fn selected_route_admission() -> Result<()> {
     let script = crate::trusted_script([]);
     let config = |switches, ports| m::Configuration {
         chassis_open_all_authorized: false,
+        chassis_analog_bus_open_all_authorized: false,
         clocks: vec![],
         counters: vec![],
         commissioning: m::Commissioning::NoAutonomousActionsConfirmed,
@@ -647,6 +652,7 @@ fn inventory() -> Result<()> {
                     clocks: vec![],
                     counters: vec![],
                     chassis_open_all_authorized: false,
+                    chassis_analog_bus_open_all_authorized: false,
                     commissioning,
                     switches,
                     ports,

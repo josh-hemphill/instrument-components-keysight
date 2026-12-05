@@ -170,5 +170,7 @@ for seconds,text,display,ok in [(100,'100','99.8 SEC',False),(100.2,'100.2','99.
       error=None if ok else 'Device')
 
 out=dict(schemaVersion=1,contractMajor=1,description='Independent manual-derived counter/spectrum corrections; synthetic only. See spec/counter-spectrum-gaps.md.',cases=CASES)
+import runpy
+out,_ = runpy.run_path(str(Path(__file__).with_name('migrate-procedure-oracles.py')))['migrate'](out)
 (ROOT/'validation/gap-cases.json').write_text(json.dumps(out,indent=2)+'\n')
 print('PASS authored',len(CASES),'manual-derived gap cases')

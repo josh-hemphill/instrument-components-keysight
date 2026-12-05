@@ -26,6 +26,11 @@ pub(super) struct State {
     tracking_offset: Option<f64>,
     calibration: Option<f64>,
     pending: bool,
+    pub(super) complete: bool,
+    pub(super) ready: bool,
+    time_capture: bool,
+    requested_time: Option<bool>,
+    sweep_span: Option<i64>,
     before: Option<Metadata>,
     captured: Option<Metadata>,
     amplitudes: Vec<f64>,
@@ -33,6 +38,11 @@ pub(super) struct State {
 }
 #[derive(Clone, Copy)]
 pub(super) enum Check {
+    Domain(bool),
+    Calibration,
+    RangeGuard,
+    Ready,
+    IfReady,
     Scalar(Unit),
     Status,
     Serial,
@@ -82,6 +92,10 @@ pub(super) fn operations() -> BTreeSet<Operation> {
         SpectrumAnalyzerFetchTrace,
         SpectrumAnalyzerSingleSweep,
         SpectrumAnalyzerWaitOpc,
+        SpectrumAnalyzerWaitOpcWithTimeout,
+        SpectrumAnalyzerReadSweepComplete,
+        SpectrumAnalyzerCaptureTimeTrace,
+        SpectrumAnalyzerFetchCompletedTimeTrace,
         SpectrumAnalyzerSweepContinuous,
         SpectrumAnalyzerClearTrace,
         SpectrumAnalyzerClearDisplay,
@@ -97,7 +111,13 @@ pub(super) fn requirements(op: CatalogOperation) -> instrument_scpi::MessageCapa
     use CatalogOperation::*;
     let full = matches!(
         op,
-        SpectrumAnalyzerSetStartFrequency
+        SpectrumAnalyzerCaptureTimeTrace
+            | SpectrumAnalyzerFetchCompletedTimeTrace
+            | SpectrumAnalyzerReadSweepComplete
+            | SpectrumAnalyzerWaitOpcWithTimeout
+            | SpectrumAnalyzerSetTrackingOffset
+            | SpectrumAnalyzerSetTrackingOffsetEnabled
+            | SpectrumAnalyzerSetStartFrequency
             | SpectrumAnalyzerSetSweepTime
             | SpectrumAnalyzerSetReferenceLevel
             | SpectrumAnalyzerFetchSpectrum
@@ -120,7 +140,10 @@ pub(super) fn requirements(op: CatalogOperation) -> instrument_scpi::MessageCapa
     instrument_scpi::MessageCapabilities {
         max_body_bytes: if matches!(
             op,
-            SpectrumAnalyzerFetchTrace | SpectrumAnalyzerFetchSpectrum
+            SpectrumAnalyzerFetchTrace
+                | SpectrumAnalyzerFetchSpectrum
+                | SpectrumAnalyzerCaptureTimeTrace
+                | SpectrumAnalyzerFetchCompletedTimeTrace
         ) {
             12013
         } else if op == DeviceClear {
@@ -528,6 +551,37 @@ fn status_check(bytes: &[u8]) -> Result<()> {
     Ok(())
 }
 impl Core {
+    pub(super) fn trace_budget(&self, r: &CatalogRequest) -> Result<Duration> {
+        let seconds = match r {
+            CatalogRequest::SpectrumAnalyzerWaitOpcWithTimeout { seconds } => Some(*seconds),
+            CatalogRequest::SpectrumAnalyzerReadSweepComplete { timeout_seconds }
+            | CatalogRequest::SpectrumAnalyzerCaptureTimeTrace { timeout_seconds } => {
+                *timeout_seconds
+            }
+            _ => None,
+        };
+        let d = if let Some(s) = seconds {
+            if !s.is_finite() || s <= 0.0 || s > 600.0 || s != (s * 1000.0).round() / 1000.0 {
+                return Err(bad());
+            }
+            Duration::from_millis((s * 1000.0).round() as u64)
+        } else {
+            self.sweep_timeout
+        };
+        Ok(d)
+    }
+    pub(super) fn retire_on_mutation(&mut self, r: &CatalogRequest) {
+        if !matches!(
+            r,
+            CatalogRequest::SpectrumAnalyzerWaitOpc
+                | CatalogRequest::SpectrumAnalyzerWaitOpcWithTimeout { .. }
+                | CatalogRequest::SpectrumAnalyzerReadSweepComplete { .. }
+                | CatalogRequest::SpectrumAnalyzerFetchCompletedTimeTrace
+        ) {
+            let mut s = self.state.lock().unwrap();
+            s.complete = false;
+        }
+    }
     fn reference_plan(&self, value: f64, unit: SpectrumAmplitudeUnit) -> Result<Vec<Step<Check>>> {
         let text = reference_text(value)?;
         let suffix = if unit == SpectrumAmplitudeUnit::Dbm {
@@ -559,6 +613,7 @@ impl Core {
                 state.input = Some(50.0);
                 state.calibration = Some(50.0);
                 state.pending = false;
+                state.complete = false;
                 state.tracking_offset = None;
             }
             DeviceClear => {
@@ -568,8 +623,30 @@ impl Core {
                 state.tracking_offset = Some(*hz);
                 state.pending = false;
             }
-            SpectrumAnalyzerSingleSweep => state.pending = true,
-            SpectrumAnalyzerWaitOpc => state.pending = false,
+            SpectrumAnalyzerSingleSweep => {
+                state.pending = true;
+                state.complete = false;
+            }
+            SpectrumAnalyzerWaitOpc | SpectrumAnalyzerWaitOpcWithTimeout { .. } => {
+                state.pending = false;
+                state.complete = true;
+            }
+            SpectrumAnalyzerReadSweepComplete { .. } => {
+                if state.ready {
+                    state.pending = false;
+                    state.complete = true;
+                }
+            }
+            SpectrumAnalyzerCaptureTimeTrace { .. } | SpectrumAnalyzerFetchCompletedTimeTrace => {
+                state.pending = false;
+                state.complete = false;
+                state.before = None;
+            }
+            SpectrumAnalyzerSetTrackingOffsetEnabled { enabled: false } => {
+                state.tracking_offset = None;
+                state.pending = false;
+                state.complete = false;
+            }
             _ => {
                 state.pending = false;
             }
@@ -581,7 +658,14 @@ impl Core {
         }
         use CatalogRequest::*;
         if self.state.lock().unwrap().pending
-            && !matches!(r, SpectrumAnalyzerWaitOpc | DeviceClear | Reset)
+            && !matches!(
+                r,
+                SpectrumAnalyzerWaitOpc
+                    | SpectrumAnalyzerWaitOpcWithTimeout { .. }
+                    | SpectrumAnalyzerReadSweepComplete { .. }
+                    | DeviceClear
+                    | Reset
+            )
         {
             return Some(Err(bad()));
         }
@@ -646,7 +730,10 @@ impl Core {
                     commands.push(format!("CF{}HZ", integer_hz(*v)?))
                 }
                 SpectrumAnalyzerSetSpan { hz: v } => {
-                    commands.push(format!("FS{}HZ", integer_hz(*v)?))
+                    if *v != 0.0 {
+                        integer_hz(*v)?;
+                    }
+                    commands.push(format!("FS{}HZ", hz(*v)?));
                 }
                 SpectrumAnalyzerSetRbw { hz: v } | SpectrumAnalyzerSetVbw { hz: v } => {
                     let n = integer_hz(*v)?;
@@ -676,12 +763,7 @@ impl Core {
                     match *ohms {
                         50.0 => "I2",
                         75.0 => "I3",
-                        1_000_000.0 => {
-                            if self.state.lock().unwrap().calibration.is_none() {
-                                return Err(bad());
-                            }
-                            "I1"
-                        }
+                        1_000_000.0 => "I1",
                         _ => return Err(bad()),
                     }
                     .into(),
@@ -694,9 +776,6 @@ impl Core {
                 }
                 SpectrumAnalyzerSetInputRange { range } => {
                     if !(1..=12).contains(range) {
-                        return Err(bad());
-                    }
-                    if self.state.lock().unwrap().calibration.is_none() {
                         return Err(bad());
                     }
                     commands.push(format!("R{range:02}"));
@@ -721,27 +800,79 @@ impl Core {
                 }
                 Reset => return Ok(vec![Step::Write("PO0".into()), status()]),
                 DeviceClear => return Ok(vec![Step::DeviceClear, status()]),
-                SpectrumAnalyzerSingleSweep => return Ok(start(false)),
-                SpectrumAnalyzerWaitOpc => {
+                SpectrumAnalyzerSingleSweep => {
+                    self.state.lock().unwrap().requested_time = None;
+                    return Ok(start(false));
+                }
+                SpectrumAnalyzerReadSweepComplete { .. } => {
+                    let state = self.state.lock().unwrap();
+                    if state.complete {
+                        return Ok(vec![]);
+                    }
+                    if !state.pending {
+                        return Err(bad());
+                    }
+                    drop(state);
+                    return Ok(vec![
+                        Step::ReadStatus {
+                            check: Check::Ready,
+                            timeout: self.trace_budget(r)?,
+                        },
+                        Step::When {
+                            condition: Check::IfReady,
+                            step: Box::new(Step::Write("CC".into())),
+                        },
+                        Step::When {
+                            condition: Check::IfReady,
+                            step: Box::new(capture_status()),
+                        },
+                    ]);
+                }
+                SpectrumAnalyzerWaitOpc | SpectrumAnalyzerWaitOpcWithTimeout { .. } => {
+                    if self.state.lock().unwrap().complete {
+                        return Ok(vec![]);
+                    }
                     if !self.state.lock().unwrap().pending {
                         return Err(bad());
                     }
                     return Ok(vec![
-                        poll(self.sweep_timeout),
+                        poll(self.trace_budget(r)?),
                         Step::Write("CC".into()),
                         capture_status(),
                     ]);
                 }
-                SpectrumAnalyzerFetchTrace | SpectrumAnalyzerFetchSpectrum => {
+                SpectrumAnalyzerFetchTrace
+                | SpectrumAnalyzerFetchSpectrum
+                | SpectrumAnalyzerCaptureTimeTrace { .. }
+                | SpectrumAnalyzerFetchCompletedTimeTrace => {
+                    let time = matches!(
+                        r,
+                        SpectrumAnalyzerCaptureTimeTrace { .. }
+                            | SpectrumAnalyzerFetchCompletedTimeTrace
+                    );
+                    let completed = matches!(r, SpectrumAnalyzerFetchCompletedTimeTrace);
+                    if time && !self.ungated {
+                        return Err(bad());
+                    }
                     let state = self.state.lock().unwrap();
-                    if state.input.is_none() || state.calibration.is_none() {
+                    if state.input.is_none()
+                        || completed
+                            && (!state.complete
+                                || !state.time_capture
+                                || !state.before.as_ref().is_some_and(|m| m.start == m.stop))
+                    {
                         return Err(bad());
                     }
                     drop(state);
-                    let mut s = start(matches!(r, SpectrumAnalyzerFetchTrace));
+                    let mut s = if completed {
+                        vec![capture_status()]
+                    } else {
+                        let mut s = vec![raw("D7,T4", Check::Domain(time), 173)];
+                        s.extend(start(matches!(r, SpectrumAnalyzerFetchTrace)));
+                        s.extend([poll(self.trace_budget(r)?), Step::Write("CC".into())]);
+                        s
+                    };
                     s.extend([
-                        poll(self.sweep_timeout),
-                        Step::Write("CC".into()),
                         capture_status(),
                         raw("D7,T4", Check::Metadata, 173),
                         raw("D3,T4", Check::Trace, 12013),
@@ -757,7 +888,7 @@ impl Core {
                         raw("D7,T4", Check::Point(*v), 173),
                         Step::Write("CQ".into()),
                         Step::Write(format!("S3{value}HZ")),
-                        poll(self.sweep_timeout),
+                        poll(self.trace_budget(r)?),
                         Step::Write("CC".into()),
                         capture_status(),
                     ]);
@@ -770,7 +901,17 @@ impl Core {
                 }
             };
             let mut s = vec![status()];
+            if matches!(r, SpectrumAnalyzerSetInputRange { .. }) {
+                s.push(raw("D7,T4", Check::RangeGuard, 173));
+            }
             s.extend(commands.into_iter().map(Step::Write));
+            if matches!(
+                r,
+                SpectrumAnalyzerSetTrackingOffset { .. }
+                    | SpectrumAnalyzerSetTrackingOffsetEnabled { .. }
+            ) {
+                s.push(raw("D6,T4", Check::Calibration, 2));
+            }
             s.push(status());
             let values = match r {
                 SpectrumAnalyzerSetStartFrequency { hz }
@@ -802,6 +943,37 @@ impl Core {
     pub(super) fn trace_decode(&self, c: Check, b: &[u8]) -> Result<Option<CatalogReply>> {
         let mut s = self.state.lock().unwrap();
         match c {
+            Check::IfReady => return Err(malformed()),
+            Check::Ready => {
+                if b.len() != 1 {
+                    return Err(malformed());
+                }
+                if b[0] & 1 != 0 {
+                    return Err(device());
+                }
+                s.ready = b[0] & 8 != 0;
+                return Ok(Some(CatalogReply::Boolean(s.ready)));
+            }
+            Check::Calibration => setting_status(b, false)?,
+            Check::RangeGuard => {
+                let m = metadata(b)?;
+                if s.input.is_none()
+                    || m.unit == SpectrumAmplitudeUnit::Dbm && s.calibration.is_none()
+                {
+                    return Err(bad());
+                }
+            }
+            Check::Domain(time) => {
+                let m = metadata(b)?;
+                if (m.stop == m.start) != time || m.stop < m.start {
+                    return Err(bad());
+                }
+                if m.unit == SpectrumAmplitudeUnit::Dbm && s.calibration.is_none() {
+                    return Err(bad());
+                }
+                s.time_capture = time;
+                s.requested_time = Some(time);
+            }
             Check::RefGuard(target, unit) => {
                 let m = metadata(b)?;
                 let target_ticks = (target * 10.0).round() as i64;
@@ -864,7 +1036,11 @@ impl Core {
                 }
             }
             Check::Units(legacy_amplitude) => {
-                if metadata(b)?.unit != SpectrumAmplitudeUnit::Dbm && legacy_amplitude {
+                let m = metadata(b)?;
+                if legacy_amplitude
+                    && (m.unit != SpectrumAmplitudeUnit::Dbm
+                        || s.input == Some(1_000_000.0) && s.calibration.is_none())
+                {
                     return Err(bad());
                 }
             }
@@ -883,13 +1059,19 @@ impl Core {
             Check::SettingStatus(allow_uncal) => setting_status(b, allow_uncal)?,
             Check::SweepGuard(target) => {
                 let m = metadata(b)?;
+                s.sweep_span = Some(m.span_ticks);
                 let factor = if m.rbw >= 10_000.0 { 10 } else { 200 };
-                if m.span_ticks <= 0 || (target * 10.0).round() as i64 > m.span_ticks * factor {
+                if m.span_ticks < 0
+                    || m.span_ticks > 0 && (target * 10.0).round() as i64 > m.span_ticks * factor
+                {
                     return Err(bad());
                 }
             }
             Check::SweepActual(target) => {
                 let m = metadata(b)?;
+                if s.sweep_span != Some(m.span_ticks) {
+                    return Err(device());
+                }
                 let target_ticks = (target * 10.0).round() as i64;
                 let expected_resolution = (display_resolution(target) * 10.0) as i64;
                 let resolution = expected_resolution.max(m.sweep_resolution_ticks);
@@ -921,17 +1103,31 @@ impl Core {
             Check::Status => status_check(b)?,
             Check::Before(legacy) => {
                 let m = metadata(b)?;
+                if s.requested_time
+                    .is_some_and(|time| (m.start == m.stop) != time)
+                    || s.requested_time.is_some()
+                        && m.unit == SpectrumAmplitudeUnit::Dbm
+                        && s.calibration.is_none()
+                {
+                    return Err(bad());
+                }
                 if legacy && m.unit != SpectrumAmplitudeUnit::Dbm {
                     return Err(bad());
                 }
                 s.legacy_capture = legacy;
+                // SingleSweep may later serve a completed zero-span fetch.
+                s.time_capture = m.stop == m.start;
                 s.before = Some(m);
                 s.captured = None;
                 s.amplitudes.clear();
             }
             Check::Metadata => {
                 let m = metadata(b)?;
-                if Some(&m) != s.before.as_ref() || m.stop <= m.start {
+                if Some(&m) != s.before.as_ref()
+                    || m.stop < m.start
+                    || ((m.stop == m.start) != s.time_capture)
+                    || m.unit == SpectrumAmplitudeUnit::Dbm && s.calibration.is_none()
+                {
                     return Err(device());
                 }
                 s.captured = Some(m);
@@ -964,6 +1160,32 @@ impl Core {
                 let m = metadata(b)?;
                 if Some(&m) != s.captured.as_ref() || s.amplitudes.len() != 1001 {
                     return Err(device());
+                }
+                if s.time_capture {
+                    let step = m.sweep_seconds / 1000.0;
+                    let mut times: Vec<_> = (0..1001).map(|i| f64::from(i) * step).collect();
+                    times[1000] = m.sweep_seconds;
+                    return Ok(Some(CatalogReply::SpectrumTimeTrace(SpectrumTimeTrace {
+                        nominal_time_s: times,
+                        amplitudes: s.amplitudes.clone(),
+                        amplitude_unit: m.unit,
+                        reported_sweep_time_seconds: m.sweep_seconds,
+                        carrier_hz: m.start,
+                        time_basis: SpectrumTimeBasis::NominalSweepPositions,
+                        resolution_bandwidth_hz: m.rbw,
+                        video_bandwidth_hz: Some(m.vbw),
+                        video_filter_enabled: Some(true),
+                        reference_level: m.reference,
+                        db_per_division: m.division,
+                        representation: SpectrumRepresentation::PeakBins,
+                        bin_duration_s: step,
+                        input_impedance_ohms: s.input,
+                        dbm_calibration_impedance_ohms: if m.unit == SpectrumAmplitudeUnit::Dbm {
+                            s.calibration
+                        } else {
+                            None
+                        },
+                    })));
                 }
                 let step = (m.stop - m.start) / 1000.0;
                 let mut f: Vec<_> = (0..1001).map(|i| m.start + f64::from(i) * step).collect();

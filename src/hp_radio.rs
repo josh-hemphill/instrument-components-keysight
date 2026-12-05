@@ -568,6 +568,8 @@ impl Engine for Core {
     }
     fn begin(&mut self, _: &CatalogRequest) {
         self.previous = self.configured;
+    }
+    fn first_mutation(&mut self, _: &CatalogRequest) {
         self.configured = false;
     }
     fn commit(&mut self, request: &CatalogRequest) {

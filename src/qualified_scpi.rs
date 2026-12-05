@@ -70,6 +70,15 @@ impl Model {
                 DmmArmImmediate,
                 DmmReadNplc,
                 DmmReadAcBandwidth,
+                DmmSetAutoZero,
+                DmmReadAutoZero,
+                DmmSetDisplayEnabled,
+                DmmReadDisplayEnabled,
+                DmmSetMathEnabled,
+                DmmReadMathEnabled,
+                DmmBeginVoltageDcPolling,
+                DmmPollVoltageDc,
+                DmmEndVoltageDcPolling,
                 Abort,
                 AbortAndReset,
                 DeviceClear,
@@ -90,6 +99,7 @@ impl Model {
                 CounterConfigureInput,
                 CounterMeasureTimeInterval,
                 CounterSetTimeIntervalStopDelay,
+                CounterSetRelativeTriggerLevel,
                 Reset,
                 ClearStatus,
                 DeviceClear,
@@ -179,6 +189,8 @@ impl Factory {
             pending: false,
             continuous: false,
             inputs: std::collections::BTreeMap::new(),
+            relative: Default::default(),
+            fast_poll: false,
         })
     }
 }
@@ -367,8 +379,15 @@ struct Core {
     pending: bool,
     continuous: bool,
     inputs: std::collections::BTreeMap<u32, CatalogRequest>,
+    relative: std::collections::BTreeMap<u32, f64>,
+    fast_poll: bool,
 }
 enum Check {
+    Boolean,
+    AdmissionZero,
+    ExpectedBoolean(bool),
+    RoutedInput(f64),
+    AutoZeroFunction,
     Dmm(Unit),
     Interval,
     Exact(f64),
@@ -442,6 +461,15 @@ impl Engine for Core {
                     "abort active acquisition before other operations",
                 ));
             }
+            if self.model == Model::Agilent34401A
+                && self.fast_poll
+                && matches!(request, ClearStatus)
+            {
+                return Err(error(
+                    ErrorKind::InvalidArgument,
+                    "end exclusive DC polling before clearing status",
+                ));
+            }
             if matches!(request, ClearStatus) {
                 return Ok(vec![Step::Write("*CLS".into())]);
             }
@@ -452,6 +480,100 @@ impl Engine for Core {
             }
         }
         if self.model == Model::Agilent34401A {
+            if self.fast_poll && !matches!(request, DmmPollVoltageDc | DmmEndVoltageDcPolling) {
+                return Err(error(
+                    ErrorKind::InvalidArgument,
+                    "end exclusive DC polling before other operations",
+                ));
+            }
+            match request {
+                DmmPollVoltageDc => {
+                    if !self.fast_poll {
+                        return Err(error(
+                            ErrorKind::InvalidArgument,
+                            "begin exclusive DC polling first",
+                        ));
+                    }
+                    return Ok(vec![Step::MutatingQuery(
+                        ":READ?".into(),
+                        Check::Dmm(Unit::Volt),
+                    )]);
+                }
+                DmmEndVoltageDcPolling => return Ok(vec![]),
+                DmmBeginVoltageDcPolling {
+                    exclusive_control,
+                    zero_trigger_delay,
+                } => {
+                    if !exclusive_control
+                        || !zero_trigger_delay
+                        || !matches!(
+                            self.dmm_configuration,
+                            Some(DmmConfigureVoltageDcIntegration { range: Some(_), .. })
+                        )
+                    {
+                        return Err(error(ErrorKind::InvalidArgument,"explicit exclusive control, zero-delay opt-in and fixed DC setup required"));
+                    }
+                    let mut steps = self.dmm_guards()?;
+                    steps.extend([
+                        Step::Query(":ZERO:AUTO?".into(), Check::AdmissionZero),
+                        Step::Query(":SYST:ERR?".into(), Check::Errors),
+                        Step::Write(":TRIG:DEL:AUTO OFF".into()),
+                        Step::Write(":TRIG:DEL 0".into()),
+                    ]);
+                    steps.extend(self.finite_dmm());
+                    steps.extend([
+                        Step::Query(":TRIG:DEL:AUTO?".into(), Check::ExpectedBoolean(false)),
+                        Step::Query(":TRIG:DEL?".into(), Check::Exact(0.0)),
+                        Step::Query(":SYST:ERR?".into(), Check::Errors),
+                    ]);
+                    return Ok(steps);
+                }
+                DmmSetAutoZero { mode } => {
+                    return Ok(vec![
+                        Step::Query(":FUNC?".into(), Check::AutoZeroFunction),
+                        Step::Write(format!(
+                            ":ZERO:AUTO {}",
+                            match mode {
+                                AutoZeroMode::Off => "OFF",
+                                AutoZeroMode::On => "ON",
+                                AutoZeroMode::Once => "ONCE",
+                            }
+                        )),
+                        Step::Query(
+                            ":ZERO:AUTO?".into(),
+                            Check::ExpectedBoolean(*mode == AutoZeroMode::On),
+                        ),
+                        Step::Query(":SYST:ERR?".into(), Check::Errors),
+                    ])
+                }
+                DmmReadAutoZero => {
+                    return Ok(vec![Step::Query(":ZERO:AUTO?".into(), Check::Boolean)])
+                }
+                DmmSetDisplayEnabled { enabled } | DmmSetMathEnabled { enabled } => {
+                    let root = if matches!(request, DmmSetDisplayEnabled { .. }) {
+                        ":DISP"
+                    } else {
+                        ":CALC:STAT"
+                    };
+                    return Ok(vec![
+                        Step::Write(format!("{root} {}", if *enabled { "ON" } else { "OFF" })),
+                        Step::Query(format!("{root}?"), Check::ExpectedBoolean(*enabled)),
+                        Step::Query(":SYST:ERR?".into(), Check::Errors),
+                    ]);
+                }
+                DmmReadDisplayEnabled | DmmReadMathEnabled => {
+                    return Ok(vec![Step::Query(
+                        if matches!(request, DmmReadDisplayEnabled) {
+                            ":DISP?"
+                        } else {
+                            ":CALC:STAT?"
+                        }
+                        .into(),
+                        Check::Boolean,
+                    )])
+                }
+                _ => {}
+            }
             if self.continuous {
                 return Err(error(
                     ErrorKind::InvalidArgument,
@@ -630,6 +752,19 @@ impl Engine for Core {
         }
         if self.model == Model::Agilent53132A {
             match request {
+                CounterSetRelativeTriggerLevel { event, percent } => {
+                    if !matches!(event, 1 | 2)
+                        || !percent.is_finite()
+                        || !(0.0..=100.0).contains(percent)
+                        || percent % 10.0 != 0.0
+                    {
+                        return Err(error(
+                            ErrorKind::InvalidArgument,
+                            "events1/2 and relative10-percent grid required",
+                        ));
+                    }
+                    return Ok(vec![]);
+                }
                 CounterConfigureInput { .. } => {
                     input_valid(request)?;
                     return Ok(vec![]);
@@ -661,17 +796,55 @@ impl Engine for Core {
                     start_channel,
                     stop_channel,
                 } => {
-                    if *start_channel != 1 || *stop_channel != 2 {
+                    if *start_channel != 1 || !matches!(stop_channel, 1 | 2) {
                         return Err(error(
                             ErrorKind::InvalidArgument,
-                            "only separate-input1-to2 interval supported",
+                            "TINT supports physical1→1(common) or1→2(separate)",
                         ));
                     }
-                    let mut steps = vec![Step::Write(":CONF:TINT (@1),(@2)".into())];
-                    for n in [1, 2] {
-                        if let Some(input) = self.inputs.get(&n) {
-                            steps.extend(conditioning(input));
+                    let common = *stop_channel == 1;
+                    // Validate both event thresholds against the actually routed amplifier before mutation.
+                    if common {
+                        if let Some(CounterConfigureInput { attenuation, .. }) = self.inputs.get(&1)
+                        {
+                            if let Some(CounterConfigureInput { level_volts, .. }) =
+                                self.inputs.get(&2)
+                            {
+                                if !self.relative.contains_key(&2) {
+                                    input_valid(&CounterConfigureInput {
+                                        channel: 2,
+                                        level_volts: *level_volts,
+                                        attenuation: *attenuation,
+                                        slope: EdgeSlope::Positive,
+                                        coupling: SignalCoupling::Dc,
+                                        low_pass_enabled: false,
+                                    })?;
+                                }
+                            }
                         }
+                    }
+                    let mut steps = vec![
+                        Step::Write(":CONF:TINT (@1),(@2)".into()),
+                        Step::Write(format!(
+                            ":SENS:EVEN2:FEED \"{}\"",
+                            if common { "INP1" } else { "INP2" }
+                        )),
+                        Step::Query(
+                            ":SENS:EVEN2:FEED?".into(),
+                            Check::Text(if common { "\"INP\"" } else { "\"INP2\"" }),
+                        ),
+                    ];
+                    if common && !self.inputs.contains_key(&1) && !self.relative.contains_key(&2) {
+                        if let Some(CounterConfigureInput { level_volts, .. }) = self.inputs.get(&2)
+                        {
+                            steps.insert(
+                                0,
+                                Step::Query(":INP1:ATT?".into(), Check::RoutedInput(*level_volts)),
+                            );
+                        }
+                    }
+                    for n in [1, 2] {
+                        steps.extend(self.input_steps(n, common && n == 2));
                     }
                     // CONF restores default arming. Reapply the independent TINT holdoff afterwards.
                     steps.push(Step::Write(":SENS:TINT:ARM:STAR:SOUR IMM".into()));
@@ -726,9 +899,7 @@ impl Engine for Core {
                 ":CONF:{function} DEF,DEF,(@{})",
                 self.channel
             ))];
-            if let Some(input) = self.inputs.get(&self.channel) {
-                steps.extend(conditioning(input));
-            }
+            steps.extend(self.input_steps(self.channel, false));
             steps.extend([
                 Step::Write(":SENS:FREQ:ARM:STAR:SOUR IMM".into()),
                 Step::Write(":SENS:FREQ:ARM:STOP:SOUR TIM".into()),
@@ -807,6 +978,76 @@ impl Engine for Core {
         };
         let parse = || error(ErrorKind::Parse, "Unexpected scalar grammar");
         match check {
+            Check::RoutedInput(level) => {
+                let att = decimal(body)?;
+                if ![1.0, 10.0].contains(&att) {
+                    return Err(parse());
+                }
+                input_valid(&CatalogRequest::CounterConfigureInput {
+                    channel: 2,
+                    level_volts: level,
+                    attenuation: att,
+                    slope: EdgeSlope::Positive,
+                    coupling: SignalCoupling::Dc,
+                    low_pass_enabled: false,
+                })?;
+                Ok(None)
+            }
+            Check::AdmissionZero => {
+                let n = match body {
+                    "0" => false,
+                    "1" => true,
+                    _ => return Err(parse()),
+                };
+                if n {
+                    return Err(error(
+                        ErrorKind::InvalidArgument,
+                        "disable autozero/math before exclusive voltage polling",
+                    ));
+                }
+                Ok(None)
+            }
+            Check::ExpectedBoolean(expected) => {
+                let actual = match body {
+                    "0" => false,
+                    "1" => true,
+                    _ => return Err(parse()),
+                };
+                if actual != expected {
+                    return Err(device());
+                }
+                Ok(None)
+            }
+            Check::Boolean => match body {
+                "0" => Ok(Some(CatalogReply::Boolean(false))),
+                "1" => Ok(Some(CatalogReply::Boolean(true))),
+                _ => Err(parse()),
+            },
+            Check::AutoZeroFunction => {
+                if matches!(
+                    body,
+                    "\"VOLT\"" | "\"VOLT:DC\"" | "\"CURR\"" | "\"CURR:DC\"" | "\"RES\""
+                ) {
+                    Ok(None)
+                } else if matches!(
+                    body,
+                    "\"VOLT:AC\""
+                        | "\"CURR:AC\""
+                        | "\"FRES\""
+                        | "\"FREQ\""
+                        | "\"PER\""
+                        | "\"CONT\""
+                        | "\"DIOD\""
+                        | "\"VOLT:DC:RAT\""
+                ) {
+                    Err(error(
+                        ErrorKind::InvalidArgument,
+                        "autozero selectable only for DC voltage/current and two-wire resistance",
+                    ))
+                } else {
+                    Err(parse())
+                }
+            }
             Check::Text(expected) => {
                 if body != expected && !(expected == "\"VOLT\"" && body == "\"VOLT:DC\"") {
                     return Err(device());
@@ -990,6 +1231,8 @@ impl Engine for Core {
         self.dmm_configuration = None;
         self.pending = false;
         self.continuous = false;
+        self.fast_poll = false;
+        self.relative.clear();
         self.inputs.clear();
         self.channel = 1;
         self.gate_ticks = 10_000;
@@ -1014,6 +1257,12 @@ impl Engine for Core {
                             | CatalogOperation::DmmFetch
                             | CatalogOperation::DmmInitiate
                             | CatalogOperation::DmmArmImmediate
+                            | CatalogOperation::DmmBeginVoltageDcPolling
+                            | CatalogOperation::DmmPollVoltageDc
+                            | CatalogOperation::DmmEndVoltageDcPolling
+                            | CatalogOperation::DmmSetAutoZero
+                            | CatalogOperation::DmmSetDisplayEnabled
+                            | CatalogOperation::DmmSetMathEnabled
                     ),
             addressed_clear: matches!(
                 op,
@@ -1041,6 +1290,8 @@ impl Engine for Core {
             self.dmm_configuration = None;
             self.pending = false;
             self.continuous = false;
+            self.fast_poll = false;
+            self.relative.clear();
             if matches!(request, Reset | AbortAndReset) {
                 self.channel = 1;
                 self.gate_ticks = 10_000;
@@ -1051,6 +1302,8 @@ impl Engine for Core {
         }
         if self.model == Model::Agilent34401A {
             match request {
+                DmmBeginVoltageDcPolling { .. } => self.fast_poll = true,
+                DmmEndVoltageDcPolling => self.fast_poll = false,
                 DmmConfigureVoltageDcIntegration { .. } | DmmConfigureVoltageAcBandwidth { .. } => {
                     self.dmm_unit = Some(Unit::Volt);
                     self.dmm_configuration = Some(request.clone());
@@ -1067,7 +1320,10 @@ impl Engine for Core {
                 | DmmMeasureCurrentAc { .. }
                 | DmmMeasureResistance { .. }
                 | DmmMeasureResistance2Wire { .. }
-                | DmmMeasureResistance4Wire { .. } => self.dmm_unit = None,
+                | DmmMeasureResistance4Wire { .. } => {
+                    self.dmm_unit = None;
+                    self.dmm_configuration = None;
+                }
                 _ => {}
             };
         }
@@ -1083,6 +1339,10 @@ impl Engine for Core {
                 }
                 CounterConfigureInput { channel, .. } => {
                     self.inputs.insert(*channel, request.clone());
+                    self.relative.remove(channel);
+                }
+                CounterSetRelativeTriggerLevel { event, percent } => {
+                    self.relative.insert(*event, *percent);
                 }
                 _ => {}
             }
@@ -1188,6 +1448,28 @@ fn conditioning(request: &CatalogRequest) -> Vec<Step<Check>> {
     }
 }
 impl Core {
+    fn input_steps(&self, n: u32, common_stop: bool) -> Vec<Step<Check>> {
+        let relative = self.relative.get(&n).copied();
+        let mut steps = self.inputs.get(&n).map(conditioning).unwrap_or_default();
+        steps.retain(|s| {
+            let msg = match s {
+                Step::Write(m) | Step::Query(m, _) => m,
+                _ => return true,
+            };
+            !(common_stop && msg.starts_with(":INP2"))
+                && !(relative.is_some() && msg.contains(":LEV:ABS"))
+        });
+        if let Some(percent) = relative {
+            steps.extend([
+                Step::Write(format!(":SENS:EVEN{n}:LEV:ABS:AUTO OFF")),
+                Step::Write(format!(":SENS:EVEN{n}:LEV:REL {percent}PCT")),
+                Step::Write(format!(":SENS:EVEN{n}:LEV:ABS:AUTO ON")),
+                Step::Query(format!(":SENS:EVEN{n}:LEV:REL?"), Check::Exact(percent)),
+                Step::Query(format!(":SENS:EVEN{n}:LEV:ABS:AUTO?"), Check::Exact(1.0)),
+            ]);
+        }
+        steps
+    }
     fn reset_guards(&self) -> Vec<Step<Check>> {
         if self.model == Model::Agilent34401A {
             vec![
@@ -1243,6 +1525,7 @@ impl Core {
             let realized = buckets.into_iter().find(|v| v >= range).expect("validated");
             steps.push(Step::Query(format!("{root}:RANG?"), Check::Exact(realized)));
         }
+        steps.push(Step::Query(":CALC:STAT?".into(), Check::AdmissionZero));
         Ok(steps)
     }
     fn finite_dmm(&self) -> Vec<Step<Check>> {

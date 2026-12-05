@@ -19,6 +19,8 @@ pub fn factory<H: FixtureHost>(
         use instrument_driver_keysight::hp3585 as a;
         let factory = a::Factory::new(
             vec![a::Binding {
+                sweep_timeout: None,
+                ungated_zero_span_confirmed: false,
                 endpoint: Endpoint {
                     scheme: "hpib".into(),
                     address: "fixture".into(),
@@ -45,6 +47,7 @@ pub fn factory<H: FixtureHost>(
                 },
                 configuration: m::Configuration {
                     chassis_open_all_authorized: false,
+                    chassis_analog_bus_open_all_authorized: false,
                     clocks: vec![],
                     counters: vec![],
                     commissioning: m::Commissioning::NoAutonomousActionsConfirmed,

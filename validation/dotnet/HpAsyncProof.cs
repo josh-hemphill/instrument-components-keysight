@@ -72,6 +72,7 @@ internal static class HpAsyncProof
     }
     private sealed class Host : IScpiConnector, IMessageIo, IAsyncScpiConnector, IAsyncMessageIo
     {
+        public MessageCapabilities Capabilities => new(ExclusiveSession: true);
         public bool Deadline, StallWrite, NativeOnly; public int Calls, Active, Closes;
         public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public IMessageIo Open(DriverOpenContext context) { Require(!NativeOnly,"Native execution must not use sync acquisition"); return this; }

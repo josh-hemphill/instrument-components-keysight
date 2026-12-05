@@ -123,6 +123,7 @@ pub fn run() -> Result<()> {
             endpoint: endpoint("scpi"),
             configuration: m::Configuration {
                 chassis_open_all_authorized: false,
+                chassis_analog_bus_open_all_authorized: false,
                 clocks: vec![],
                 counters: vec![],
                 commissioning: m::Commissioning::NoAutonomousActionsConfirmed,
@@ -166,6 +167,8 @@ pub fn run() -> Result<()> {
     ]);
     let factory = a::Factory::new(
         vec![a::Binding {
+            sweep_timeout: None,
+            ungated_zero_span_confirmed: false,
             endpoint: endpoint("hpib"),
             commissioning: a::Commissioning::QualifiedNativeScalarConfirmed,
         }],
