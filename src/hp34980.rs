@@ -131,6 +131,17 @@ impl Factory {
     }
 }
 impl instrument_scpi::ScpiFactoryInspection for Factory {
+    fn inspect_numeric_channels(
+        &self,
+        context: &OpenContext<'_>,
+        declared: instrument_scpi::MessageCapabilities,
+    ) -> Result<Option<instrument_scpi::NumericChannelInventory>> {
+        self.inspect_operations(context, declared)?;
+        instrument_scpi::NumericChannelInventory::new(
+            self.selected(context)?.switches.keys().copied(),
+        )
+        .map(Some)
+    }
     fn inspect_operations(
         &self,
         context: &OpenContext<'_>,

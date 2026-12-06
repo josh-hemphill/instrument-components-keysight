@@ -17,7 +17,9 @@ impl Connector for Counted {
     }
 }
 impl MessageIo for Port {
-    fn close(&mut self) -> Result<()> { Ok(()) }
+    fn close(&mut self) -> Result<()> {
+        Ok(())
+    }
     fn capabilities(&self) -> MessageCapabilities {
         self.0
     }

@@ -52,6 +52,11 @@ public sealed class Hp34980Factory:IDriverFactory, IScpiFactoryInspection
     {
         return MessageOperationInspection.Inspect(Selected(context), declared, context.RequiredOperations);
     }
+    public NumericChannelInventory InspectNumericChannels(DriverOpenContext context, MessageCapabilities declared)
+    {
+        _ = InspectOperations(context, declared);
+        return new(Selected(context).NumericChannelKeys);
+    }
     public IDeviceBackend Open(DriverOpenContext context)
     {var core=Selected(context);return new MessageDevice(core,_connector.Open(context),context.Ownership);}
     public async ValueTask<IAsyncDeviceBackend> OpenNativeAsync(DriverOpenContext context,CancellationToken cancellationToken=default)
@@ -67,6 +72,7 @@ public sealed class Hp34980Factory:IDriverFactory, IScpiFactoryInspection
         private readonly FrozenDictionary<uint,ushort> _counters;
         private readonly FrozenDictionary<uint,(ushort Address,Hp34980Direction Direction)> _ports;
         public IReadOnlySet<Operation> Operations{get;}
+        public IEnumerable<uint> NumericChannelKeys => _switches.Keys;
         private readonly Dictionary<uint,double> _thresholds=[];private readonly HashSet<uint> _totalizing=[];
         private Core(Core source){_switches=source._switches;_clocks=source._clocks;_counters=source._counters;_ports=source._ports;Operations=source.Operations;}
         public Core Clone()=>new(this);
