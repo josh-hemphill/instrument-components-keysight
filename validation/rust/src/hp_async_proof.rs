@@ -12,11 +12,11 @@ use std::{
         Arc,
     },
     task::{Context, Waker},
-    time::{Duration, Instant},
 };
 
 #[derive(Clone, Default)]
 struct Host {
+    expiry: crate::controlled_deadline::ControlledDeadline,
     deadline: bool,
     stall_write: bool,
     native_only: bool,
@@ -53,12 +53,13 @@ impl MessageIo for Host {
         );
         self.calls.fetch_add(1, Ordering::SeqCst);
         if self.stall_write {
-            let (_sender, receiver) = std::sync::mpsc::channel::<()>();
-            return receiver
-                .recv_timeout(Duration::from_millis(20))
-                .map_err(|_| {
-                    DriverError::new(ErrorKind::Timeout, "Independent write deadline expired")
-                });
+            self.active.fetch_add(1, Ordering::SeqCst);
+            let _guard = Active(self.active.clone());
+            self.expiry.wait();
+            return Err(DriverError::new(
+                ErrorKind::Timeout,
+                "Independent write deadline expired",
+            ));
         }
         Ok(())
     }
@@ -68,15 +69,13 @@ impl MessageIo for Host {
             "Native execution must not use sync query"
         );
         self.calls.fetch_add(1, Ordering::SeqCst);
-        let (_sender, receiver) = std::sync::mpsc::channel::<String>();
-        receiver
-            .recv_timeout(Duration::from_millis(20))
-            .map_err(|_| {
-                DriverError::new(
-                    ErrorKind::Timeout,
-                    "Independent deadline expired while response remained pending",
-                )
-            })
+        self.active.fetch_add(1, Ordering::SeqCst);
+        let _guard = Active(self.active.clone());
+        self.expiry.wait();
+        Err(DriverError::new(
+            ErrorKind::Timeout,
+            "Independent query deadline expired",
+        ))
     }
     fn close(&mut self) -> Result<()> {
         self.closes.fetch_add(1, Ordering::SeqCst);
@@ -102,14 +101,11 @@ impl AsyncMessageIo for Host {
                 self.active.fetch_add(1, Ordering::SeqCst);
                 let _guard = Active(self.active.clone());
                 return if self.deadline {
-                    tokio::time::timeout(Duration::from_millis(20), std::future::pending::<()>())
-                        .await
-                        .map_err(|_| {
-                            DriverError::new(
-                                ErrorKind::Timeout,
-                                "Independent write deadline expired",
-                            )
-                        })
+                    self.expiry.wait_async().await;
+                    Err(DriverError::new(
+                        ErrorKind::Timeout,
+                        "Independent write deadline expired",
+                    ))
                 } else {
                     std::future::pending().await
                 };
@@ -123,14 +119,11 @@ impl AsyncMessageIo for Host {
             self.active.fetch_add(1, Ordering::SeqCst);
             let _guard = Active(self.active.clone());
             if self.deadline {
-                tokio::time::timeout(Duration::from_millis(20), std::future::pending::<String>())
-                    .await
-                    .map_err(|_| {
-                        DriverError::new(
-                            ErrorKind::Timeout,
-                            "Independent deadline expired while response remained pending",
-                        )
-                    })
+                self.expiry.wait_async().await;
+                Err(DriverError::new(
+                    ErrorKind::Timeout,
+                    "Independent query deadline expired",
+                ))
             } else {
                 std::future::pending().await
             }
@@ -287,7 +280,6 @@ pub async fn run() -> Result<()> {
                     ..Default::default()
                 };
                 let registry = DriverRegistry::new(vec![f])?;
-                let started = Instant::now();
                 if native {
                     let handle = registry
                         .open_native(
@@ -297,6 +289,9 @@ pub async fn run() -> Result<()> {
                             ConnectionOwnership::Owned,
                         )
                         .await?;
+                    let controller = host.expiry.start(format!(
+                        "HP model={index} native={native} write={stall_write}"
+                    ));
                     assert_eq!(
                         handle.invoke_async(request(index)).await.unwrap_err().kind,
                         ErrorKind::Timeout
@@ -304,6 +299,12 @@ pub async fn run() -> Result<()> {
                     assert_eq!(
                         handle.invoke_async(request(index)).await.unwrap_err().kind,
                         ErrorKind::SessionNeedsRecovery
+                    );
+                    host.expiry.join(controller);
+                    assert_eq!(
+                        host.active.load(Ordering::SeqCst),
+                        0,
+                        "Provider active before close"
                     );
                     handle.close(false).await?;
                 } else {
@@ -314,6 +315,9 @@ pub async fn run() -> Result<()> {
                         ExecutionMode::Sync,
                         ConnectionOwnership::Owned,
                     )?;
+                    let controller = host.expiry.start(format!(
+                        "HP model={index} native={native} write={stall_write}"
+                    ));
                     assert_eq!(
                         handle.invoke(request(index)).unwrap_err().kind,
                         ErrorKind::Timeout
@@ -322,12 +326,14 @@ pub async fn run() -> Result<()> {
                         handle.invoke(request(index)).unwrap_err().kind,
                         ErrorKind::SessionNeedsRecovery
                     );
+                    host.expiry.join(controller);
+                    assert_eq!(
+                        host.active.load(Ordering::SeqCst),
+                        0,
+                        "Provider active before close"
+                    );
                     handle.close(false)?;
                 }
-                assert!(
-                    started.elapsed() >= Duration::from_millis(15)
-                        && started.elapsed() < Duration::from_secs(5)
-                );
                 assert_eq!(
                     host.calls.load(Ordering::SeqCst),
                     if stall_write || index < 3 { 1 } else { 3 }

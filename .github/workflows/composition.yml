@@ -220,4 +220,5 @@ jobs:
             ${{ runner.temp }}/preview-proof/native/Preview*
             ${{ runner.temp }}/preview-proof/upgrade-before/*.json
             ${{ runner.temp }}/preview-proof/upgrade-before/*.log
+            ${{ runner.temp }}/preview-proof/upgrade-before/native/Preview*
           if-no-files-found: error
