@@ -5,7 +5,11 @@ using InstrumentComponents.Runtime;
 using InstrumentComponents.TestKit;
 using Identity=InstrumentComponents.Drivers.DeviceIdentity;
 await Composition.Run();
-await CompositionProof.Keysight.Proof.Run();await CompositionProof.Keysight.ExtendedProof.RunAsync();await CompositionProof.Keithley.Proof.Run();await CompositionProof.Rigol.Proof.Run();await CompositionProof.Siglent.Proof.Run();await CompositionProof.Tektronix.Proof.Run();await CompositionProof.Tektronix.ExtendedProof.RunAsync();
+await CompositionProof.Keysight.PackageProofEntrypoint.RunAsync();
+await CompositionProof.Keithley.PackageProofEntrypoint.RunAsync();
+await CompositionProof.Rigol.PackageProofEntrypoint.RunAsync();
+await CompositionProof.Siglent.PackageProofEntrypoint.RunAsync();
+await CompositionProof.Tektronix.PackageProofEntrypoint.RunAsync();
 internal static class Composition{
  private static IDriverFactory[] Factories(Script io)=>[
     ..InstrumentComponents.Drivers.Keysight.Drivers.Compose(InstrumentComponents.Drivers.Keysight.Drivers.Factories(io,nativeConnector:io),CompositionProof.Keysight.ComposedRegistration.Factories(io)),
