@@ -10,7 +10,7 @@ public enum QualifiedScpiCommissioning { Unknown, GpibScpiConfirmed, GpibScpiRev
 public sealed record QualifiedScpiBinding(Endpoint Endpoint, QualifiedScpiCommissioning Commissioning);
 
 /// <summary>Explicit GPIB commissioning; no probing, reset or output changes during open.</summary>
-public sealed class QualifiedScpiFactory : IDriverFactory
+public sealed class QualifiedScpiFactory : IDriverFactory, IScpiFactoryInspection
 {
     private readonly QualifiedScpiModel _model;
     private readonly FrozenSet<(string,string)> _routes;
@@ -65,6 +65,10 @@ public sealed class QualifiedScpiFactory : IDriverFactory
         if(!_routes.Contains(NativeMessages.Key(context.Candidate.Endpoint)))throw Error(DriverErrorKind.InvalidArgument,"Unbound commissioned endpoint");
         if(context.RequiredOperations is{} required&&!required.IsSubsetOf(Operations(_model)))throw Error(DriverErrorKind.UnsupportedOperation,"Required operation unavailable");
         return new(_model,_revision2.Contains(NativeMessages.Key(context.Candidate.Endpoint)));
+    }
+    public IReadOnlySet<Operation> InspectOperations(DriverOpenContext context, MessageCapabilities declared)
+    {
+        return MessageOperationInspection.Inspect(Selected(context), declared, context.RequiredOperations);
     }
     public IDeviceBackend Open(DriverOpenContext context)
     {

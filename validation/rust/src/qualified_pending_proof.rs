@@ -13,7 +13,6 @@ use std::{
         Arc,
     },
     task::{Context, Poll, Waker},
-    time::{Duration, Instant},
 };
 
 const SCOPES: [(&str, Option<&str>); 8] = [
@@ -75,6 +74,7 @@ fn selection(id: &str) -> Selection {
 }
 #[derive(Clone)]
 struct Host {
+    expiry: crate::controlled_deadline::ControlledDeadline,
     script: Script,
     pending_at: usize,
     pending_message: String,
@@ -127,6 +127,7 @@ impl Host {
             prefix.push(ScriptStep::Close(Ok(())));
         }
         Self {
+            expiry: Default::default(),
             script: crate::trusted_script(prefix),
             pending_at,
             pending_message,
@@ -152,20 +153,21 @@ impl Host {
     fn sync_pending(&self) -> Result<String> {
         self.active.fetch_add(1, Ordering::SeqCst);
         let _guard = Active(self.active.clone());
-        let (_sender, receiver) = std::sync::mpsc::channel::<String>();
-        receiver
-            .recv_timeout(Duration::from_millis(20))
-            .map_err(|_| DriverError::new(ErrorKind::Timeout, "Independent pending-host deadline"))
+        self.expiry.wait();
+        Err(DriverError::new(
+            ErrorKind::Timeout,
+            "Independent pending-host deadline",
+        ))
     }
     async fn pending(&self) -> Result<String> {
         self.active.fetch_add(1, Ordering::SeqCst);
         let _guard = Active(self.active.clone());
         if self.deadline {
-            tokio::time::timeout(Duration::from_millis(20), std::future::pending::<String>())
-                .await
-                .map_err(|_| {
-                    DriverError::new(ErrorKind::Timeout, "Independent pending-host deadline")
-                })
+            self.expiry.wait_async().await;
+            Err(DriverError::new(
+                ErrorKind::Timeout,
+                "Independent pending-host deadline",
+            ))
         } else {
             std::future::poll_fn(|_| {
                 if self.release.load(Ordering::SeqCst) {
@@ -315,7 +317,6 @@ pub async fn run() -> Result<()> {
                 let host = Host::new(case, write, true, true, native, None);
                 let f = qualified_fixture::factory(id, &host, true)?.unwrap();
                 let registry = DriverRegistry::new(vec![f])?;
-                let started = Instant::now();
                 if native {
                     let handle = registry
                         .open_native(
@@ -325,6 +326,9 @@ pub async fn run() -> Result<()> {
                             ConnectionOwnership::Owned,
                         )
                         .await?;
+                    let controller = host
+                        .expiry
+                        .start(format!("Qualified id={id} native={native} write={write}"));
                     assert_eq!(
                         handle.invoke_async(request.clone()).await.unwrap_err().kind,
                         ErrorKind::Timeout
@@ -332,6 +336,12 @@ pub async fn run() -> Result<()> {
                     assert_eq!(
                         handle.invoke_async(request.clone()).await.unwrap_err().kind,
                         ErrorKind::SessionNeedsRecovery
+                    );
+                    host.expiry.join(controller);
+                    assert_eq!(
+                        host.active.load(Ordering::SeqCst),
+                        0,
+                        "Provider active before close"
                     );
                     handle.close(false).await?;
                 } else {
@@ -342,6 +352,9 @@ pub async fn run() -> Result<()> {
                         ExecutionMode::Sync,
                         ConnectionOwnership::Owned,
                     )?;
+                    let controller = host
+                        .expiry
+                        .start(format!("Qualified id={id} native={native} write={write}"));
                     assert_eq!(
                         handle.invoke(request.clone()).unwrap_err().kind,
                         ErrorKind::Timeout
@@ -350,12 +363,14 @@ pub async fn run() -> Result<()> {
                         handle.invoke(request.clone()).unwrap_err().kind,
                         ErrorKind::SessionNeedsRecovery
                     );
+                    host.expiry.join(controller);
+                    assert_eq!(
+                        host.active.load(Ordering::SeqCst),
+                        0,
+                        "Provider active before close"
+                    );
                     handle.close(false)?;
                 }
-                assert!(
-                    started.elapsed() >= Duration::from_millis(15)
-                        && started.elapsed() < Duration::from_secs(5)
-                );
                 assert_eq!(host.calls.load(Ordering::SeqCst), host.pending_at + 1);
                 assert_eq!(host.active.load(Ordering::SeqCst), 0);
                 host.script.assert_complete()?;

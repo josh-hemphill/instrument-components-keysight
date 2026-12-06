@@ -15,7 +15,7 @@ public sealed record Hp34980Configuration(Hp34980Commissioning Commissioning,IRe
 public sealed record Hp34980Binding(Endpoint Endpoint,Hp34980Configuration Configuration);
 
 /// <summary>One physical parent resource and lease for all admitted module views.</summary>
-public sealed class Hp34980Factory:IDriverFactory
+public sealed class Hp34980Factory:IDriverFactory, IScpiFactoryInspection
 {
     private readonly FrozenDictionary<(string,string),Core> _routes;
     private readonly IScpiConnector _connector;
@@ -48,6 +48,15 @@ public sealed class Hp34980Factory:IDriverFactory
         if(context.RequiredOperations is{} required&&!required.IsSubsetOf(core.Operations))throw Error(DriverErrorKind.UnsupportedOperation,"Required operation unavailable on selected mainframe");
         return core.Clone();
     }
+    public IReadOnlySet<Operation> InspectOperations(DriverOpenContext context, MessageCapabilities declared)
+    {
+        return MessageOperationInspection.Inspect(Selected(context), declared, context.RequiredOperations);
+    }
+    public NumericChannelInventory InspectNumericChannels(DriverOpenContext context, MessageCapabilities declared)
+    {
+        _ = InspectOperations(context, declared);
+        return new(Selected(context).NumericChannelKeys);
+    }
     public IDeviceBackend Open(DriverOpenContext context)
     {var core=Selected(context);return new MessageDevice(core,_connector.Open(context),context.Ownership);}
     public async ValueTask<IAsyncDeviceBackend> OpenNativeAsync(DriverOpenContext context,CancellationToken cancellationToken=default)
@@ -63,6 +72,7 @@ public sealed class Hp34980Factory:IDriverFactory
         private readonly FrozenDictionary<uint,ushort> _counters;
         private readonly FrozenDictionary<uint,(ushort Address,Hp34980Direction Direction)> _ports;
         public IReadOnlySet<Operation> Operations{get;}
+        public IEnumerable<uint> NumericChannelKeys => _switches.Keys;
         private readonly Dictionary<uint,double> _thresholds=[];private readonly HashSet<uint> _totalizing=[];
         private Core(Core source){_switches=source._switches;_clocks=source._clocks;_counters=source._counters;_ports=source._ports;Operations=source.Operations;}
         public Core Clone()=>new(this);

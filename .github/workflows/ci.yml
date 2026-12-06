@@ -19,13 +19,11 @@ jobs:
           python-version: '3.12'
       - run: python spec/acceptance/compose.py --check
       - run: python validation/composition/test-qualification-logs.py
-      - run: python validation/composition/test-staging.py
-  # Keep workflow and SDK source pins on the same reviewed candidate commit; publication remains separate.
-  sdk:
-    uses: josh-hemphill/instrument-components/.github/workflows/driver-sdk.yml@bca77d6b069c776d14aeb8a9663f6632712d53b8
-    with:
-      source_repository: josh-hemphill/instrument-components
-      source_ref: bca77d6b069c776d14aeb8a9663f6632712d53b8
+      - run: python validation/composition/test_staging_inputs.py
+  # Every platform consumes the one locked external SDK producer; publication remains separate.
   package:
-    needs: [acceptance, sdk]
-    uses: josh-hemphill/instrument-components/.github/workflows/driver-package-bootstrap.yml@bca77d6b069c776d14aeb8a9663f6632712d53b8
+    needs: acceptance
+    uses: josh-hemphill/instrument-components/.github/workflows/driver-package-bootstrap.yml@35e7ce9e959274a6e1298a7298e6b607de9f37f7
+    with:
+      validation_ref: 35e7ce9e959274a6e1298a7298e6b607de9f37f7
+      sdk_cohort: validation/sdk-cohort.json

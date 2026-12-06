@@ -7,7 +7,7 @@ on:
         type: boolean
         default: false
       reuse_sdk_artifacts:
-        description: Reuse SDK artifacts already produced by the caller's conformance gate
+        description: Compatibility input; the locked common SDK artifact is always reused
         type: boolean
         default: false
   workflow_dispatch:
@@ -22,15 +22,7 @@ permissions:
   contents: read
   actions: read
 jobs:
-  sdk:
-    if: ${{ !inputs.reuse_sdk_artifacts }}
-    uses: josh-hemphill/instrument-components/.github/workflows/driver-sdk.yml@1ea75e7e8c668b8b056655b768794391fa1cd16c
-    with:
-      source_repository: josh-hemphill/instrument-components
-      source_ref: 1ea75e7e8c668b8b056655b768794391fa1cd16c
   composition:
-    needs: sdk
-    if: ${{ always() && (needs.sdk.result == 'success' || (inputs.reuse_sdk_artifacts && needs.sdk.result == 'skipped')) }}
     strategy:
       fail-fast: false
       matrix:
@@ -52,22 +44,51 @@ jobs:
           python-version: '3.12'
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev bubblewrap
-      - uses: actions/download-artifact@v4
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
+      - name: Select the MSVC linker
+        if: runner.os == 'Windows'
+        shell: python
+        run: |
+          import os,pathlib,shutil
+          compiler=shutil.which('cl.exe')
+          if not compiler:raise RuntimeError('MSVC compiler missing')
+          linker=pathlib.Path(compiler).with_name('link.exe')
+          if not linker.is_file():raise RuntimeError('MSVC linker missing')
+          with open(os.environ['GITHUB_ENV'],'a') as target:target.write('CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER='+str(linker)+'\n')
+      - uses: actions/checkout@v4
         with:
-          name: driver-sdk-${{ matrix.os }}-${{ matrix.framework }}
-          path: ${{ runner.temp }}/sdk-artifact
-      - name: Verify and install the pinned SDK tool
+          repository: josh-hemphill/instrument-components
+          ref: 111706ee32b5e9e71c49870c53367c14e1cc8a44
+          path: cohort-validator
+          persist-credentials: false
+          sparse-checkout: |
+            tools/intake-driver-cohort.py
+            tools/intake-device-cohort.py
+            tools/validate-driver-cohort.py
+          sparse-checkout-cone-mode: false
+      - name: Fetch the qualified common SDK artifact
+        shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          import os,pathlib,subprocess,sys
+          if subprocess.check_output(['git','rev-parse','HEAD'],cwd='cohort-validator',text=True).strip()!='111706ee32b5e9e71c49870c53367c14e1cc8a44':raise ValueError('Validator source drift')
+          subprocess.run([sys.executable,'cohort-validator/tools/intake-driver-cohort.py','--lock','validation/sdk-cohort.json','--output',str(pathlib.Path(os.environ['RUNNER_TEMP'])/'sdk-artifact')],check=True)
+      - name: Verify and install the qualified SDK tool
         shell: python
         run: |
           import hashlib,json,pathlib,os,subprocess,sys
-          artifact=pathlib.Path(os.environ['RUNNER_TEMP'])/'sdk-artifact'
+          root=pathlib.Path(os.environ['RUNNER_TEMP']);artifact=root/'sdk-artifact'
           rows=[r for r in json.loads((artifact/'packages.json').read_text()) if r['package']=='instrument-driver-tools']
-          if len(rows)!=1:raise SystemExit('Expected one SDK wheel')
+          if len(rows)!=1:raise ValueError('Expected one SDK wheel')
           row=rows[0];files=list(artifact.rglob(pathlib.PurePosixPath(row['archive'].replace('\\','/')).name))
-          if len(files)!=1 or hashlib.sha256(files[0].read_bytes()).hexdigest()!=row['sha256']:raise SystemExit('Tool checksum mismatch')
-          subprocess.run([sys.executable,'-m','pip','install',str(files[0])],check=True)
+          if len(files)!=1 or hashlib.sha256(files[0].read_bytes()).hexdigest()!=row['sha256']:raise ValueError('Tool checksum mismatch')
+          venv=root/'cohort-tools-venv';subprocess.run([sys.executable,'-m','venv',str(venv)],check=True)
+          scripts=venv/('Scripts' if os.name=='nt' else 'bin');python=scripts/('python.exe' if os.name=='nt' else 'python')
+          subprocess.run([str(python),'-m','pip','install','--index-url','https://pypi.org/simple','--report',str(root/'tool-install.json'),str(files[0])],check=True)
+          with open(os.environ['GITHUB_PATH'],'a') as target:target.write(str(scripts)+'\n')
       - run: python -m unittest discover -s validation/composition -p 'test_*.py'
-      - run: python validation/composition/test-staging.py
       - name: Fetch locked independent driver inputs and verify GitHub artifact digests
         shell: python
         env:
@@ -77,7 +98,7 @@ jobs:
         run: |
           import pathlib,os,subprocess,sys
           out=pathlib.Path(os.environ['RUNNER_TEMP'])/'composition-inputs'
-          subprocess.run([sys.executable,'validation/composition/fetch-inputs.py','--output',str(out),'--os',os.environ['PROOF_OS'],'--framework',os.environ['PROOF_FRAMEWORK']],check=True)
+          subprocess.run([sys.executable,'validation/composition/fetch-inputs.py','--output',str(out),'--sdk-artifacts',str(pathlib.Path(os.environ['RUNNER_TEMP'])/'sdk-artifact'),'--cohort-validators',str(pathlib.Path('cohort-validator').resolve())],check=True)
       - name: Package-only all-five app, four frontends, Native AOT and warning gate
         shell: python
         env:
@@ -86,19 +107,19 @@ jobs:
         run: |
           import pathlib,os,subprocess,sys
           root=pathlib.Path(os.environ['RUNNER_TEMP']);inputs=root/'composition-inputs'
-          subprocess.run([sys.executable,'validation/composition/validate.py','--sdk-artifacts',str(root/'sdk-artifact'),'--driver-artifacts',str(inputs/'drivers'),'--sources',str(inputs/'sources'),'--output',str(root/'composition-proof'),'--framework',os.environ['PROOF_FRAMEWORK']]+(['--public-registry'] if os.environ['PUBLIC_REGISTRY']=='true' else []),check=True)
+          subprocess.run([sys.executable,'validation/composition/validate.py','--cohort-validators',str(pathlib.Path('cohort-validator').resolve()),'--sdk-artifacts',str(root/'sdk-artifact'),'--driver-artifacts',str(inputs/'drivers'),'--sources',str(inputs/'sources'),'--output',str(root/'composition-proof'),'--framework',os.environ['PROOF_FRAMEWORK']]+(['--public-registry'] if os.environ['PUBLIC_REGISTRY']=='true' else []),check=True)
       # Bench transport bootstrap is separate from the package-only Native AOT
       # application above. Only this later software gate needs standards VISA.
       - uses: actions/checkout@v4
         with:
           repository: josh-hemphill/instrument-components
-          ref: 1ea75e7e8c668b8b056655b768794391fa1cd16c
+          ref: aa9c12c7d93c951284dbeccb8d7c76e30f739d39
           path: standards-bootstrap
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: josh-hemphill/instrument-components
-          ref: 1ea75e7e8c668b8b056655b768794391fa1cd16c
+          ref: aa9c12c7d93c951284dbeccb8d7c76e30f739d39
           path: preview-helper
           sparse-checkout: |
             .gitignore
@@ -133,7 +154,13 @@ jobs:
         run: |
           import os,pathlib,shutil,stat,subprocess,json,hashlib
           root=pathlib.Path(os.environ['RUNNER_TEMP']);proof=root/'composition-proof';feed=proof/'feeds/nuget-feed';source=pathlib.Path('standards-bootstrap');public=os.environ['PUBLIC_REGISTRY']=='true'
-          if not public:subprocess.run(['dotnet','pack',str(source/'dotnet/src/InstrumentComponents.Visa/InstrumentComponents.Visa.csproj'),'-c','Release','-o',str(feed)],check=True)
+          if not public:
+              sdk=root/'sdk-artifact';inventory=json.loads((sdk/'root-packages/packages.json').read_text())
+              rows=[row for row in inventory['packages'] if row['package']=='InstrumentComponents.Visa']
+              if len(rows)!=1:raise ValueError('Expected one archived VISA package')
+              row=rows[0];matches=list((sdk/'root-packages').rglob(pathlib.Path(row['file']).name))
+              if len(matches)!=1 or hashlib.sha256(matches[0].read_bytes()).hexdigest()!=row['sha256']:raise ValueError('Archived VISA hash mismatch')
+              shutil.copy2(matches[0],feed)
           def remove_readonly(call,path,error):
               os.chmod(path,stat.S_IWRITE);call(path)
           shutil.rmtree(source,onexc=remove_readonly)
@@ -151,6 +178,15 @@ jobs:
               records.append(dict(name=label,command=list(map(str,args)),exitCode=result.returncode,log=log.name,sha256=sha(log)))
               if result.returncode:raise RuntimeError(label+': '+log.read_text(errors='replace')[-8000:])
           run('restore',['dotnet','restore',project,'--configfile',config])
+          consumption=None
+          if not public:
+              import importlib.util
+              path=pathlib.Path('cohort-validator/tools/validate-driver-cohort.py');spec=importlib.util.spec_from_file_location('cohort',path);cohort=importlib.util.module_from_spec(spec);spec.loader.exec_module(cohort)
+              expected=json.loads((root/'sdk-artifact/root-packages/packages.json').read_text())['sdkPackages']
+              expected=expected|{row['package']:row['sha256'] for row in json.loads((root/'sdk-artifact/root-packages/packages.json').read_text())['packages']}
+              for vendor in ['keysight','keithley','rigol','siglent','tektronix']:
+                  expected.update({row['package']:row['sha256'] for row in json.loads((root/'composition-inputs/drivers'/vendor/'packages.json').read_text())['driverPackages']})
+              consumption=cohort.nuget_assets(bench/'obj/project.assets.json',pathlib.Path(env['NUGET_PACKAGES']),expected,'',False,{'InstrumentComponents.Visa','InstrumentComponents'}|{'InstrumentComponents.Drivers.'+v for v in ['Keysight','Keithley','Rigol','Siglent','Tektronix']})
           for label,args in [('self-test',['--self-test']),('validate-config',['--validate-config','--config',str(bench/'configs/example.json')])]:run(label,['dotnet','run','--project',project,'-c','Release','--no-restore','--']+args)
           assets=json.loads((bench/'obj/project.assets.json').read_text());packages=[]
           for identity,data in assets['libraries'].items():
@@ -160,7 +196,7 @@ jobs:
               if version!=json.loads(pathlib.Path('driver-package.json').read_text())['version']:raise ValueError('Bench cohort mismatch')
               archive=pathlib.Path(env['NUGET_PACKAGES'])/name.lower()/version/(name.lower()+'.'+version+'.nupkg')
               packages.append(dict(name=name,version=version,archiveSha256=sha(archive)))
-          (proof/'bench-proof.json').write_text(json.dumps(dict(mode='fresh-public-registry'if public else'standards-transport-bootstrap',declaredFramework=os.environ['PROOF_FRAMEWORK'],sourceConfigSha256=sha(config),packages=packages,execution=records,hardwareValidated=False,nativeAot=False),indent=2)+'\n')
+          (proof/'bench-proof.json').write_text(json.dumps(dict(mode='fresh-public-registry'if public else'standards-transport-bootstrap',declaredFramework=os.environ['PROOF_FRAMEWORK'],sourceConfigSha256=sha(config),consumedDependencies=consumption,packages=packages,execution=records,hardwareValidated=False,nativeAot=False),indent=2)+'\n')
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -170,10 +206,19 @@ jobs:
             ${{ runner.temp }}/composition-proof/*.log
             ${{ runner.temp }}/composition-proof/native/Composition*
             ${{ runner.temp }}/composition-inputs/verified-inputs.json
+            ${{ runner.temp }}/composition-inputs/drivers/intake-receipt.json
+            ${{ runner.temp }}/composition-inputs/drivers/device-cohort.json
+            ${{ runner.temp }}/sdk-artifact/sdk-cohort.json
+            ${{ runner.temp }}/sdk-artifact/intake-receipt.json
+            ${{ runner.temp }}/tool-install.json
+            ${{ runner.temp }}/composition-proof/*.Cargo.lock
+            ${{ runner.temp }}/composition-proof/packages.lock.json
+            ${{ runner.temp }}/composition-proof/project.assets.json
             ${{ runner.temp }}/bench-software/packages.lock.json
             ${{ runner.temp }}/preview-proof/*.json
             ${{ runner.temp }}/preview-proof/*.log
             ${{ runner.temp }}/preview-proof/native/Preview*
             ${{ runner.temp }}/preview-proof/upgrade-before/*.json
             ${{ runner.temp }}/preview-proof/upgrade-before/*.log
+            ${{ runner.temp }}/preview-proof/upgrade-before/native/Preview*
           if-no-files-found: error

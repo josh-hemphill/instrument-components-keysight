@@ -1,4 +1,6 @@
 #[cfg(feature = "async")]
+mod controlled_deadline;
+#[cfg(feature = "async")]
 mod extended_proof;
 #[cfg(feature = "async")]
 mod procedure_budget_proof;

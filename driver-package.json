@@ -3,6 +3,6 @@
   "rustPackage": "instrument-driver-keysight",
   "nugetPackage": "InstrumentComponents.Drivers.Keysight",
   "dotnetProject": "dotnet/InstrumentComponents.Drivers.Keysight/InstrumentComponents.Drivers.Keysight.csproj",
-  "version": "0.4.0-alpha.2",
+  "version": "0.4.0-alpha.3",
   "hardwareValidated": false
 }
