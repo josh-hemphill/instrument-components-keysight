@@ -59,7 +59,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: josh-hemphill/instrument-components
-          ref: 111706ee32b5e9e71c49870c53367c14e1cc8a44
+          ref: e3acab48448cbefc78655221a2af6cfc3c481fc2
           path: cohort-validator
           persist-credentials: false
           sparse-checkout: |
@@ -73,7 +73,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           import os,pathlib,subprocess,sys
-          if subprocess.check_output(['git','rev-parse','HEAD'],cwd='cohort-validator',text=True).strip()!='111706ee32b5e9e71c49870c53367c14e1cc8a44':raise ValueError('Validator source drift')
+          if subprocess.check_output(['git','rev-parse','HEAD'],cwd='cohort-validator',text=True).strip()!='e3acab48448cbefc78655221a2af6cfc3c481fc2':raise ValueError('Validator source drift')
           subprocess.run([sys.executable,'cohort-validator/tools/intake-driver-cohort.py','--lock','validation/sdk-cohort.json','--output',str(pathlib.Path(os.environ['RUNNER_TEMP'])/'sdk-artifact')],check=True)
       - name: Verify and install the qualified SDK tool
         shell: python
