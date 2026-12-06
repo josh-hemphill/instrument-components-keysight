@@ -19,7 +19,7 @@ jobs:
           python-version: '3.12'
       - run: python spec/acceptance/compose.py --check
       - run: python validation/composition/test-qualification-logs.py
-      - run: python validation/composition/test-staging.py
+      - run: python validation/composition/test_staging_inputs.py
   # Every platform consumes the one locked external SDK producer; publication remains separate.
   package:
     needs: acceptance
