@@ -6,7 +6,7 @@ public enum Source332xModel { Agilent33210A,Agilent33220A }
 public enum Source332xCommissioning {Unknown,NormalModeOutputProgrammingAuthorized}
 public sealed record Source332xBinding(Endpoint Endpoint,Source332xCommissioning Commissioning,bool ArbitraryOption002=false);
 /// <summary>Explicit source programming. Output enabling and queue clearing are separate requests.</summary>
-public sealed class Source332xFactory:IDriverFactory
+public sealed class Source332xFactory:IDriverFactory, IScpiFactoryInspection
 {
     private readonly Source332xModel _model;private readonly FrozenDictionary<(string,string),bool> _routes;private readonly IScpiConnector _connector;private readonly IAsyncScpiConnector? _native;
     private static DriverException Bad()=>new(DriverErrorKind.InvalidArgument,"Setting outside model-qualified source contract");
@@ -22,6 +22,10 @@ public sealed class Source332xFactory:IDriverFactory
     public DriverDescriptor Descriptor {get{var m=_model==Source332xModel.Agilent33210A?"33210A":"33220A";return new("keysight."+m.ToLowerInvariant(),DriverContract.Major,new[]{"Agilent Technologies","Keysight Technologies","Agilent","Keysight"}.Select(a=>new ExactIdentityRule("scpi",a,m)),Supported);}}
     public IReadOnlySet<ExecutionMode> ExecutionModes=>NativeMessages.Modes(_native is not null);
     private Core Selected(DriverOpenContext c){if(!_routes.TryGetValue(NativeMessages.Key(c.Candidate.Endpoint),out var arb)||!Enum.IsDefined(c.Ownership))throw Bad();if(c.RequiredOperations is {} required&&!required.IsSubsetOf(Supported))throw new DriverException(DriverErrorKind.UnsupportedOperation,"Source operation unavailable");return new(_model,arb);}
+    public IReadOnlySet<Operation> InspectOperations(DriverOpenContext context, MessageCapabilities declared)
+    {
+        return MessageOperationInspection.Inspect(Selected(context), declared, context.RequiredOperations);
+    }
     public IDeviceBackend Open(DriverOpenContext c){var core=Selected(c);return new MessageDevice(core,_connector.Open(c),c.Ownership);}
     public async ValueTask<IAsyncDeviceBackend> OpenNativeAsync(DriverOpenContext c,CancellationToken cancellationToken=default){cancellationToken.ThrowIfCancellationRequested();var core=Selected(c);var native=_native??throw new DriverException(DriverErrorKind.UnsupportedExecutionMode,"Native connector not configured");return new AsyncMessageDevice(core,await native.OpenAsync(c,cancellationToken).ConfigureAwait(false),c.Ownership);}
     private static double Number(string body){var v=QualifiedScpiFactory.Decimal(body);if(!double.IsFinite(v)||Math.Abs(v)>=9e36)throw Device();return v;}

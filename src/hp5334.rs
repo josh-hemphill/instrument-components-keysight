@@ -121,6 +121,20 @@ impl Factory {
         self
     }
 }
+impl instrument_scpi::ScpiFactoryInspection for Factory {
+    fn inspect_operations(
+        &self,
+        context: &OpenContext<'_>,
+        declared: instrument_scpi::MessageCapabilities,
+    ) -> Result<BTreeSet<Operation>> {
+        validate(self.model, context)?;
+        instrument_scpi::procedural::inspect_operations(
+            &Core::new(self.model),
+            declared,
+            context.required,
+        )
+    }
+}
 impl DriverFactory for Factory {
     fn descriptor(&self) -> DriverDescriptor {
         descriptor(self.model)

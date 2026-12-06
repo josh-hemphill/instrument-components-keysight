@@ -15,7 +15,7 @@ public sealed record Hp34980Configuration(Hp34980Commissioning Commissioning,IRe
 public sealed record Hp34980Binding(Endpoint Endpoint,Hp34980Configuration Configuration);
 
 /// <summary>One physical parent resource and lease for all admitted module views.</summary>
-public sealed class Hp34980Factory:IDriverFactory
+public sealed class Hp34980Factory:IDriverFactory, IScpiFactoryInspection
 {
     private readonly FrozenDictionary<(string,string),Core> _routes;
     private readonly IScpiConnector _connector;
@@ -47,6 +47,10 @@ public sealed class Hp34980Factory:IDriverFactory
         if(!_routes.TryGetValue(NativeMessages.Key(context.Candidate.Endpoint),out var core))throw Error(DriverErrorKind.InvalidArgument,"Unbound mainframe");
         if(context.RequiredOperations is{} required&&!required.IsSubsetOf(core.Operations))throw Error(DriverErrorKind.UnsupportedOperation,"Required operation unavailable on selected mainframe");
         return core.Clone();
+    }
+    public IReadOnlySet<Operation> InspectOperations(DriverOpenContext context, MessageCapabilities declared)
+    {
+        return MessageOperationInspection.Inspect(Selected(context), declared, context.RequiredOperations);
     }
     public IDeviceBackend Open(DriverOpenContext context)
     {var core=Selected(context);return new MessageDevice(core,_connector.Open(context),context.Ownership);}

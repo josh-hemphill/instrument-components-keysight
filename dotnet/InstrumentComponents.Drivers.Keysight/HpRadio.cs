@@ -20,7 +20,7 @@ public sealed record HpRadioConfiguration(HpRadioModel Model, string Firmware, H
 public sealed record HpRadioBinding(Endpoint Endpoint, HpRadioConfiguration Configuration);
 
 /// <summary>Static, explicitly commissioned HP scalar RF routes. See spec/legacy/HP892*.md.</summary>
-public sealed class HpRadioFactory : IDriverFactory
+public sealed class HpRadioFactory : IDriverFactory, IScpiFactoryInspection
 {
     private readonly HpRadioModel _model;
     private readonly FrozenDictionary<(string, string), HpRadioConfiguration> _routes;
@@ -74,6 +74,10 @@ public sealed class HpRadioFactory : IDriverFactory
         NativeMessages.ValidateEndpoint(context.Candidate.Endpoint);
         if (!_routes.TryGetValue(NativeMessages.Key(context.Candidate.Endpoint), out var config)) throw Invalid();
         NativeMessages.ValidateOpen(context, Operations(config)); return new Core(config);
+    }
+    public IReadOnlySet<Operation> InspectOperations(DriverOpenContext context, MessageCapabilities declared)
+    {
+        return MessageOperationInspection.Inspect(Select(context), declared, context.RequiredOperations);
     }
     public IDeviceBackend Open(DriverOpenContext context) { var core = Select(context); return new MessageDevice(core, _connector.Open(context), context.Ownership); }
     public async ValueTask<IAsyncDeviceBackend> OpenNativeAsync(DriverOpenContext context, CancellationToken cancellationToken = default)
