@@ -1,5 +1,6 @@
 using InstrumentComponents.Drivers;
 using InstrumentComponents.Drivers.Catalog;
+using InstrumentComponents.Drivers.Keysight;
 using InstrumentComponents.Runtime;
 using InstrumentComponents.Scpi;
 using InstrumentComponents.TestKit;
@@ -14,15 +15,30 @@ internal static class QualifiedPendingProof
         ("keysight.34980a|E|34937a-state-7-False","keysight.34980a|E|34937a-SwitchCloseChannel-7"),
         ("keysight.34980a|E|34922a-state-101-False","keysight.34980a|E|34922a-SwitchCloseChannel-101"),
         ("keysight.34980a|E|34950a-read-7-0","keysight.34980a|E|34950a-write-13-0"),
-        ("keysight.34980a|E|34950a-read-29-0","keysight.34980a|E|34950a-write-61-0")];
+        ("keysight.34980a|E|34950a-read-29-0","keysight.34980a|E|34950a-write-61-0"),
+        ("keysight.33210a|X|load-high-impedance","keysight.33210a|X|load-high-impedance"),
+        ("keysight.33220a|X|load-high-impedance","keysight.33220a|X|load-high-impedance")];
     private static DeviceCandidate Candidate(string id) => new(new(id.StartsWith("keysight.hp", StringComparison.Ordinal) ? "hpib" : "scpi", "fixture"), new());
     private static DriverSelection Selection(string id) => new(DriverId: id.Split('|')[0]);
+    private static IDriverFactory Factory(string id, Host host)
+    {
+        if (QualifiedFixture.Factory(id, host, host) is { } factory)
+            return factory;
+        var model = id.Split('|')[0] switch
+        {
+            "keysight.33210a" => Source332xModel.Agilent33210A,
+            "keysight.33220a" => Source332xModel.Agilent33220A,
+            _ => throw new InvalidOperationException("Missing pending-operation factory " + id)
+        };
+        return new Source332xFactory(model,
+            [new(Candidate(id).Endpoint, Source332xCommissioning.NormalModeOutputProgrammingAuthorized)], host, host);
+    }
     private static void Require(bool value, string message) { if (!value) throw new InvalidOperationException(message); }
     private static async Task Error(DriverErrorKind kind, Func<Task<CatalogReply>> action)
     { try { await action(); throw new InvalidOperationException("Missing expected " + kind); } catch (DriverException error) { Require(error.Kind == kind, "Expected " + kind + ", actual " + error.Kind); } }
     internal static async Task Run()
     {
-        var cases = GeneratedDrivers.GeneratedCases.Create().ToDictionary(c => c.Id, StringComparer.Ordinal);
+        var cases = GeneratedDrivers.GeneratedCases.Create().Concat(ExtendedDrivers.GeneratedCases.Create()).ToDictionary(c => c.Id, StringComparer.Ordinal);
         foreach (var (readId, writeId) in Scopes)
         {
             foreach (var (write, id) in new[] { (false, readId), (true, writeId) })
@@ -31,7 +47,7 @@ internal static class QualifiedPendingProof
                 foreach (var ownership in new[] { ConnectionOwnership.Owned, ConnectionOwnership.Borrowed })
                 {
                     var owned = ownership == ConnectionOwnership.Owned; var host = new Host(test, write, owned, false, true);
-                    var factory = QualifiedFixture.Factory(id, host, host)!; var handle = await new DriverRegistry([factory]).OpenNativeAsync(Candidate(id), Selection(id), ownership: ownership);
+                    var factory = Factory(id, host); var handle = await new DriverRegistry([factory]).OpenNativeAsync(Candidate(id), Selection(id), ownership: ownership);
                     using (var before = new CancellationTokenSource())
                     {
                         before.Cancel(); try { await handle.InvokeAsync(request, before.Token); throw new InvalidOperationException("Expected pre-cancellation"); } catch (OperationCanceledException) { }
@@ -48,7 +64,7 @@ internal static class QualifiedPendingProof
                 }
                 foreach (var native in new[] { false, true })
                 {
-                    var host = new Host(test, write, true, true, native); var factory = QualifiedFixture.Factory(id, host, host)!; var registry = new DriverRegistry([factory]);
+                    var host = new Host(test, write, true, true, native); var factory = Factory(id, host); var registry = new DriverRegistry([factory]);
                     if (native)
                     {
                         var handle = await registry.OpenNativeAsync(Candidate(id), Selection(id));
@@ -85,13 +101,14 @@ internal static class QualifiedPendingProof
                 }
             }
             var first = cases[readId]; var second = readId.Contains("34950a", StringComparison.Ordinal) ? cases["keysight.34980a|E|34937a-SwitchCloseChannel-7"] : first;
-            var shared = new Host(first, false, true, false, true, second); var f = QualifiedFixture.Factory(readId, shared, shared)!;
+            var shared = new Host(first, false, true, false, true, second); var f = Factory(readId, shared);
             var h = await new DriverRegistry([f]).OpenNativeAsync(Candidate(readId), Selection(readId));
             var one = h.InvokeAsync(first.Calls.Single()); await shared.Started.Task.WaitAsync(TimeSpan.FromSeconds(5)); var callsAtPause = shared.Calls;
             var two = h.InvokeAsync(second.Calls.Single()); await Task.Yield(); Require(!two.IsCompleted && shared.Calls == callsAtPause, "Second view interleaved with a whole transaction");
             shared.Release.TrySetResult(shared.Response); Require(Equals(await one, first.Expected) && Equals(await two, second.Expected), "Concurrent operation result");
             await h.CloseAsync(); shared.Script.AssertComplete(); Require(shared.Active == 0 && shared.Script.Closes == 1, "Shared parent cleanup");
         }
+        Console.WriteLine("PASS 33210A and 33220A pending high-Z write and final status");
         Console.WriteLine("PASS all eight Agilent items: actual pending native reads/writes, independent sync/native deadlines, cancellation cleanup, owned/borrowed lifetime and whole-operation/sibling-view serialization");
     }
     private sealed class Host : IScpiConnector, IAsyncScpiConnector

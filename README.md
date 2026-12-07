@@ -1,8 +1,15 @@
 # Instrument Components Keysight drivers
 
-Preview release candidate **0.4.0-alpha.2** targets the exact matching SDK. The implementation is updated with the counter/spectrum corrections. Check the versioned prerelease for actual public availability; hardware remains unvalidated.
+Preview release candidate **0.4.0-alpha.3** targets the matching Instrument Components SDK. It includes passive configured capability inspection and the 332x high-impedance and 33120A registration updates. Check the versioned prerelease for public package availability. Hardware verification is pending.
 
-Use the [0.4.0-alpha.2 integration handoff](https://github.com/josh-hemphill/instrument-components/blob/v0.4.0-alpha.2/docs/releases/0.4.0-alpha.2/INTEGRATION.md) and its public cohort manifest after release gates finish.
+For applications pinned to 0.4.0-alpha.2, see the versioned [integration handoff](https://github.com/josh-hemphill/instrument-components/blob/v0.4.0-alpha.2/docs/releases/0.4.0-alpha.2/INTEGRATION.md).
+
+Passive inspection evaluates commissioned initial operations against the message
+capabilities supplied by the caller. It performs no connector or device I/O.
+Numeric inventory is available for HP3497A's bound DVM inputs and the 34980A's
+bound switch channels. Use the registry's execution modes to check how a factory
+can be opened.
+
 
 ## Published baseline and source follow-up
 

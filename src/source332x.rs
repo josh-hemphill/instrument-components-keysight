@@ -86,6 +86,11 @@ fn operations() -> BTreeSet<Operation> {
     .map(Operation::Catalog)
     .collect()
 }
+fn valid_endpoint(endpoint: &Endpoint) -> bool {
+    endpoint.scheme.is_ascii()
+        && endpoint.scheme.trim().eq_ignore_ascii_case("scpi")
+        && !endpoint.address.trim().is_empty()
+}
 impl Factory {
     pub fn new(
         model: Model,
@@ -97,9 +102,7 @@ impl Factory {
         }
         let mut routes = BTreeMap::new();
         for b in bindings {
-            if !b.endpoint.scheme.is_ascii()
-                || !b.endpoint.scheme.trim().eq_ignore_ascii_case("scpi")
-                || b.endpoint.address.trim().is_empty()
+            if !valid_endpoint(&b.endpoint)
                 || b.commissioning != Commissioning::NormalModeOutputProgrammingAuthorized
                 || routes
                     .insert(tx::endpoint_key(&b.endpoint), b.arbitrary_option_002)
@@ -122,6 +125,9 @@ impl Factory {
         self
     }
     fn selected(&self, c: &OpenContext<'_>) -> Result<Core> {
+        if !valid_endpoint(&c.candidate.endpoint) {
+            return Err(bad());
+        }
         let arb = *self
             .routes
             .get(&tx::endpoint_key(&c.candidate.endpoint))

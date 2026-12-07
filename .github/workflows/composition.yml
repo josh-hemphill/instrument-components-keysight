@@ -74,7 +74,7 @@ jobs:
         run: |
           import os,pathlib,subprocess,sys
           if subprocess.check_output(['git','rev-parse','HEAD'],cwd='cohort-validator',text=True).strip()!='e3acab48448cbefc78655221a2af6cfc3c481fc2':raise ValueError('Validator source drift')
-          subprocess.run([sys.executable,'cohort-validator/tools/intake-driver-cohort.py','--lock','validation/sdk-cohort.json','--output',str(pathlib.Path(os.environ['RUNNER_TEMP'])/'sdk-artifact')],check=True)
+          subprocess.run([sys.executable,'cohort-validator/tools/intake-driver-cohort.py','--lock','validation/composition/sdk-cohort.json','--output',str(pathlib.Path(os.environ['RUNNER_TEMP'])/'sdk-artifact')],check=True)
       - name: Verify and install the qualified SDK tool
         shell: python
         run: |

@@ -11,7 +11,7 @@ internal static class NativeMessages
     internal static (string, string) Key(Endpoint endpoint) => (string.Concat(endpoint.Scheme.Trim().Select(c => c is >= 'A' and <= 'Z' ? (char)(c + 32) : c)), endpoint.Address);
     internal static void ValidateEndpoint(Endpoint endpoint)
     {
-        if (!endpoint.Scheme.Trim().Equals("hpib", StringComparison.OrdinalIgnoreCase) || string.IsNullOrWhiteSpace(endpoint.Address))
+        if (endpoint is null || !string.Equals(endpoint.Scheme?.Trim(), "hpib", StringComparison.OrdinalIgnoreCase) || string.IsNullOrWhiteSpace(endpoint.Address))
             throw Error(DriverErrorKind.InvalidArgument, "Nonempty hpib endpoint required");
     }
     internal static void ValidateOpen(DriverOpenContext context, IReadOnlySet<Operation> supported)

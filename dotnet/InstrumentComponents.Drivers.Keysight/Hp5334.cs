@@ -45,9 +45,7 @@ public sealed class Hp5334Factory : IDriverFactory, IScpiFactoryInspection
     private static DriverException Invalid(string message) => new(DriverErrorKind.InvalidArgument, message);
     private static void Validate(DriverOpenContext context)
     {
-        if (!context.Candidate.Endpoint.Scheme.Trim().Equals("hpib", StringComparison.OrdinalIgnoreCase)
-            || string.IsNullOrWhiteSpace(context.Candidate.Endpoint.Address))
-            throw Invalid("HP counter requires a nonempty hpib endpoint");
+        NativeMessages.ValidateEndpoint(context.Candidate.Endpoint);
         if (context.RequiredOperations is { } required && !required.IsSubsetOf(Supported))
             throw new DriverException(DriverErrorKind.UnsupportedOperation, "Required operation unavailable for HP counter");
         if (!Enum.IsDefined(context.Ownership)) throw Invalid("Unknown connection ownership");
