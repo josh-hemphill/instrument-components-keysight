@@ -1,7 +1,9 @@
 //! Compiled hardware-free composition examples. Scripts are synthetic; the
 //! application replaces Script with its commissioned complete-message connector.
 use instrument_api::{catalog::*, *};
-use instrument_driver_keysight::{hp34980 as m, hp3585 as a, qualified_scpi as q};
+use instrument_driver_keysight::{
+    compose_factories, hp34980 as m, hp3585 as a, qualified_scpi as q, sync_factories,
+};
 use instrument_runtime::*;
 use instrument_testkit::*;
 use std::{collections::BTreeSet, sync::Arc};
@@ -62,15 +64,41 @@ pub fn run() -> Result<()> {
         ScriptStep::Query(":FREQ?".into(), Ok("+1.000000E+03".into())),
         ScriptStep::Close(Ok(())),
     ]);
-    let factory = q::Factory::new(
-        q::Model::Agilent33120A,
+    let factory = q::Factory::for_33120a(
         vec![q::Binding {
             endpoint: endpoint("scpi"),
             commissioning: q::Commissioning::ContinuousSine50OhmVppOutputChangesAuthorized,
         }],
         Arc::new(script.clone()),
     )?;
-    let handle = open(Arc::new(factory), "scpi")?;
+    let registry = DriverRegistry::new(compose_factories(
+        sync_factories(Arc::new(script.clone()), &Default::default())?,
+        vec![Arc::new(factory)],
+    )?)?;
+    let candidate = |maker: &str| Candidate {
+        endpoint: endpoint("scpi"),
+        identity: Identity {
+            manufacturer: Some(maker.into()),
+            model: Some("33120A".into()),
+            ..Default::default()
+        },
+    };
+    for maker in ["HP", "Hewlett-Packard", "Agilent Technologies"] {
+        assert_eq!(
+            registry
+                .select(&candidate(maker), &Selection::default())?
+                .driver_id,
+            "keysight.33120a"
+        );
+    }
+    assert_eq!(script.opens(), 0);
+    let handle = registry.open(
+        &candidate("HP"),
+        &Selection::default(),
+        &BTreeSet::new(),
+        ExecutionMode::Sync,
+        ConnectionOwnership::Owned,
+    )?;
     assert_eq!(FunctionGenerator(&handle).read_frequency()?.value, 1000.0);
     handle.close(false)?;
     script.assert_complete()?;

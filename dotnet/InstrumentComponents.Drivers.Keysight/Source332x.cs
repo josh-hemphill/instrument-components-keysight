@@ -8,6 +8,8 @@ public sealed record Source332xBinding(Endpoint Endpoint,Source332xCommissioning
 /// <summary>Explicit source programming. Output enabling and queue clearing are separate requests.</summary>
 public sealed class Source332xFactory:IDriverFactory, IScpiFactoryInspection
 {
+    /// <summary>The finite catalog value that selects the 33210A/33220A high-impedance load setting.</summary>
+    public const double HighImpedanceLoadOhms = 9.9e37;
     private readonly Source332xModel _model;private readonly FrozenDictionary<(string,string),bool> _routes;private readonly IScpiConnector _connector;private readonly IAsyncScpiConnector? _native;
     private static DriverException Bad()=>new(DriverErrorKind.InvalidArgument,"Setting outside model-qualified source contract");
     private static DriverException Parse()=>new(DriverErrorKind.Parse,"Malformed source reply");
@@ -44,7 +46,7 @@ public sealed class Source332xFactory:IDriverFactory, IScpiFactoryInspection
         public IReadOnlySet<Operation> Operations=>Supported;
         public MessageCapabilities Requirements(CatalogOperation op)=>new(op==CatalogOperation.DeviceClear?0:256,ExclusiveSession:true,AddressedClear:op is CatalogOperation.DeviceClear or CatalogOperation.AbortAndReset);
         public void Begin(CatalogRequest request){_unit=null;_period=0;_shape="";}
-        private static MessageStep LoadDbm()=>Query(":OUTP:LOAD?",b=>{var load=QualifiedScpiFactory.Decimal(b);if(load==9.9e37)throw Bad();if(load<1||load>10000)throw Device();return null;});
+        private static MessageStep LoadDbm()=>Query(":OUTP:LOAD?",b=>{var load=QualifiedScpiFactory.Decimal(b);if(load==HighImpedanceLoadOhms)throw Bad();if(load<1||load>10000)throw Device();return null;});
         private void Amplitude(List<MessageStep> s,double value,AmplitudeUnit unit,double? tolerance=null)
         {
             if(!double.IsFinite(value)||unit!=AmplitudeUnit.Dbm&&value<=0)throw Bad();if(unit==AmplitudeUnit.Dbm)s.Add(LoadDbm());s.AddRange([Query(":FUNC?",b=>{if(b=="DC"||b=="USER"&&model==Source332xModel.Agilent33210A&&!arb)throw Bad();if(b is not("SIN" or "SQU" or "RAMP" or "PULS" or "NOIS" or "USER"))throw Parse();return null;}),Exact(":VOLT:UNIT?",UnitToken(unit))]);double? offset=null;s.Add(Query(":VOLT:OFFS?",b=>{offset=Number(b);return null;}));s.AddRange(Bounds(":VOLT",value));s.AddRange([new(":VOLT "+Real(value)+" "+UnitToken(unit)),tolerance is {} error?Query(":VOLT?",b=>{var actual=Number(b);if(unit!=AmplitudeUnit.Dbm&&actual<=0||Math.Abs(actual-value)>error)throw Device();return new CatalogReply.Amplitude(new(actual,unit));}):Realized(":VOLT?",value),Query(":VOLT:OFFS?",b=>Number(b)==offset?null:throw Device())]);
@@ -86,7 +88,13 @@ public sealed class Source332xFactory:IDriverFactory, IScpiFactoryInspection
                 case FunctionGeneratorSetFrequencyRequest p:FrequencySet(s,p.Hz);break;
                 case FunctionGeneratorReadFrequencyRequest:s.AddRange([Query(":FUNC?",b=>{FrequencyRange(b);_shape=b;return null;}),Query(":FREQ?",b=>{var value=Number(b);try{FrequencyIn(_shape,value);}catch(DriverException){throw Device();}return new CatalogReply.Numeric(new(value,Unit.Hertz));})]);break;
                 case FunctionGeneratorSetOffsetRequest p:string? amplitudeUnit=null;double beforeAmplitude=0;s.AddRange([Query(":VOLT:UNIT?",b=>{if(b is not("VPP" or "VRMS" or "DBM"))throw Parse();amplitudeUnit=b;return null;}),Query(":VOLT?",b=>{beforeAmplitude=Number(b);return null;})]);s.AddRange(Setter(":VOLT:OFFS",p.Volts));s.AddRange([Query(":VOLT:UNIT?",b=>{if(b is not("VPP" or "VRMS" or "DBM"))throw Parse();return b==amplitudeUnit?null:throw Device();}),Query(":VOLT?",b=>Number(b)==beforeAmplitude?null:throw Device())]);break;case FunctionGeneratorReadOffsetRequest:s.Add(Numeric(":VOLT:OFFS?",Unit.Volt));break;
-                case FunctionGeneratorSetLoadRequest p:if(p.Ohms<1||p.Ohms>10000)throw Bad();s.AddRange([new(":OUTP:LOAD "+Real(p.Ohms)),Realized(":OUTP:LOAD?",p.Ohms)]);break;
+                case FunctionGeneratorSetLoadRequest p:
+                    if(p.Ohms==HighImpedanceLoadOhms)
+                        s.AddRange([new(":OUTP:LOAD INF"),Query(":OUTP:LOAD?",b=>QualifiedScpiFactory.Decimal(b)==HighImpedanceLoadOhms?null:throw Device())]);
+                    else if(p.Ohms is >=1 and <=10000)
+                        s.AddRange([new(":OUTP:LOAD "+Real(p.Ohms)),Realized(":OUTP:LOAD?",p.Ohms)]);
+                    else throw Bad();
+                    break;
                 case FunctionGeneratorSetWaveformRequest p:var token=p.Waveform switch {Waveform.Sine=>"SIN",Waveform.Square=>"SQU",Waveform.Ramp=>"RAMP",Waveform.Pulse=>"PULS",Waveform.Noise=>"NOIS",Waveform.Dc=>"DC",_=>throw Bad()};s.AddRange([new(":FUNC "+token),Exact(":FUNC?",token)]);break;
                 case FunctionGeneratorSetDutyCycleRequest p:if(p.Percent<20||p.Percent>80)throw Bad();s.AddRange([Exact(":FUNC?","SQU"),Query(":FREQ?",b=>{var f=Number(b);try{FrequencyIn("SQU",f);}catch(DriverException){throw Device();}var low=f<=(model==Source332xModel.Agilent33210A?5e6:1e7);if(p.Percent<(low?20:40)||p.Percent>(low?80:60))throw Bad();return null;})]);s.AddRange(Setter(":FUNC:SQU:DCYC",p.Percent));break;
                 case FunctionGeneratorSetRampSymmetryRequest p:if(p.Percent<0||p.Percent>100)throw Bad();s.Add(Exact(":FUNC?","RAMP"));s.AddRange(Setter(":FUNC:RAMP:SYMM",p.Percent));break;

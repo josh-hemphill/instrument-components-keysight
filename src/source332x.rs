@@ -6,6 +6,10 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     sync::{Arc, Mutex},
 };
+
+/// The finite catalog value that selects the 33210A/33220A high-impedance load setting.
+pub const HIGH_IMPEDANCE_LOAD_OHMS: f64 = 9.9e37;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Model {
     Agilent33210A,
@@ -250,6 +254,7 @@ enum Check {
     OffsetAfter,
     Shape(&'static str),
     LoadDbm,
+    HighImpedanceLoad,
     Period,
     PulseWidth(f64),
     PulseDuty(f64),
@@ -493,13 +498,19 @@ impl Engine for Core {
             }
             FunctionGeneratorReadOffset => s.push(q(":VOLT:OFFS?", Check::Number(Unit::Volt))),
             FunctionGeneratorSetLoad { ohms } => {
-                if !(1.0..=10000.0).contains(ohms) {
+                if *ohms == HIGH_IMPEDANCE_LOAD_OHMS {
+                    s.extend([
+                        Step::Write(":OUTP:LOAD INF".into()),
+                        q(":OUTP:LOAD?", Check::HighImpedanceLoad),
+                    ]);
+                } else if (1.0..=10000.0).contains(ohms) {
+                    s.extend([
+                        Step::Write(format!(":OUTP:LOAD {}", real(*ohms))),
+                        q(":OUTP:LOAD?", Check::Realized(*ohms)),
+                    ]);
+                } else {
                     return Err(bad());
                 }
-                s.extend([
-                    Step::Write(format!(":OUTP:LOAD {}", real(*ohms))),
-                    q(":OUTP:LOAD?", Check::Realized(*ohms)),
-                ]);
             }
             FunctionGeneratorSetWaveform { waveform } => {
                 let token = match waveform {
@@ -758,10 +769,15 @@ impl Engine for Core {
             }
             Check::LoadDbm => {
                 let v = crate::qualified_scpi::decimal(b)?;
-                if v == 9.9e37 {
+                if v == HIGH_IMPEDANCE_LOAD_OHMS {
                     return Err(bad());
                 }
                 if !(1.0..=10000.0).contains(&v) {
+                    return Err(device());
+                }
+            }
+            Check::HighImpedanceLoad => {
+                if crate::qualified_scpi::decimal(b)? != HIGH_IMPEDANCE_LOAD_OHMS {
                     return Err(device());
                 }
             }
