@@ -111,6 +111,12 @@ impl Model {
     }
 }
 impl Factory {
+    /// Register a commissioned HP/Agilent 33120A for continuous sine at 50 ohms and Vpp.
+    /// Configuration writes can change the always-connected output.
+    pub fn for_33120a(bindings: Vec<Binding>, connector: Arc<dyn Connector>) -> Result<Self> {
+        Self::new(Model::Agilent33120A, bindings, connector)
+    }
+
     pub fn new(
         model: Model,
         bindings: Vec<Binding>,

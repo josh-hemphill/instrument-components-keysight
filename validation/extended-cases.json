@@ -17039,6 +17039,462 @@
         }
       ],
       "expectedError": "Parse"
+    },
+    {
+      "id": "keysight.33210a|X|load-high-impedance",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetLoad",
+          "arguments": {
+            "ohms": 9.9e+37
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "write",
+          "message": ":OUTP:LOAD INF"
+        },
+        {
+          "kind": "query",
+          "message": ":OUTP:LOAD?",
+          "response": "+9.900000E+37"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expected": {
+        "kind": "unit"
+      }
+    },
+    {
+      "id": "keysight.33210a|X|load-high-impedance-finite-readback",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetLoad",
+          "arguments": {
+            "ohms": 9.9e+37
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "write",
+          "message": ":OUTP:LOAD INF"
+        },
+        {
+          "kind": "query",
+          "message": ":OUTP:LOAD?",
+          "response": "50"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Device"
+    },
+    {
+      "id": "keysight.33210a|X|load-high-impedance-malformed-readback",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetLoad",
+          "arguments": {
+            "ohms": 9.9e+37
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "write",
+          "message": ":OUTP:LOAD INF"
+        },
+        {
+          "kind": "query",
+          "message": ":OUTP:LOAD?",
+          "response": "not-a-number"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Parse"
+    },
+    {
+      "id": "keysight.33210a|X|load-finite-50-ohm",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetLoad",
+          "arguments": {
+            "ohms": 50
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "write",
+          "message": ":OUTP:LOAD 5.0000000000000000E+01"
+        },
+        {
+          "kind": "query",
+          "message": ":OUTP:LOAD?",
+          "response": "+5.000000E+01"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expected": {
+        "kind": "unit"
+      }
+    },
+    {
+      "id": "keysight.33210a|X|load-outside-finite-range",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetLoad",
+          "arguments": {
+            "ohms": 10001
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "InvalidArgument"
+    },
+    {
+      "id": "keysight.33210a|X|load-other-sentinel",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetLoad",
+          "arguments": {
+            "ohms": 9.91e+37
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "InvalidArgument"
+    },
+    {
+      "id": "keysight.33210a|X|load-high-impedance-refuses-dbm-unit",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetAmplitudeUnit",
+          "arguments": {
+            "amplitude_unit": "Dbm"
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":OUTP:LOAD?",
+          "response": "9.9E+37"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "InvalidArgument"
+    },
+    {
+      "id": "keysight.33210a|X|load-high-impedance-refuses-dbm-amplitude",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorProgramAmplitude",
+          "arguments": {
+            "value": 0,
+            "amplitude_unit": "Dbm",
+            "maximum_error": 0.01
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":OUTP:LOAD?",
+          "response": "9.9E+37"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "InvalidArgument"
+    },
+    {
+      "id": "keysight.33220a|X|load-high-impedance",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetLoad",
+          "arguments": {
+            "ohms": 9.9e+37
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "write",
+          "message": ":OUTP:LOAD INF"
+        },
+        {
+          "kind": "query",
+          "message": ":OUTP:LOAD?",
+          "response": "+9.900000E+37"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expected": {
+        "kind": "unit"
+      }
+    },
+    {
+      "id": "keysight.33220a|X|load-high-impedance-finite-readback",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetLoad",
+          "arguments": {
+            "ohms": 9.9e+37
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "write",
+          "message": ":OUTP:LOAD INF"
+        },
+        {
+          "kind": "query",
+          "message": ":OUTP:LOAD?",
+          "response": "50"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Device"
+    },
+    {
+      "id": "keysight.33220a|X|load-high-impedance-malformed-readback",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetLoad",
+          "arguments": {
+            "ohms": 9.9e+37
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "write",
+          "message": ":OUTP:LOAD INF"
+        },
+        {
+          "kind": "query",
+          "message": ":OUTP:LOAD?",
+          "response": "not-a-number"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Parse"
+    },
+    {
+      "id": "keysight.33220a|X|load-finite-50-ohm",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetLoad",
+          "arguments": {
+            "ohms": 50
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "write",
+          "message": ":OUTP:LOAD 5.0000000000000000E+01"
+        },
+        {
+          "kind": "query",
+          "message": ":OUTP:LOAD?",
+          "response": "+5.000000E+01"
+        },
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expected": {
+        "kind": "unit"
+      }
+    },
+    {
+      "id": "keysight.33220a|X|load-outside-finite-range",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetLoad",
+          "arguments": {
+            "ohms": 10001
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "InvalidArgument"
+    },
+    {
+      "id": "keysight.33220a|X|load-other-sentinel",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetLoad",
+          "arguments": {
+            "ohms": 9.91e+37
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "InvalidArgument"
+    },
+    {
+      "id": "keysight.33220a|X|load-high-impedance-refuses-dbm-unit",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorSetAmplitudeUnit",
+          "arguments": {
+            "amplitude_unit": "Dbm"
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":OUTP:LOAD?",
+          "response": "9.9E+37"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "InvalidArgument"
+    },
+    {
+      "id": "keysight.33220a|X|load-high-impedance-refuses-dbm-amplitude",
+      "calls": [
+        {
+          "operation": "FunctionGeneratorProgramAmplitude",
+          "arguments": {
+            "value": 0,
+            "amplitude_unit": "Dbm",
+            "maximum_error": 0.01
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": "*STB?",
+          "response": "0"
+        },
+        {
+          "kind": "query",
+          "message": ":OUTP:LOAD?",
+          "response": "9.9E+37"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "InvalidArgument"
     }
   ]
 }

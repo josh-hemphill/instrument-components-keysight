@@ -12,6 +12,12 @@ public sealed record QualifiedScpiBinding(Endpoint Endpoint, QualifiedScpiCommis
 /// <summary>Explicit GPIB commissioning; no probing, reset or output changes during open.</summary>
 public sealed class QualifiedScpiFactory : IDriverFactory
 {
+    /// <summary>Register a commissioned HP/Agilent 33120A for continuous sine at 50 ohms and Vpp.</summary>
+    /// <remarks>Configuration writes can change the always-connected output.</remarks>
+    public static QualifiedScpiFactory For33120A(IEnumerable<QualifiedScpiBinding> bindings,
+        IScpiConnector connector, IAsyncScpiConnector? nativeConnector = null)
+        => new(QualifiedScpiModel.Agilent33120A, bindings, connector, nativeConnector);
+
     private readonly QualifiedScpiModel _model;
     private readonly FrozenSet<(string,string)> _routes;
     private readonly FrozenSet<(string,string)> _revision2;

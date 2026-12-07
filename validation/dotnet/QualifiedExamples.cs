@@ -22,9 +22,18 @@ internal static class QualifiedExamples
         script=FixtureScripts.Create([ScriptStep.Query(":FUNC:SHAP?","SIN"),ScriptStep.Query(":OUTP:LOAD?","+5.000000E+01"),ScriptStep.Query(":VOLT:UNIT?","VPP"),
             ScriptStep.Query(":AM:STAT?","0"),ScriptStep.Query(":FM:STAT?","0"),ScriptStep.Query(":BM:STAT?","0"),ScriptStep.Query(":FSK:STAT?","0"),
             ScriptStep.Query(":SWE:STAT?","0"),ScriptStep.Query(":FREQ?","+1.000000E+03"),ScriptStep.Close()]);
-        factory=new(QualifiedScpiModel.Agilent33120A,
+        factory=QualifiedScpiFactory.For33120A(
             [new(Endpoint(),QualifiedScpiCommissioning.ContinuousSine50OhmVppOutputChangesAuthorized)],script);
-        using(var handle=Open(factory)){Require(new FunctionGenerator(handle).ReadFrequency().Value==1000);handle.Close();}
+        var registry=new DriverRegistry(InstrumentComponents.Drivers.Keysight.Drivers.Compose(
+            InstrumentComponents.Drivers.Keysight.Drivers.Factories(script),[factory]));
+        foreach(var maker in new[]{"HP","Hewlett-Packard","Agilent Technologies"})
+            Require(registry.Select(new(Endpoint(),new(maker,"33120A"))).DriverId=="keysight.33120a");
+        Require(script.Opens==0);
+        using(var handle=registry.Open(new(Endpoint(),new("HP","33120A"))))
+        {
+            Require(new FunctionGenerator(handle).ReadFrequency().Value==1000);
+            handle.Close();
+        }
         script.AssertComplete();
 
         script=FixtureScripts.Create(GeneratedDrivers.GeneratedCases.Create().First(c=>c.Id=="keysight.53132a|E|Frequency-channel-1").Script);

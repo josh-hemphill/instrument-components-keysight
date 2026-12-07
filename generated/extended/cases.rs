@@ -3195,5 +3195,137 @@ ScriptStep::Query(":VOLT:OFFS?".into(), Ok("1e-999".into())),
 ScriptStep::Close(Ok(())),
 ],
 expected: None, expected_error: Some(ErrorKind::Parse) },
+CatalogCase { id: "keysight.33210a|X|load-high-impedance", calls: vec![
+CatalogRequest::FunctionGeneratorSetLoad { ohms: 9.9e+37 },
+], script: vec![
+ScriptStep::Query("*STB?".into(), Ok("0".into())),
+ScriptStep::Write(":OUTP:LOAD INF".into()),
+ScriptStep::Query(":OUTP:LOAD?".into(), Ok("+9.900000E+37".into())),
+ScriptStep::Query("*STB?".into(), Ok("0".into())),
+ScriptStep::Close(Ok(())),
+],
+expected: Some(CatalogReply::Unit), expected_error: None },
+CatalogCase { id: "keysight.33210a|X|load-high-impedance-finite-readback", calls: vec![
+CatalogRequest::FunctionGeneratorSetLoad { ohms: 9.9e+37 },
+], script: vec![
+ScriptStep::Query("*STB?".into(), Ok("0".into())),
+ScriptStep::Write(":OUTP:LOAD INF".into()),
+ScriptStep::Query(":OUTP:LOAD?".into(), Ok("50".into())),
+ScriptStep::Close(Ok(())),
+],
+expected: None, expected_error: Some(ErrorKind::Device) },
+CatalogCase { id: "keysight.33210a|X|load-high-impedance-malformed-readback", calls: vec![
+CatalogRequest::FunctionGeneratorSetLoad { ohms: 9.9e+37 },
+], script: vec![
+ScriptStep::Query("*STB?".into(), Ok("0".into())),
+ScriptStep::Write(":OUTP:LOAD INF".into()),
+ScriptStep::Query(":OUTP:LOAD?".into(), Ok("not-a-number".into())),
+ScriptStep::Close(Ok(())),
+],
+expected: None, expected_error: Some(ErrorKind::Parse) },
+CatalogCase { id: "keysight.33210a|X|load-finite-50-ohm", calls: vec![
+CatalogRequest::FunctionGeneratorSetLoad { ohms: 50.0 },
+], script: vec![
+ScriptStep::Query("*STB?".into(), Ok("0".into())),
+ScriptStep::Write(":OUTP:LOAD 5.0000000000000000E+01".into()),
+ScriptStep::Query(":OUTP:LOAD?".into(), Ok("+5.000000E+01".into())),
+ScriptStep::Query("*STB?".into(), Ok("0".into())),
+ScriptStep::Close(Ok(())),
+],
+expected: Some(CatalogReply::Unit), expected_error: None },
+CatalogCase { id: "keysight.33210a|X|load-outside-finite-range", calls: vec![
+CatalogRequest::FunctionGeneratorSetLoad { ohms: 10001.0 },
+], script: vec![
+ScriptStep::Close(Ok(())),
+],
+expected: None, expected_error: Some(ErrorKind::InvalidArgument) },
+CatalogCase { id: "keysight.33210a|X|load-other-sentinel", calls: vec![
+CatalogRequest::FunctionGeneratorSetLoad { ohms: 9.91e+37 },
+], script: vec![
+ScriptStep::Close(Ok(())),
+],
+expected: None, expected_error: Some(ErrorKind::InvalidArgument) },
+CatalogCase { id: "keysight.33210a|X|load-high-impedance-refuses-dbm-unit", calls: vec![
+CatalogRequest::FunctionGeneratorSetAmplitudeUnit { amplitude_unit: AmplitudeUnit::Dbm },
+], script: vec![
+ScriptStep::Query("*STB?".into(), Ok("0".into())),
+ScriptStep::Query(":OUTP:LOAD?".into(), Ok("9.9E+37".into())),
+ScriptStep::Close(Ok(())),
+],
+expected: None, expected_error: Some(ErrorKind::InvalidArgument) },
+CatalogCase { id: "keysight.33210a|X|load-high-impedance-refuses-dbm-amplitude", calls: vec![
+CatalogRequest::FunctionGeneratorProgramAmplitude { value: 0.0, amplitude_unit: AmplitudeUnit::Dbm, maximum_error: 0.01 },
+], script: vec![
+ScriptStep::Query("*STB?".into(), Ok("0".into())),
+ScriptStep::Query(":OUTP:LOAD?".into(), Ok("9.9E+37".into())),
+ScriptStep::Close(Ok(())),
+],
+expected: None, expected_error: Some(ErrorKind::InvalidArgument) },
+CatalogCase { id: "keysight.33220a|X|load-high-impedance", calls: vec![
+CatalogRequest::FunctionGeneratorSetLoad { ohms: 9.9e+37 },
+], script: vec![
+ScriptStep::Query("*STB?".into(), Ok("0".into())),
+ScriptStep::Write(":OUTP:LOAD INF".into()),
+ScriptStep::Query(":OUTP:LOAD?".into(), Ok("+9.900000E+37".into())),
+ScriptStep::Query("*STB?".into(), Ok("0".into())),
+ScriptStep::Close(Ok(())),
+],
+expected: Some(CatalogReply::Unit), expected_error: None },
+CatalogCase { id: "keysight.33220a|X|load-high-impedance-finite-readback", calls: vec![
+CatalogRequest::FunctionGeneratorSetLoad { ohms: 9.9e+37 },
+], script: vec![
+ScriptStep::Query("*STB?".into(), Ok("0".into())),
+ScriptStep::Write(":OUTP:LOAD INF".into()),
+ScriptStep::Query(":OUTP:LOAD?".into(), Ok("50".into())),
+ScriptStep::Close(Ok(())),
+],
+expected: None, expected_error: Some(ErrorKind::Device) },
+CatalogCase { id: "keysight.33220a|X|load-high-impedance-malformed-readback", calls: vec![
+CatalogRequest::FunctionGeneratorSetLoad { ohms: 9.9e+37 },
+], script: vec![
+ScriptStep::Query("*STB?".into(), Ok("0".into())),
+ScriptStep::Write(":OUTP:LOAD INF".into()),
+ScriptStep::Query(":OUTP:LOAD?".into(), Ok("not-a-number".into())),
+ScriptStep::Close(Ok(())),
+],
+expected: None, expected_error: Some(ErrorKind::Parse) },
+CatalogCase { id: "keysight.33220a|X|load-finite-50-ohm", calls: vec![
+CatalogRequest::FunctionGeneratorSetLoad { ohms: 50.0 },
+], script: vec![
+ScriptStep::Query("*STB?".into(), Ok("0".into())),
+ScriptStep::Write(":OUTP:LOAD 5.0000000000000000E+01".into()),
+ScriptStep::Query(":OUTP:LOAD?".into(), Ok("+5.000000E+01".into())),
+ScriptStep::Query("*STB?".into(), Ok("0".into())),
+ScriptStep::Close(Ok(())),
+],
+expected: Some(CatalogReply::Unit), expected_error: None },
+CatalogCase { id: "keysight.33220a|X|load-outside-finite-range", calls: vec![
+CatalogRequest::FunctionGeneratorSetLoad { ohms: 10001.0 },
+], script: vec![
+ScriptStep::Close(Ok(())),
+],
+expected: None, expected_error: Some(ErrorKind::InvalidArgument) },
+CatalogCase { id: "keysight.33220a|X|load-other-sentinel", calls: vec![
+CatalogRequest::FunctionGeneratorSetLoad { ohms: 9.91e+37 },
+], script: vec![
+ScriptStep::Close(Ok(())),
+],
+expected: None, expected_error: Some(ErrorKind::InvalidArgument) },
+CatalogCase { id: "keysight.33220a|X|load-high-impedance-refuses-dbm-unit", calls: vec![
+CatalogRequest::FunctionGeneratorSetAmplitudeUnit { amplitude_unit: AmplitudeUnit::Dbm },
+], script: vec![
+ScriptStep::Query("*STB?".into(), Ok("0".into())),
+ScriptStep::Query(":OUTP:LOAD?".into(), Ok("9.9E+37".into())),
+ScriptStep::Close(Ok(())),
+],
+expected: None, expected_error: Some(ErrorKind::InvalidArgument) },
+CatalogCase { id: "keysight.33220a|X|load-high-impedance-refuses-dbm-amplitude", calls: vec![
+CatalogRequest::FunctionGeneratorProgramAmplitude { value: 0.0, amplitude_unit: AmplitudeUnit::Dbm, maximum_error: 0.01 },
+], script: vec![
+ScriptStep::Query("*STB?".into(), Ok("0".into())),
+ScriptStep::Query(":OUTP:LOAD?".into(), Ok("9.9E+37".into())),
+ScriptStep::Close(Ok(())),
+],
+expected: None, expected_error: Some(ErrorKind::InvalidArgument) },
 ] }
 }

@@ -420,6 +420,7 @@ fn address_admission() -> Result<()> {
 async fn readonly_refusal_health() -> Result<()> {
     for case in extended_cases::cases().into_iter().filter(|c| {
         c.id.contains("|X|guard-")
+            || (c.id.contains("|X|load-") && c.expected_error.is_some())
             || c.id.ends_with("pulse-frequency-edge-drift")
             || c.id.ends_with("burst-immediate-infinite-rejected")
             || c.id.ends_with("burst-gated-source-reject-IMM")

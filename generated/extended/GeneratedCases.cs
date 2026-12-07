@@ -3198,4 +3198,136 @@ new ScriptStep("query", ":VOLT:OFFS?", "1e-999", null),
 new ScriptStep("close", "", "", null),
 },
 null, DriverErrorKind.Parse),
+new CatalogCase("keysight.33210a|X|load-high-impedance", new CatalogRequest[] {
+new FunctionGeneratorSetLoadRequest(9.9e+37),
+}, new ScriptStep[] {
+new ScriptStep("query", "*STB?", "0", null),
+new ScriptStep("write", ":OUTP:LOAD INF", "", null),
+new ScriptStep("query", ":OUTP:LOAD?", "+9.900000E+37", null),
+new ScriptStep("query", "*STB?", "0", null),
+new ScriptStep("close", "", "", null),
+},
+new CatalogReply.Empty()),
+new CatalogCase("keysight.33210a|X|load-high-impedance-finite-readback", new CatalogRequest[] {
+new FunctionGeneratorSetLoadRequest(9.9e+37),
+}, new ScriptStep[] {
+new ScriptStep("query", "*STB?", "0", null),
+new ScriptStep("write", ":OUTP:LOAD INF", "", null),
+new ScriptStep("query", ":OUTP:LOAD?", "50", null),
+new ScriptStep("close", "", "", null),
+},
+null, DriverErrorKind.Device),
+new CatalogCase("keysight.33210a|X|load-high-impedance-malformed-readback", new CatalogRequest[] {
+new FunctionGeneratorSetLoadRequest(9.9e+37),
+}, new ScriptStep[] {
+new ScriptStep("query", "*STB?", "0", null),
+new ScriptStep("write", ":OUTP:LOAD INF", "", null),
+new ScriptStep("query", ":OUTP:LOAD?", "not-a-number", null),
+new ScriptStep("close", "", "", null),
+},
+null, DriverErrorKind.Parse),
+new CatalogCase("keysight.33210a|X|load-finite-50-ohm", new CatalogRequest[] {
+new FunctionGeneratorSetLoadRequest(50.0),
+}, new ScriptStep[] {
+new ScriptStep("query", "*STB?", "0", null),
+new ScriptStep("write", ":OUTP:LOAD 5.0000000000000000E+01", "", null),
+new ScriptStep("query", ":OUTP:LOAD?", "+5.000000E+01", null),
+new ScriptStep("query", "*STB?", "0", null),
+new ScriptStep("close", "", "", null),
+},
+new CatalogReply.Empty()),
+new CatalogCase("keysight.33210a|X|load-outside-finite-range", new CatalogRequest[] {
+new FunctionGeneratorSetLoadRequest(10001.0),
+}, new ScriptStep[] {
+new ScriptStep("close", "", "", null),
+},
+null, DriverErrorKind.InvalidArgument),
+new CatalogCase("keysight.33210a|X|load-other-sentinel", new CatalogRequest[] {
+new FunctionGeneratorSetLoadRequest(9.91e+37),
+}, new ScriptStep[] {
+new ScriptStep("close", "", "", null),
+},
+null, DriverErrorKind.InvalidArgument),
+new CatalogCase("keysight.33210a|X|load-high-impedance-refuses-dbm-unit", new CatalogRequest[] {
+new FunctionGeneratorSetAmplitudeUnitRequest(AmplitudeUnit.Dbm),
+}, new ScriptStep[] {
+new ScriptStep("query", "*STB?", "0", null),
+new ScriptStep("query", ":OUTP:LOAD?", "9.9E+37", null),
+new ScriptStep("close", "", "", null),
+},
+null, DriverErrorKind.InvalidArgument),
+new CatalogCase("keysight.33210a|X|load-high-impedance-refuses-dbm-amplitude", new CatalogRequest[] {
+new FunctionGeneratorProgramAmplitudeRequest(0.0, AmplitudeUnit.Dbm, 0.01),
+}, new ScriptStep[] {
+new ScriptStep("query", "*STB?", "0", null),
+new ScriptStep("query", ":OUTP:LOAD?", "9.9E+37", null),
+new ScriptStep("close", "", "", null),
+},
+null, DriverErrorKind.InvalidArgument),
+new CatalogCase("keysight.33220a|X|load-high-impedance", new CatalogRequest[] {
+new FunctionGeneratorSetLoadRequest(9.9e+37),
+}, new ScriptStep[] {
+new ScriptStep("query", "*STB?", "0", null),
+new ScriptStep("write", ":OUTP:LOAD INF", "", null),
+new ScriptStep("query", ":OUTP:LOAD?", "+9.900000E+37", null),
+new ScriptStep("query", "*STB?", "0", null),
+new ScriptStep("close", "", "", null),
+},
+new CatalogReply.Empty()),
+new CatalogCase("keysight.33220a|X|load-high-impedance-finite-readback", new CatalogRequest[] {
+new FunctionGeneratorSetLoadRequest(9.9e+37),
+}, new ScriptStep[] {
+new ScriptStep("query", "*STB?", "0", null),
+new ScriptStep("write", ":OUTP:LOAD INF", "", null),
+new ScriptStep("query", ":OUTP:LOAD?", "50", null),
+new ScriptStep("close", "", "", null),
+},
+null, DriverErrorKind.Device),
+new CatalogCase("keysight.33220a|X|load-high-impedance-malformed-readback", new CatalogRequest[] {
+new FunctionGeneratorSetLoadRequest(9.9e+37),
+}, new ScriptStep[] {
+new ScriptStep("query", "*STB?", "0", null),
+new ScriptStep("write", ":OUTP:LOAD INF", "", null),
+new ScriptStep("query", ":OUTP:LOAD?", "not-a-number", null),
+new ScriptStep("close", "", "", null),
+},
+null, DriverErrorKind.Parse),
+new CatalogCase("keysight.33220a|X|load-finite-50-ohm", new CatalogRequest[] {
+new FunctionGeneratorSetLoadRequest(50.0),
+}, new ScriptStep[] {
+new ScriptStep("query", "*STB?", "0", null),
+new ScriptStep("write", ":OUTP:LOAD 5.0000000000000000E+01", "", null),
+new ScriptStep("query", ":OUTP:LOAD?", "+5.000000E+01", null),
+new ScriptStep("query", "*STB?", "0", null),
+new ScriptStep("close", "", "", null),
+},
+new CatalogReply.Empty()),
+new CatalogCase("keysight.33220a|X|load-outside-finite-range", new CatalogRequest[] {
+new FunctionGeneratorSetLoadRequest(10001.0),
+}, new ScriptStep[] {
+new ScriptStep("close", "", "", null),
+},
+null, DriverErrorKind.InvalidArgument),
+new CatalogCase("keysight.33220a|X|load-other-sentinel", new CatalogRequest[] {
+new FunctionGeneratorSetLoadRequest(9.91e+37),
+}, new ScriptStep[] {
+new ScriptStep("close", "", "", null),
+},
+null, DriverErrorKind.InvalidArgument),
+new CatalogCase("keysight.33220a|X|load-high-impedance-refuses-dbm-unit", new CatalogRequest[] {
+new FunctionGeneratorSetAmplitudeUnitRequest(AmplitudeUnit.Dbm),
+}, new ScriptStep[] {
+new ScriptStep("query", "*STB?", "0", null),
+new ScriptStep("query", ":OUTP:LOAD?", "9.9E+37", null),
+new ScriptStep("close", "", "", null),
+},
+null, DriverErrorKind.InvalidArgument),
+new CatalogCase("keysight.33220a|X|load-high-impedance-refuses-dbm-amplitude", new CatalogRequest[] {
+new FunctionGeneratorProgramAmplitudeRequest(0.0, AmplitudeUnit.Dbm, 0.01),
+}, new ScriptStep[] {
+new ScriptStep("query", "*STB?", "0", null),
+new ScriptStep("query", ":OUTP:LOAD?", "9.9E+37", null),
+new ScriptStep("close", "", "", null),
+},
+null, DriverErrorKind.InvalidArgument),
 }; }
