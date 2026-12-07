@@ -200,6 +200,19 @@ impl Factory {
         })
     }
 }
+impl instrument_scpi::ScpiFactoryInspection for Factory {
+    fn inspect_operations(
+        &self,
+        context: &OpenContext<'_>,
+        declared: instrument_scpi::MessageCapabilities,
+    ) -> Result<BTreeSet<Operation>> {
+        instrument_scpi::procedural::inspect_operations(
+            &self.selected(context)?,
+            declared,
+            context.required,
+        )
+    }
+}
 impl DriverFactory for Factory {
     fn descriptor(&self) -> DriverDescriptor {
         let (id, model) = self.model.identity();

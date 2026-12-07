@@ -6,7 +6,7 @@ namespace InstrumentComponents.Drivers.Keysight;
 public enum Hp3585Commissioning { Unknown, QualifiedNativeScalarConfirmed, QualifiedNativeTraceNormalModeConfirmed }
 public sealed record Hp3585Binding(Endpoint Endpoint,Hp3585Commissioning Commissioning,TimeSpan? SweepTimeout=null,bool UngatedZeroSpanConfirmed=false);
 /// <summary>Native scalar subset; stored peak selection and selected-point validity are distinct.</summary>
-public sealed partial class Hp3585Factory:IDriverFactory
+public sealed partial class Hp3585Factory:IDriverFactory, IScpiFactoryInspection
 {
     private readonly FrozenDictionary<(string,string),(bool Extended,TimeSpan? Budget,bool Ungated)> _routes;
     private readonly IScpiConnector _connector;
@@ -40,6 +40,10 @@ public sealed partial class Hp3585Factory:IDriverFactory
         if(!_routes.ContainsKey(NativeMessages.Key(context.Candidate.Endpoint)))throw Error(DriverErrorKind.InvalidArgument,"Unbound qualified endpoint");
         if(context.RequiredOperations is{} required&&!required.IsSubsetOf(_routes[NativeMessages.Key(context.Candidate.Endpoint)].Extended?Supported:ScalarSupported))throw Error(DriverErrorKind.UnsupportedOperation,"Required operation outside qualified subset");
         var route=_routes[NativeMessages.Key(context.Candidate.Endpoint)];var core=new Core(route.Extended,route.Budget??_sweepTimeout,route.Ungated);if(context.RequiredOperations is {} selected&&!selected.IsSubsetOf(core.Operations))throw Error(DriverErrorKind.UnsupportedOperation,"Ungated time trace qualification required");return core;
+    }
+    public IReadOnlySet<Operation> InspectOperations(DriverOpenContext context, MessageCapabilities declared)
+    {
+        return MessageOperationInspection.Inspect(Selected(context), declared, context.RequiredOperations);
     }
     public IDeviceBackend Open(DriverOpenContext context){var core=Selected(context);return new MessageDevice(core,_connector.Open(context),context.Ownership);}
     public async ValueTask<IAsyncDeviceBackend> OpenNativeAsync(DriverOpenContext context,CancellationToken cancellationToken=default)

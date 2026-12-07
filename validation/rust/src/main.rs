@@ -1,4 +1,6 @@
 #[cfg(feature = "async")]
+mod controlled_deadline;
+#[cfg(feature = "async")]
 mod extended_proof;
 #[cfg(feature = "async")]
 mod procedure_budget_proof;
@@ -15,6 +17,7 @@ use std::{
     sync::Arc,
 };
 include!("../../../generated/cases.rs");
+mod factory_inspection;
 mod hp_admission_proof;
 #[cfg(feature = "async")]
 mod hp_async_proof;
@@ -211,6 +214,7 @@ fn case_factories(
 
 fn synchronous() -> Result<()> {
     qualified_examples::run()?;
+    factory_inspection::run()?;
     qualified_proof::synchronous()?;
     identities()?;
     hp_counter_proof::synchronous()?;

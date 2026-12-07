@@ -130,6 +130,30 @@ impl Factory {
         Ok(core.clone())
     }
 }
+impl instrument_scpi::ScpiFactoryInspection for Factory {
+    fn inspect_numeric_channels(
+        &self,
+        context: &OpenContext<'_>,
+        declared: instrument_scpi::MessageCapabilities,
+    ) -> Result<Option<instrument_scpi::NumericChannelInventory>> {
+        self.inspect_operations(context, declared)?;
+        instrument_scpi::NumericChannelInventory::new(
+            self.selected(context)?.switches.keys().copied(),
+        )
+        .map(Some)
+    }
+    fn inspect_operations(
+        &self,
+        context: &OpenContext<'_>,
+        declared: instrument_scpi::MessageCapabilities,
+    ) -> Result<BTreeSet<Operation>> {
+        instrument_scpi::procedural::inspect_operations(
+            &self.selected(context)?,
+            declared,
+            context.required,
+        )
+    }
+}
 impl DriverFactory for Factory {
     fn descriptor(&self) -> DriverDescriptor {
         DriverDescriptor {

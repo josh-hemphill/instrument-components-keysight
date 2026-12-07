@@ -6,6 +6,7 @@ using InstrumentComponents.TestKit;
 using InstrumentComponents.Drivers.Keysight;
 using Vendor=InstrumentComponents.Drivers.Keysight.Drivers;
 using Identity=InstrumentComponents.Drivers.DeviceIdentity;
+await FactoryInspectionProof.RunAsync();
 await ProcedureProof.RunAsync();
 await ProcedureBudgetProof.RunAsync();
 await ProcedureDmmProof.RunAsync();

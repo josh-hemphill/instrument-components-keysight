@@ -105,6 +105,29 @@ fn operations() -> BTreeSet<Operation> {
         CatalogOperation::DataAcquisitionMeasureVoltageDc,
     )])
 }
+impl instrument_scpi::ScpiFactoryInspection for Factory {
+    fn inspect_numeric_channels(
+        &self,
+        context: &OpenContext<'_>,
+        declared: instrument_scpi::MessageCapabilities,
+    ) -> Result<Option<instrument_scpi::NumericChannelInventory>> {
+        let core = self.selected(context)?;
+        instrument_scpi::procedural::inspect_operations(&core, declared, context.required)?;
+        instrument_scpi::NumericChannelInventory::new(core.inputs.keys().copied()).map(Some)
+    }
+
+    fn inspect_operations(
+        &self,
+        context: &OpenContext<'_>,
+        declared: instrument_scpi::MessageCapabilities,
+    ) -> Result<BTreeSet<Operation>> {
+        instrument_scpi::procedural::inspect_operations(
+            &self.selected(context)?,
+            declared,
+            context.required,
+        )
+    }
+}
 impl DriverFactory for Factory {
     fn descriptor(&self) -> DriverDescriptor {
         tx::descriptor("keysight.hp3497a", "3497A", operations())

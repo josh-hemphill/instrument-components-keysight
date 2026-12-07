@@ -6,7 +6,7 @@ public enum Source332xModel { Agilent33210A,Agilent33220A }
 public enum Source332xCommissioning {Unknown,NormalModeOutputProgrammingAuthorized}
 public sealed record Source332xBinding(Endpoint Endpoint,Source332xCommissioning Commissioning,bool ArbitraryOption002=false);
 /// <summary>Explicit source programming. Output enabling and queue clearing are separate requests.</summary>
-public sealed class Source332xFactory:IDriverFactory
+public sealed class Source332xFactory:IDriverFactory, IScpiFactoryInspection
 {
     /// <summary>The finite catalog value that selects the 33210A/33220A high-impedance load setting.</summary>
     public const double HighImpedanceLoadOhms = 9.9e37;
@@ -15,15 +15,23 @@ public sealed class Source332xFactory:IDriverFactory
     private static DriverException Parse()=>new(DriverErrorKind.Parse,"Malformed source reply");
     private static DriverException Device()=>new(DriverErrorKind.Device,"Source rejected setting or live guard failed");
     private static readonly IReadOnlySet<Operation> Supported=new[]{Operation.CatalogFunctionGeneratorSetWaveform,Operation.CatalogFunctionGeneratorSetFrequency,Operation.CatalogFunctionGeneratorSetAmplitude,Operation.CatalogFunctionGeneratorProgramAmplitude,Operation.CatalogFunctionGeneratorSetAmplitudeUnit,Operation.CatalogFunctionGeneratorReadAmplitude,Operation.CatalogFunctionGeneratorSetOffset,Operation.CatalogFunctionGeneratorReadOffset,Operation.CatalogFunctionGeneratorReadFrequency,Operation.CatalogFunctionGeneratorSetLoad,Operation.CatalogFunctionGeneratorOutputEnable,Operation.CatalogFunctionGeneratorSetDutyCycle,Operation.CatalogFunctionGeneratorSetPulseWidth,Operation.CatalogFunctionGeneratorSetPulseTransition,Operation.CatalogFunctionGeneratorSetPulseDutyCycle,Operation.CatalogFunctionGeneratorSetPulseHold,Operation.CatalogFunctionGeneratorReadPulseWidth,Operation.CatalogFunctionGeneratorSetRampSymmetry,Operation.CatalogFunctionGeneratorReadRampSymmetry,Operation.CatalogFunctionGeneratorSetSyncOutput,Operation.CatalogFunctionGeneratorSetOutputInverted,Operation.CatalogFunctionGeneratorSetBurstCount,Operation.CatalogFunctionGeneratorSetBurstState,Operation.CatalogFunctionGeneratorSetBurstTriggerSource,Operation.CatalogClearStatus,Operation.CatalogReset,Operation.CatalogQueryIdentity,Operation.CatalogDeviceClear,Operation.CatalogAbortAndReset}.ToFrozenSet();
+    private static bool ValidEndpoint(Endpoint? endpoint) =>
+        endpoint is not null && !string.IsNullOrWhiteSpace(endpoint.Scheme)
+        && endpoint.Scheme.All(char.IsAscii) && endpoint.Scheme.Trim().Equals("scpi",StringComparison.OrdinalIgnoreCase)
+        && !string.IsNullOrWhiteSpace(endpoint.Address);
     public Source332xFactory(Source332xModel model,IEnumerable<Source332xBinding> bindings,IScpiConnector connector,IAsyncScpiConnector? nativeConnector=null)
     {
         ArgumentNullException.ThrowIfNull(bindings);ArgumentNullException.ThrowIfNull(connector);if(!Enum.IsDefined(model))throw Bad();var copy=bindings.Take(4097).ToArray();if(copy.Length is 0 or >4096)throw Bad();var routes=new Dictionary<(string,string),bool>();
-        foreach(var b in copy){if(b is null||b.Endpoint is null||string.IsNullOrWhiteSpace(b.Endpoint.Scheme)||b.Endpoint.Scheme.Any(c=>!char.IsAscii(c))||!b.Endpoint.Scheme.Trim().Equals("scpi",StringComparison.OrdinalIgnoreCase)||string.IsNullOrWhiteSpace(b.Endpoint.Address)||b.Commissioning!=Source332xCommissioning.NormalModeOutputProgrammingAuthorized||!routes.TryAdd(NativeMessages.Key(b.Endpoint),b.ArbitraryOption002))throw Bad();}
+        foreach(var b in copy){if(b is null||!ValidEndpoint(b.Endpoint)||b.Commissioning!=Source332xCommissioning.NormalModeOutputProgrammingAuthorized||!routes.TryAdd(NativeMessages.Key(b.Endpoint),b.ArbitraryOption002))throw Bad();}
         _model=model;_routes=routes.ToFrozenDictionary();_connector=connector;_native=nativeConnector;
     }
     public DriverDescriptor Descriptor {get{var m=_model==Source332xModel.Agilent33210A?"33210A":"33220A";return new("keysight."+m.ToLowerInvariant(),DriverContract.Major,new[]{"Agilent Technologies","Keysight Technologies","Agilent","Keysight"}.Select(a=>new ExactIdentityRule("scpi",a,m)),Supported);}}
     public IReadOnlySet<ExecutionMode> ExecutionModes=>NativeMessages.Modes(_native is not null);
-    private Core Selected(DriverOpenContext c){if(!_routes.TryGetValue(NativeMessages.Key(c.Candidate.Endpoint),out var arb)||!Enum.IsDefined(c.Ownership))throw Bad();if(c.RequiredOperations is {} required&&!required.IsSubsetOf(Supported))throw new DriverException(DriverErrorKind.UnsupportedOperation,"Source operation unavailable");return new(_model,arb);}
+    private Core Selected(DriverOpenContext c){if(!ValidEndpoint(c.Candidate.Endpoint)||!_routes.TryGetValue(NativeMessages.Key(c.Candidate.Endpoint),out var arb)||!Enum.IsDefined(c.Ownership))throw Bad();if(c.RequiredOperations is {} required&&!required.IsSubsetOf(Supported))throw new DriverException(DriverErrorKind.UnsupportedOperation,"Source operation unavailable");return new(_model,arb);}
+    public IReadOnlySet<Operation> InspectOperations(DriverOpenContext context, MessageCapabilities declared)
+    {
+        return MessageOperationInspection.Inspect(Selected(context), declared, context.RequiredOperations);
+    }
     public IDeviceBackend Open(DriverOpenContext c){var core=Selected(c);return new MessageDevice(core,_connector.Open(c),c.Ownership);}
     public async ValueTask<IAsyncDeviceBackend> OpenNativeAsync(DriverOpenContext c,CancellationToken cancellationToken=default){cancellationToken.ThrowIfCancellationRequested();var core=Selected(c);var native=_native??throw new DriverException(DriverErrorKind.UnsupportedExecutionMode,"Native connector not configured");return new AsyncMessageDevice(core,await native.OpenAsync(c,cancellationToken).ConfigureAwait(false),c.Ownership);}
     private static double Number(string body){var v=QualifiedScpiFactory.Decimal(body);if(!double.IsFinite(v)||Math.Abs(v)>=9e36)throw Device();return v;}

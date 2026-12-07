@@ -5,11 +5,12 @@ Input fetching is separate. No device source/project reference enters either
 consumer. Local development artifacts are explicitly distinguished from pinned
 hosted CI artifacts and from public-registry validation.
 """
-import argparse,hashlib,json,os,platform,re,shutil,struct,subprocess,tomllib,zipfile
+import argparse,importlib.util,hashlib,json,os,platform,re,shutil,struct,subprocess,tomllib,zipfile
 from pathlib import Path
 import xml.etree.ElementTree as ET
 from instrument_driver_tools.feeds import prepare,extract,VERSION
 from qualification_logs import execute_logged
+from fixture_staging import stage_csharp_program,stage_csharp_helper,stage_rust_helper
 ROOT=Path(__file__).resolve().parent
 VENDORS=['keysight','keithley','rigol','siglent','tektronix']
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -20,10 +21,17 @@ def source_sha(path):
 def configure_public_registry(env,out,dotnet):
  publicCargo=out/'public-cargo-home';publicCargo.mkdir();env['CARGO_HOME']=str(publicCargo)
  (dotnet/'NuGet.Config').write_text('<configuration><packageSources><clear/><add key="nuget" value="https://api.nuget.org/v3/index.json"/></packageSources></configuration>', encoding='utf-8')
+def audit_driver_dependencies(package,deps):
+ expected={'instrument-api','instrument-scpi'}
+ if package=='instrument-driver-tektronix':expected.add('num-bigint')
+ if set(deps)!=expected:raise ValueError('Driver Rust dependency boundary')
+ for name,value in deps.items():
+  if value!={'version': '=0.4.8' if name=='num-bigint' else '='+VERSION}:raise ValueError('Driver Rust dependency boundary')
+
 def audit_driver_rust(directory,goldens):
  cargo=tomllib.loads((directory/'Cargo.toml').read_text(encoding='utf-8'));package=cargo['package'];deps=cargo.get('dependencies',{})
  if package['version']!=VERSION or package['name'] not in {'instrument-driver-'+v for v in VENDORS}:raise ValueError('Driver Rust identity boundary')
- if set(deps)!={'instrument-api','instrument-scpi'} or any(d.get('version')!='='+VERSION or 'path' in d or 'git' in d for d in deps.values()):raise ValueError('Driver Rust dependency boundary')
+ audit_driver_dependencies(package['name'],deps)
  expected={k for k in goldens if k.startswith('src/') or k=='generated/profiles.rs'}
  members={str(p.relative_to(directory)).replace('\\','/') for p in directory.rglob('*') if p.is_file()}
  metadata={'Cargo.toml','Cargo.toml.orig','Cargo.lock','.cargo_vcs_info.json','README.md','LICENSE-MIT','LICENSE-APACHE'}
@@ -45,7 +53,7 @@ def audit_driver_nuget(archive,name):
    key=n.encode();data=z.read(n);result.update(len(key).to_bytes(8,'big'));result.update(key);result.update(len(data).to_bytes(8,'big'));result.update(data)
   return result.hexdigest()
 def main():
- p=argparse.ArgumentParser(description=__doc__);p.add_argument('--sdk-artifacts',type=Path,required=True);p.add_argument('--driver-artifacts',type=Path,required=True);p.add_argument('--sources',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--framework',choices=['net8.0','net10.0'],required=True);p.add_argument('--development-inputs',action='store_true');p.add_argument('--public-registry',action='store_true',help='Resolve all consumer implementations from public registries with fresh caches; artifacts remain golden/provenance references only');a=p.parse_args()
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument('--cohort-validators',type=Path,required=True);p.add_argument('--sdk-artifacts',type=Path,required=True);p.add_argument('--driver-artifacts',type=Path,required=True);p.add_argument('--sources',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--framework',choices=['net8.0','net10.0'],required=True);p.add_argument('--development-inputs',action='store_true');p.add_argument('--public-registry',action='store_true',help='Resolve all consumer implementations from public registries with fresh caches; artifacts remain golden/provenance references only');a=p.parse_args()
  out=a.output.resolve()
  if out==ROOT or ROOT in out.parents or out in ROOT.parents:raise ValueError('Separate output directory required')
  if out.exists() and any(out.iterdir()):raise ValueError('Empty output directory required')
@@ -54,8 +62,15 @@ def main():
  helpers=lock['qualificationHelpers']
  if lock['version']!=VERSION:raise ValueError('Composition lock/SDK version mismatch')
  if helpers['payloadCommit']!=lock['sdkCommit'] or source_sha(ROOT/'qualification_logs.py')!=helpers['loggerSha256']:raise ValueError('Qualification helper/payload/logger lock mismatch')
- inputs=[]
+ if {row['vendor'] for row in lock['drivers']}!=set(VENDORS) or len(lock['drivers'])!=5:raise ValueError('Require exactly the five declared vendors')
+ validator_path=a.cohort_validators/'tools/validate-driver-cohort.py'
+ cohort=json.loads((ROOT/'device-cohort.json').read_text(encoding='utf-8'))
+ if source_sha(validator_path)!=cohort['validator']['scripts']['validate-driver-cohort.py']:raise ValueError('Consumer dependency validator differs from qualified source')
+ spec=importlib.util.spec_from_file_location('cohort_validation',validator_path);dependency_validation=importlib.util.module_from_spec(spec);spec.loader.exec_module(dependency_validation)
+ consumed_phases={};inputs=[]
  if not a.development_inputs:
+  intake=json.loads((a.driver_artifacts/'intake-receipt.json').read_text(encoding='utf-8'))
+  if intake['cohortSha256']!=sha(a.driver_artifacts/'device-cohort.json') or json.loads((a.driver_artifacts/'device-cohort.json').read_text(encoding='utf-8'))!=cohort:raise ValueError('Device intake descriptor differs')
   provenance=json.loads((a.driver_artifacts/'verified-inputs.json').read_text(encoding='utf-8'))
   if provenance['lockSha256']!=sha(ROOT/'composition-lock.json'):raise ValueError('Input lock mismatch')
  registry=Path(feed['cargoRegistry']);nuget=Path(feed['nugetFeed'])
@@ -64,7 +79,7 @@ def main():
   for file,expected in entry['goldenFiles'].items():
    if source_sha(source/file)!=expected:raise ValueError('Golden source hash mismatch: '+vendor+'/'+file)
   record=json.loads((artifact/'packages.json').read_text(encoding='utf-8'));expected={'instrument-driver-'+vendor:'crate','InstrumentComponents.Drivers.'+vendor.title():'nupkg'}
-  if record['mode']!='pinned-sdk-artifact-bootstrap' or {r['package'] for r in record['driverPackages']}!=set(expected):raise ValueError('Unexpected driver package proof')
+  if record['mode']!='pinned-sdk-artifact-bootstrap' or record['sdkPackages']!=feed['packages'] or {r['package'] for r in record['driverPackages']}!=set(expected):raise ValueError('Unexpected driver package proof or common SDK cohort')
   for row in record['driverPackages']:
    found=list(artifact.rglob(row['file']))
    if len(found)!=1 or sha(found[0])!=row['sha256']:raise ValueError('Package hash mismatch')
@@ -72,7 +87,7 @@ def main():
    if archive.name!=row['package']+'-'+VERSION+'.crate' and archive.name!=row['package']+'.'+VERSION+'.nupkg':raise ValueError('Unexpected version')
    if archive.suffix=='.crate':
     extract(archive,registry);directory=registry/(row['package']+'-'+VERSION);cargo=tomllib.loads((directory/'Cargo.toml').read_text(encoding='utf-8'));deps=cargo.get('dependencies',{})
-    if set(deps)!={'instrument-api','instrument-scpi'} or any(d.get('version')!='='+VERSION or 'path' in d or 'git' in d for d in deps.values()):raise ValueError('Driver Rust dependency boundary')
+    audit_driver_dependencies(cargo['package']['name'],deps)
     audit_driver_rust(directory,entry['goldenFiles'])
     files={str(f.relative_to(directory)).replace('\\','/'):sha(f) for f in directory.rglob('*') if f.is_file()}
     (directory/'.cargo-checksum.json').write_text(json.dumps(dict(files=files,package=row['sha256'])), encoding='utf-8')
@@ -93,27 +108,31 @@ def main():
   (rust/'src'/ (vendor+'.rs')).write_text(text, encoding='utf-8');shutil.copy2(source/'generated/cases.rs',rust/'generated'/(vendor+'-cases.rs'))
   extended=source/'generated/extended/cases.rs'
   if extended.exists():shutil.copy2(extended,rust/'generated'/(vendor+'-extended-cases.rs'))
+  procedure=source/'generated/procedure/cases.rs'
+  if procedure.exists():shutil.copy2(procedure,rust/'generated'/(vendor+'-procedure-cases.rs'))
   gaps=source/'generated/gaps/cases.rs'
   if gaps.exists():shutil.copy2(gaps,rust/'generated'/(vendor+'-gap-cases.rs'))
   helpers=rust/'src'/vendor;helpers.mkdir()
   for file in sorted((source/'validation/rust/src').rglob('*.rs')):
    if file.name=='main.rs':continue
    target=helpers/file.relative_to(source/'validation/rust/src');target.parent.mkdir(parents=True,exist_ok=True)
-   target.write_text(file.read_text(encoding='utf-8').replace('crate::','crate::'+vendor+'::').replace('../../../generated/extended/cases.rs','../../generated/'+vendor+'-extended-cases.rs').replace('../../../generated/gaps/cases.rs','../../generated/'+vendor+'-gap-cases.rs'), encoding='utf-8')
-  text=(source/'validation/dotnet/Program.cs').read_text(encoding='utf-8').replace('await Proof.Run();','namespace CompositionProof.'+name+';').replace('await ExtendedProof.RunAsync();','').replace('GeneratedDrivers.','Generated'+name+'.').replace('ExtendedDrivers.','Extended'+name+'.').replace('GapDrivers.','Gap'+name+'.')
+   target.write_text(stage_rust_helper(file.read_text(encoding='utf-8'),vendor),encoding='utf-8')
+  text=stage_csharp_program((source/'validation/dotnet/Program.cs').read_text(encoding='utf-8'),vendor)
   (dotnet/(name+'Proof.cs')).write_text(text, encoding='utf-8')
   for file in sorted((source/'validation/dotnet').rglob('*.cs')):
    if file==source/'validation/dotnet/Program.cs' or {'obj','bin'} & set(file.parts):continue
    target=dotnet/name/file.relative_to(source/'validation/dotnet');target.parent.mkdir(parents=True,exist_ok=True)
-   target.write_text('namespace CompositionProof.'+name+';\n'+file.read_text(encoding='utf-8').replace('GeneratedDrivers.','Generated'+name+'.').replace('ExtendedDrivers.','Extended'+name+'.').replace('GapDrivers.','Gap'+name+'.'), encoding='utf-8')
+   target.write_text(stage_csharp_helper(file.read_text(encoding='utf-8'),vendor),encoding='utf-8')
   (dotnet/(name+'Cases.cs')).write_text((source/'generated/GeneratedCases.cs').read_text(encoding='utf-8').replace('namespace GeneratedDrivers','namespace Generated'+name), encoding='utf-8')
   extended=source/'generated/extended/GeneratedCases.cs'
   if extended.exists():(dotnet/(name+'ExtendedCases.cs')).write_text(extended.read_text(encoding='utf-8').replace('namespace ExtendedDrivers','namespace Extended'+name),encoding='utf-8')
+  procedure=source/'generated/procedure/GeneratedCases.cs'
+  if procedure.exists():(dotnet/(name+'ProcedureCases.cs')).write_text(procedure.read_text(encoding='utf-8').replace('namespace ProcedureDrivers','namespace Procedure'+name),encoding='utf-8')
   gaps=source/'generated/gaps/GeneratedCases.cs'
   if gaps.exists():(dotnet/(name+'GapCases.cs')).write_text(gaps.read_text(encoding='utf-8').replace('namespace GapDrivers','namespace Gap'+name),encoding='utf-8')
  names=['instrument-components','instrument-api','instrument-runtime','instrument-scpi','instrument-testkit']+['instrument-driver-'+v for v in VENDORS]
  manifest='[package]\nname="all-device-composition"\nversion="0.0.0"\nedition="2021"\npublish=false\n[workspace]\n[dependencies]\n'+''.join(n+'="='+VERSION+'"\n' for n in names)+'tokio={version="1",features=["rt","macros","time","sync"],optional=true}\n[features]\ndefault=[]\nasync=['+','.join(json.dumps(n+'/async') for n in names)+',"dep:tokio"]\n';manifest+='[profile.release.package.all-device-composition]\nopt-level=0\n';(rust/'Cargo.toml').write_text(manifest, encoding='utf-8')
- template=(a.sources/'keysight/validation/dotnet/DriverProof.csproj').read_text(encoding='utf-8');template=template[:template.index('<ItemGroup>')]+'<ItemGroup>'+''.join('<PackageReference Include="'+n+'" Version="['+VERSION+']"/>' for n in ['InstrumentComponents','InstrumentComponents.Runtime','InstrumentComponents.TestKit']+['InstrumentComponents.Drivers.'+v.title() for v in VENDORS])+'</ItemGroup></Project>';(dotnet/'Composition.csproj').write_text(template.replace('net8.0',a.framework), encoding='utf-8')
+ template=(a.sources/'keysight/validation/dotnet/DriverProof.csproj').read_text(encoding='utf-8');template=template[:template.index('<ItemGroup>')]+'<PropertyGroup><RestorePackagesWithLockFile>true</RestorePackagesWithLockFile></PropertyGroup><ItemGroup>'+''.join('<PackageReference Include="'+n+'" Version="['+VERSION+']"/>' for n in ['InstrumentComponents','InstrumentComponents.Runtime','InstrumentComponents.TestKit']+['InstrumentComponents.Drivers.'+v.title() for v in VENDORS])+'</ItemGroup></Project>';(dotnet/'Composition.csproj').write_text(template.replace('net8.0',a.framework), encoding='utf-8')
  shutil.copy2(feed['nugetConfig'],dotnet/'NuGet.Config')
  env=dict(os.environ,CARGO_HOME=feed['CARGO_HOME'],CARGO_TARGET_DIR=str(out/'cargo-target'),NUGET_PACKAGES=str(out/'nuget-cache'),NUGET_HTTP_CACHE_PATH=str(out/'nuget-http-cache'),DOTNET_CLI_HOME=str(out/'dotnet-home'),DOTNET_NOLOGO='1',DOTNET_CLI_TELEMETRY_OPTOUT='1');records=[];publicPackages=[]
  if a.public_registry:
@@ -126,10 +145,22 @@ def main():
   if (phase['exitCode']==0 or any(not re.search(r'\berror '+code+r'\b',combined) for code in ['IL2026','IL3050'])) if negative else (phase['exitCode']!=0 or re.search(r'\bwarning IL\d+\b',combined,re.I)):raise ValueError(name+' failed:\n'+combined[-10000:])
   return text
 
+ expected=dict(feed['packages']);expected.update({r['package']:r['sha256'] for r in inputs})
+ rust_expected={name:expected[name] for name in names};origins={}
+ archives=[*a.sdk_artifacts.rglob('*.crate'),*a.driver_artifacts.rglob('*.crate')]
+ for name,digest in rust_expected.items():
+  matches=[p for p in archives if p.name==name+'-'+VERSION+'.crate' and sha(p)==digest]
+  if len(matches)!=1:raise ValueError('Missing/ambiguous original composition crate: '+name)
+  origins[name]=dependency_validation.original_crate(matches[0])
  for feature in [[],['--features','async']]:
-  tag='async' if feature else 'default';run('rust-'+tag,['cargo','run']+cargoOffline+['--release']+feature,rust);run('rust-'+tag+'-clippy',['cargo','clippy']+cargoOffline+['--release']+feature+['--','-D','warnings'],rust)
-  metadata=json.loads(run('rust-'+tag+'-metadata',['cargo','metadata']+cargoOffline+['--format-version','1']+feature,rust,structured_output=True))
+  tag='async' if feature else 'default'
+  run('rust-'+tag+'-resolve',['cargo','metadata']+cargoOffline+['--format-version','1']+feature,rust,structured_output=True)
+  metadata=json.loads(run('rust-'+tag+'-metadata',['cargo','metadata']+cargoOffline+['--locked','--format-version','1']+feature,rust,structured_output=True))
   if any(p['name'] in names and not (p.get('source') or '').startswith('registry+') for p in metadata['packages']):raise ValueError('Source implementation leaked into app')
+  if not a.public_registry:consumed_phases['rust-'+tag]=dependency_validation.cargo_sources(metadata,rust/'Cargo.lock',registry,rust_expected,'driver',False,origins)
+  run('rust-'+tag,['cargo','run']+cargoOffline+['--locked','--release']+feature,rust);run('rust-'+tag+'-clippy',['cargo','clippy']+cargoOffline+['--locked','--release']+feature+['--','-D','warnings'],rust)
+  if not a.public_registry and consumed_phases['rust-'+tag]!=dependency_validation.cargo_sources(metadata,rust/'Cargo.lock',registry,rust_expected,'driver',False,origins):raise ValueError('Composition inputs changed during execution')
+  shutil.copy2(rust/'Cargo.lock',out/('rust-'+tag+'.Cargo.lock'))
  if a.public_registry:
   lockData=tomllib.loads((rust/'Cargo.lock').read_text(encoding='utf-8'))
   for package in lockData['package']:
@@ -142,7 +173,13 @@ def main():
      inspected=out/'public-inspected'/vendor;extract(archives[0],inspected);directory=inspected/(package['name']+'-'+package['version'])
      audit_driver_rust(directory,entry['goldenFiles'])
     publicPackages.append(dict(ecosystem='Cargo',name=package['name'],version=package['version'],archiveSha256=sha(archives[0]),registryChecksum=package['checksum']))
- rid='win-x64' if os.name=='nt' else 'linux-x64';native=out/'native';publish=['dotnet','publish','Composition.csproj','-c','Release','-r',rid,'--self-contained','true','-o',native,'--configfile',dotnet/'NuGet.Config'];run('native-publish',publish,dotnet)
+ rid='win-x64' if os.name=='nt' else 'linux-x64';native=out/'native'
+ run('nuget-restore',['dotnet','restore','Composition.csproj','-r',rid,'--configfile',dotnet/'NuGet.Config'],dotnet)
+ required_nuget={'InstrumentComponents','InstrumentComponents.Abstractions','InstrumentComponents.Runtime','InstrumentComponents.Scpi','InstrumentComponents.TestKit'}|{'InstrumentComponents.Drivers.'+v.title() for v in VENDORS}
+ if not a.public_registry:consumed_phases['nuget']=dependency_validation.nuget_assets(dotnet/'obj/project.assets.json',Path(env['NUGET_PACKAGES']),expected,'',False,required_nuget)
+ publish=['dotnet','publish','Composition.csproj','-c','Release','-r',rid,'--self-contained','true','-o',native,'--no-restore'];run('native-publish',publish,dotnet)
+ if not a.public_registry and consumed_phases['nuget']!=dependency_validation.nuget_assets(dotnet/'obj/project.assets.json',Path(env['NUGET_PACKAGES']),expected,'',False,required_nuget):raise ValueError('NuGet composition inputs changed during publish')
+ shutil.copy2(dotnet/'packages.lock.json',out/'packages.lock.json');shutil.copy2(dotnet/'obj/project.assets.json',out/'project.assets.json')
  assets=json.loads((dotnet/'obj/project.assets.json').read_text(encoding='utf-8'))
  if any(v['type']!='package' for v in assets['libraries'].values()):raise ValueError('ProjectReference in app')
  if a.public_registry:
@@ -174,6 +211,6 @@ def main():
  with (dotnet/'Program.cs').open('a', encoding='utf-8') as stream:stream.write('\ninternal static class WarningProbe{[System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("intentional gate")][System.Diagnostics.CodeAnalysis.RequiresDynamicCode("intentional AOT gate")]internal static void Trigger(){} internal static void Run()=>Trigger();}\n')
  path=dotnet/'Program.cs';path.write_text(path.read_text(encoding='utf-8').replace('await Composition.Run();','WarningProbe.Run();await Composition.Run();'), encoding='utf-8');negativePublish=list(publish);negativePublish[negativePublish.index('-o')+1]=out/'warning-native';run('negative-native-warning',negativePublish,dotnet,negative=True)
  if sha(binary)!=executedBinarySha256:raise ValueError('Negative probe changed executed binary')
- (out/'composition.json').write_text(json.dumps(dict(helperSourceCommit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(), loggerSha256=sha(ROOT/'qualification_logs.py'), mode='public-registry' if a.public_registry else 'local-bootstrap-development' if a.development_inputs else 'pinned-ci-artifact-bootstrap',lockSha256=sha(ROOT/'composition-lock.json'),rid=rid,framework=a.framework,nativeExecuted=True,sha256=executedBinarySha256,referenceArtifactInputs=inputs,consumedPublicPackages=publicPackages,sdkArtifactHashes=feed['packages'],consumerFiles=consumerFiles,negativeProbeProgramSha256=sha(dotnet/'Program.cs'),hardwareValidated=False),indent=2)+'\n', encoding='utf-8')
+ (out/'composition.json').write_text(json.dumps(dict(helperSourceCommit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(), loggerSha256=sha(ROOT/'qualification_logs.py'), mode='public-registry' if a.public_registry else 'local-bootstrap-development' if a.development_inputs else 'pinned-ci-artifact-bootstrap',lockSha256=sha(ROOT/'composition-lock.json'),rid=rid,framework=a.framework,nativeExecuted=True,sha256=executedBinarySha256,deviceCohortSha256=source_sha(ROOT/'device-cohort.json'),deviceIntakeReceiptSha256=sha(a.driver_artifacts/'intake-receipt.json') if not a.development_inputs else None,consumedPhases=consumed_phases,referenceArtifactInputs=inputs,consumedPublicPackages=publicPackages,sdkArtifactHashes=feed['packages'],consumerFiles=consumerFiles,negativeProbeProgramSha256=sha(dotnet/'Program.cs'),hardwareValidated=False),indent=2)+'\n', encoding='utf-8')
  print('PASS static all-five app; '+('public-registry package execution; physical evidence remains unverified' if a.public_registry else 'bootstrap evidence only, not public registry or hardware evidence'),flush=True)
 if __name__=='__main__':main()

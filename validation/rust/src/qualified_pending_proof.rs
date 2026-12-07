@@ -1,6 +1,7 @@
 //! Real pending host IO behind the actual new factories; no device progress or hardware.
 use crate::{generated_cases, qualified_fixture};
 use instrument_api::{catalog::*, *};
+use instrument_driver_keysight::source332x;
 use instrument_runtime::*;
 use instrument_scpi::*;
 use instrument_testkit::*;
@@ -13,10 +14,9 @@ use std::{
         Arc,
     },
     task::{Context, Poll, Waker},
-    time::{Duration, Instant},
 };
 
-const SCOPES: [(&str, Option<&str>); 8] = [
+const SCOPES: [(&str, Option<&str>); 10] = [
     ("keysight.34401a|E|VoltageDc-auto", None),
     (
         "keysight.33120a|E|read-frequency",
@@ -46,10 +46,19 @@ const SCOPES: [(&str, Option<&str>); 8] = [
         "keysight.34980a|E|34950a-read-29-0",
         Some("keysight.34980a|E|34950a-write-61-0"),
     ),
+    (
+        "keysight.33210a|X|load-high-impedance",
+        Some("keysight.33210a|X|load-high-impedance"),
+    ),
+    (
+        "keysight.33220a|X|load-high-impedance",
+        Some("keysight.33220a|X|load-high-impedance"),
+    ),
 ];
 fn cases() -> std::collections::BTreeMap<&'static str, CatalogCase> {
     generated_cases::cases()
         .into_iter()
+        .chain(crate::extended_proof::extended_cases::cases())
         .map(|c| (c.id, c))
         .collect()
 }
@@ -73,8 +82,32 @@ fn selection(id: &str) -> Selection {
         ..Selection::default()
     }
 }
+fn factory(id: &str, host: &Host) -> Result<Arc<dyn DriverFactory>> {
+    if let Some(factory) = qualified_fixture::factory(id, host, true)? {
+        return Ok(factory);
+    }
+    let model = match id.split('|').next() {
+        Some("keysight.33210a") => source332x::Model::Agilent33210A,
+        Some("keysight.33220a") => source332x::Model::Agilent33220A,
+        _ => panic!("Missing pending-operation factory {id}"),
+    };
+    let host = Arc::new(host.clone());
+    Ok(Arc::new(
+        source332x::Factory::new(
+            model,
+            vec![source332x::Binding {
+                endpoint: candidate(id).endpoint,
+                commissioning: source332x::Commissioning::NormalModeOutputProgrammingAuthorized,
+                arbitrary_option_002: false,
+            }],
+            host.clone(),
+        )?
+        .with_native_connector(host),
+    ))
+}
 #[derive(Clone)]
 struct Host {
+    expiry: crate::controlled_deadline::ControlledDeadline,
     script: Script,
     pending_at: usize,
     pending_message: String,
@@ -127,6 +160,7 @@ impl Host {
             prefix.push(ScriptStep::Close(Ok(())));
         }
         Self {
+            expiry: Default::default(),
             script: crate::trusted_script(prefix),
             pending_at,
             pending_message,
@@ -152,20 +186,21 @@ impl Host {
     fn sync_pending(&self) -> Result<String> {
         self.active.fetch_add(1, Ordering::SeqCst);
         let _guard = Active(self.active.clone());
-        let (_sender, receiver) = std::sync::mpsc::channel::<String>();
-        receiver
-            .recv_timeout(Duration::from_millis(20))
-            .map_err(|_| DriverError::new(ErrorKind::Timeout, "Independent pending-host deadline"))
+        self.expiry.wait();
+        Err(DriverError::new(
+            ErrorKind::Timeout,
+            "Independent pending-host deadline",
+        ))
     }
     async fn pending(&self) -> Result<String> {
         self.active.fetch_add(1, Ordering::SeqCst);
         let _guard = Active(self.active.clone());
         if self.deadline {
-            tokio::time::timeout(Duration::from_millis(20), std::future::pending::<String>())
-                .await
-                .map_err(|_| {
-                    DriverError::new(ErrorKind::Timeout, "Independent pending-host deadline")
-                })
+            self.expiry.wait_async().await;
+            Err(DriverError::new(
+                ErrorKind::Timeout,
+                "Independent pending-host deadline",
+            ))
         } else {
             std::future::poll_fn(|_| {
                 if self.release.load(Ordering::SeqCst) {
@@ -288,7 +323,7 @@ pub async fn run() -> Result<()> {
             for ownership in [ConnectionOwnership::Owned, ConnectionOwnership::Borrowed] {
                 let owned = ownership == ConnectionOwnership::Owned;
                 let host = Host::new(case, write, owned, false, true, None);
-                let f = qualified_fixture::factory(id, &host, true)?.unwrap();
+                let f = factory(id, &host)?;
                 let registry = DriverRegistry::new(vec![f])?;
                 let handle = registry
                     .open_native(&candidate(id), &selection(id), &BTreeSet::new(), ownership)
@@ -313,9 +348,8 @@ pub async fn run() -> Result<()> {
             }
             for native in [false, true] {
                 let host = Host::new(case, write, true, true, native, None);
-                let f = qualified_fixture::factory(id, &host, true)?.unwrap();
+                let f = factory(id, &host)?;
                 let registry = DriverRegistry::new(vec![f])?;
-                let started = Instant::now();
                 if native {
                     let handle = registry
                         .open_native(
@@ -325,6 +359,9 @@ pub async fn run() -> Result<()> {
                             ConnectionOwnership::Owned,
                         )
                         .await?;
+                    let controller = host
+                        .expiry
+                        .start(format!("Qualified id={id} native={native} write={write}"));
                     assert_eq!(
                         handle.invoke_async(request.clone()).await.unwrap_err().kind,
                         ErrorKind::Timeout
@@ -332,6 +369,12 @@ pub async fn run() -> Result<()> {
                     assert_eq!(
                         handle.invoke_async(request.clone()).await.unwrap_err().kind,
                         ErrorKind::SessionNeedsRecovery
+                    );
+                    host.expiry.join(controller);
+                    assert_eq!(
+                        host.active.load(Ordering::SeqCst),
+                        0,
+                        "Provider active before close"
                     );
                     handle.close(false).await?;
                 } else {
@@ -342,6 +385,9 @@ pub async fn run() -> Result<()> {
                         ExecutionMode::Sync,
                         ConnectionOwnership::Owned,
                     )?;
+                    let controller = host
+                        .expiry
+                        .start(format!("Qualified id={id} native={native} write={write}"));
                     assert_eq!(
                         handle.invoke(request.clone()).unwrap_err().kind,
                         ErrorKind::Timeout
@@ -350,12 +396,14 @@ pub async fn run() -> Result<()> {
                         handle.invoke(request.clone()).unwrap_err().kind,
                         ErrorKind::SessionNeedsRecovery
                     );
+                    host.expiry.join(controller);
+                    assert_eq!(
+                        host.active.load(Ordering::SeqCst),
+                        0,
+                        "Provider active before close"
+                    );
                     handle.close(false)?;
                 }
-                assert!(
-                    started.elapsed() >= Duration::from_millis(15)
-                        && started.elapsed() < Duration::from_secs(5)
-                );
                 assert_eq!(host.calls.load(Ordering::SeqCst), host.pending_at + 1);
                 assert_eq!(host.active.load(Ordering::SeqCst), 0);
                 host.script.assert_complete()?;
@@ -371,7 +419,7 @@ pub async fn run() -> Result<()> {
             first
         };
         let host = Host::new(first, false, true, false, true, Some(second));
-        let f = qualified_fixture::factory(read_id, &host, true)?.unwrap();
+        let f = factory(read_id, &host)?;
         let registry = DriverRegistry::new(vec![f])?;
         let handle = registry
             .open_native(
@@ -399,6 +447,7 @@ pub async fn run() -> Result<()> {
         assert_eq!(host.active.load(Ordering::SeqCst), 0);
         assert_eq!(host.script.closes(), 1);
     }
+    println!("PASS 33210A and 33220A pending high-Z write and final status");
     println!("PASS all eight Agilent items: actual pending native reads/writes, independent sync/native deadlines, abandonment cleanup, owned/borrowed lifetime and whole-operation/sibling-view serialization");
     Ok(())
 }

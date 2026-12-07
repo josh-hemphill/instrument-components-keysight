@@ -12,7 +12,7 @@ public enum Hp5334Model { Hp5334A, Hp5334B }
 public enum Hp5334Commissioning { Unknown, Ciil, NativeInternalGatingConfirmed }
 
 /// <summary>Native HP counter factory. Open sends no commands. See spec/legacy/HP5334A.md and HP5334B.md.</summary>
-public sealed class Hp5334Factory : IDriverFactory
+public sealed class Hp5334Factory : IDriverFactory, IScpiFactoryInspection
 {
     private readonly Hp5334Model _model;
     private readonly IScpiConnector _connector;
@@ -45,14 +45,17 @@ public sealed class Hp5334Factory : IDriverFactory
     private static DriverException Invalid(string message) => new(DriverErrorKind.InvalidArgument, message);
     private static void Validate(DriverOpenContext context)
     {
-        if (!context.Candidate.Endpoint.Scheme.Trim().Equals("hpib", StringComparison.OrdinalIgnoreCase)
-            || string.IsNullOrWhiteSpace(context.Candidate.Endpoint.Address))
-            throw Invalid("HP counter requires a nonempty hpib endpoint");
+        NativeMessages.ValidateEndpoint(context.Candidate.Endpoint);
         if (context.RequiredOperations is { } required && !required.IsSubsetOf(Supported))
             throw new DriverException(DriverErrorKind.UnsupportedOperation, "Required operation unavailable for HP counter");
         if (!Enum.IsDefined(context.Ownership)) throw Invalid("Unknown connection ownership");
     }
 
+    public IReadOnlySet<Operation> InspectOperations(DriverOpenContext context, MessageCapabilities declared)
+    {
+        Validate(context);
+        return MessageOperationInspection.Inspect(new Core(_model), declared, context.RequiredOperations);
+    }
     public IDeviceBackend Open(DriverOpenContext context)
     {
         Validate(context);

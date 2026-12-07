@@ -13,7 +13,7 @@ public sealed record Hp3497Configuration(bool Option001, bool NormalDvmRoutingCo
 public sealed record Hp3497Binding(Endpoint Endpoint, Hp3497Configuration Configuration);
 
 /// <summary>Explicit HP3497A Option001 inventory. No probing; see spec/legacy/HP3497A.md.</summary>
-public sealed class Hp3497Factory : IDriverFactory
+public sealed class Hp3497Factory : IDriverFactory, IScpiFactoryInspection
 {
     private static readonly FrozenSet<Operation> Supported = new[] { Operation.CatalogDataAcquisitionMeasureVoltageDc }.ToFrozenSet();
     private readonly FrozenDictionary<(string, string), FrozenDictionary<uint, byte>> _routes;
@@ -51,9 +51,20 @@ public sealed class Hp3497Factory : IDriverFactory
     public IReadOnlySet<ExecutionMode> ExecutionModes => NativeMessages.Modes(_native is not null);
     private Core Select(DriverOpenContext context)
     {
-        NativeMessages.ValidateOpen(context, Supported);
+        NativeMessages.ValidateEndpoint(context.Candidate.Endpoint);
         if (!_routes.TryGetValue(NativeMessages.Key(context.Candidate.Endpoint), out var inputs)) throw Invalid();
+        NativeMessages.ValidateOpen(context, Supported);
         return new Core(inputs);
+    }
+    public IReadOnlySet<Operation> InspectOperations(DriverOpenContext context, MessageCapabilities declared)
+    {
+        return MessageOperationInspection.Inspect(Select(context), declared, context.RequiredOperations);
+    }
+    public NumericChannelInventory InspectNumericChannels(DriverOpenContext context, MessageCapabilities declared)
+    {
+        var core = Select(context);
+        _ = MessageOperationInspection.Inspect(core, declared, context.RequiredOperations);
+        return core.NumericChannels();
     }
     public IDeviceBackend Open(DriverOpenContext context) { var core = Select(context); return new MessageDevice(core, _connector.Open(context), context.Ownership); }
     public async ValueTask<IAsyncDeviceBackend> OpenNativeAsync(DriverOpenContext context, CancellationToken cancellationToken = default)
@@ -66,6 +77,7 @@ public sealed class Hp3497Factory : IDriverFactory
     private sealed class Core(FrozenDictionary<uint, byte> inputs) : IMessageEngine
     {
         public IReadOnlySet<Operation> Operations => Supported;
+        internal NumericChannelInventory NumericChannels() => new(inputs.Keys);
         public IReadOnlyList<MessageStep> Prepare(CatalogRequest request)
         {
             if (request is not DataAcquisitionMeasureVoltageDcRequest measure) throw NativeMessages.Error(DriverErrorKind.UnsupportedOperation, "Only scalar DC acquisition supported");
