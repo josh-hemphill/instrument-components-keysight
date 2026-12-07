@@ -240,6 +240,31 @@ bound empty-output inventory may also compose the standard no-op shutdown plan;
 that is not device shutdown or a claim about undeclared auxiliary outputs.
 
 
+## Source follow-up for 332x high-impedance load and 33120A registration
+
+For a commissioned 33210A or 33220A, pass `Source332xFactory.HighImpedanceLoadOhms`
+to C# `FunctionGenerator.SetLoad`, or `source332x::HIGH_IMPEDANCE_LOAD_OHMS`
+to Rust `FunctionGenerator::set_load`. In the OpenTAP Set Load step, enter
+`9.9e37` for ohms. The driver sends `:OUTP:LOAD INF` and verifies the documented
+numeric readback. Use the named value in code since the catalog requires a
+finite number. Finite loads from 1 to 10,000 Ω are also supported. The load
+setting controls voltage scaling on the instrument, whose physical output
+impedance is fixed at 50 Ω. Switching from dBm to high impedance makes the
+instrument select Vpp. High-impedance operation supports Vpp and Vrms.
+
+Register the 33120A using `QualifiedScpiFactory.For33120A` in C# or
+`qualified_scpi::Factory::for_33120a` in Rust, with an endpoint bound to
+`ContinuousSine50OhmVppOutputChangesAuthorized`. Add the factory through
+`Drivers.Compose` or `compose_factories` to select `keysight.33120a` alongside
+the other Keysight drivers. The published alpha.2 packages expose the same
+commissioned driver via the existing `Agilent33120A` model constructor.
+
+The 33120A has a fixed live output. Its supported subset covers frequency,
+amplitude and offset programming and frequency readback in continuous sine,
+50 Ω and Vpp. Output enable, shutdown and high-impedance programming are outside
+that subset. See the compiled composition examples for
+[C#](validation/dotnet/QualifiedExamples.cs) and [Rust](validation/rust/src/qualified_examples.rs).
+
 ## Counter/spectrum corrections after 0.4.0-alpha.1
 
 The0.4.0-alpha.2 cohort adds53132A timed TINT stop-event holdoff and3585B sweep-time programming plus unit-aware dBm/dBV reference levels and full capture. Basic CH1→CH2 TINT already existed. See [the correction specification](spec/counter-spectrum-gaps.md) for supported precision, explicit commissioning and compatibility. Use new `FetchSpectrum` for unit-aware results; old `FetchTrace` and scalar marker amplitudes (MarkerY) remain dBm; MarkerX retains Hz. This work requires the matching updated SDK and has no physical hardware validation. Use its versioned release and cohort manifest to verify publication.

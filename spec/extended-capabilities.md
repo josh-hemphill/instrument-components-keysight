@@ -40,13 +40,23 @@ Use `source332x::Factory` / `Source332xFactory` with NormalModeOutputProgramming
 
 Amplitude APIs expose selected Vpp/Vrms/dBm, explicit unit selection, observed programming with caller maximum error, and amplitude/offset readbacks. Both SetAmplitude(Vpp) and ProgramAmplitude require the persistent selected unit to match their target before evaluating native MIN/MAX and readback; select the unit explicitly when needed. SetAmplitude always writes an explicit VPP suffix. This prerequisite is intentional: no hidden unit write, unsupported universal RMS conversion, or restore-on-failure sequence. Native dBm can be negative but is unavailable with the high-Z load sentinel. Bounds use live native MIN/MAX in the selected unit, and amplitude programming verifies offset preservation. Offset programming verifies amplitude/unit preservation. Programmed readback is not measured electrical accuracy.
 
+Load programming admits 1–10,000 Ω and the exact high-impedance value
+`9.9e37` through the catalog's finite numeric argument. The high-impedance
+request dispatches `:OUTP:LOAD INF` and requires numeric `9.9E+37` from
+`:OUTP:LOAD?`. IEEE infinity is outside the catalog contract. The selected
+load scales programmed and displayed voltage, offset and levels for the
+expected termination while the output impedance remains fixed at 50 Ω.
+Selecting high impedance with dBm selected makes the instrument switch the
+amplitude unit to Vpp. Both dBm selection and programming retain the pre-write
+load guard. See the 33210A user guide p. 201 and 33220A user guide p. 189.
+
 | API area | Model-qualified behavior |
 |---|---|
 | Waveform/frequency | SIN/SQU/RAMP/PULS/NOIS/DC; USER only through qualified existing state/option. Frequency is inapplicable to NOIS/DC. 33210 SIN/SQU 0.001 Hz–10 MHz, RAMP0.001 Hz–100 kHz, PULS0.001 Hz–5 MHz, USER0.001 Hz–3 MHz. 33220 SIN/SQU 0.000001 Hz–20 MHz, RAMP 1 µHz–200 kHz, PULS0.0005 Hz–5 MHz, USER 1 µHz–6 MHz. |
 | Frequency programming | 1 mHz SDK grid on 33210, 1 µHz on 33220; round-trip serialization. Reject active burst before changing frequency. Preserve square duty through its 5/10 MHz crossover, and pulse geometry under current HOLD WIDT/DCYC before write. Verify requested frequency and collateral readbacks. |
 | Pulse | Width, transition, duty, HOLD and width readback. Period 200 ns–1000 s (33210A) or 2000 s (33220A). Width minimum 40/20 ns for P≤10 s; 200 ns for 10<P<100 s; 2 µs for 100≤P<1000 s; 33210A P=1000 s retains2 µs; 33220A conservatively20 µs at P≥1000 s. Absolute width maxima999.99 s (33210A) and1999.99 s (33220A) also apply. At documented band-boundary ambiguities the stricter adjacent minimum applies. Short-period width grid 10 ns. Native edges 20–100 ns (210),5–100 ns (220). Strict edge/remaining-period inequalities reject boundary equality. |
 | Ramp/square | Symmetry 0–100%, square duty 20–80% through model crossover then 40–60%, live MIN/MAX and realized readback. |
-| Output | Explicit output/sync state, inversion and finite configured load 1–10000 ohm. No APPL command or implicit output enable. Waveform and load changes retain their documented native coupling effects. Closing preserves outputs. |
+| Output | Explicit output/sync state, inversion and configured load 1–10000 ohm or high impedance. No APPL command or implicit output enable. Waveform and load changes retain their documented native coupling effects. Closing preserves outputs. |
 | Burst | Native burst applicability: 33210A SIN/SQU/RAMP only; 33220A additionally PULS/USER in triggered or gated mode and NOIS in gated mode only. Unsupported live waveform/mode combinations fail during read-only guards, before any burst mutation. Finite count 1–50000, explicit state and IMM/EXT/BUS source. Verify native mode, waveform, frequency, source, count and applicable immediate period. Triggered SIN/SQU finite count requires ≤3/6 MHz. Immediate finite burst needs ≥.002001 Hz and period strictly >count/f+200 ns, within 1 µs–500 s. Reject silent period extension. All trigger-source targets require TRIG mode and the same live burst guards before mutation. GAT trigger-source mutations are refused after the mode query: the manual says gated mode ignores that source and does not establish persistence across mode changes. GAT count is explicitly staged for later triggered use. Selecting IMM additionally requires a finite existing count; the SDK never permits the documented automatic INF-to-50000 count conversion. EXT selection has the native trigger-output side effect; burst enable disables modulation/sweep. |
 | Recovery/status | Non-destructive *STB? error-queue summary before/after programming. ClearStatus explicitly discards status/error data; Reset uses *RST/OPC without implicitly clearing queued errors. DeviceClear and AbortAndReset are addressed recovery. |
 
