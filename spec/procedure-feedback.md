@@ -1,6 +1,6 @@
 # Procedure feedback: qualified device behavior
 
-This source candidate extends the preexisting alpha.2 factories. Published alpha.2 artifacts remain unchanged and do not contain these additions. All evidence here is manufacturer documentation and executable software fixtures; physical device validation remains pending. The SDK supplies neutral contracts/execution policy and the OpenTAP steps, while this package supplies native commands and qualification.
+The published `0.4.0-alpha.3` Keysight driver includes these additions. The SDK supplies the neutral contracts and OpenTAP steps. This package supplies the native commands and model qualification. The evidence consists of manufacturer manuals and executable software fixtures. Hardware validation remains pending.
 
 ## 53132A and 5334A/B
 
