@@ -14117,7 +14117,7 @@
         {
           "kind": "raw",
           "message": "D7,T4",
-          "response": "REF -10.0 dBV \r\nMARKER 1 000 000.0 Hz    \r\n5 dB/DIV \r\nRANGE 18.8 dBV \r\n-42.75 dBV    \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n",
+          "response": "REF -10.0 dBV \r\nMARKER 1 000 000.0 Hz    \r\n5 dB/DIV \r\nRANGE 17.0 dBV \r\n-42.75 dBV    \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n",
           "maxBytes": 173
         },
         {
@@ -14143,7 +14143,7 @@
         {
           "kind": "raw",
           "message": "D7,T4",
-          "response": "REF -10.0 dBV \r\nMARKER 1 000 000.0 Hz    \r\n5 dB/DIV \r\nRANGE 18.8 dBV \r\n-42.75 dBV    \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n",
+          "response": "REF -10.0 dBV \r\nMARKER 1 000 000.0 Hz    \r\n5 dB/DIV \r\nRANGE 17.0 dBV \r\n-42.75 dBV    \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n",
           "maxBytes": 173
         },
         {

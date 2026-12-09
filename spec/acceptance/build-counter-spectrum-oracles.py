@@ -132,7 +132,7 @@ def marker_setup(termination):
 for label,term,unit,range_level,value in [
  ('uncalibrated-I1-dBV',None,'dBV','17.0',-42.75),
  ('retained-50-I1-dBV',50,'dBV','17.0',-42.75),
- ('retained-75-I1-dBV',75,'dBV','18.8',-42.75),
+ ('retained-75-I1-dBV',75,'dBV','17.0',-42.75),
  ('retained-50-I1-dBm',50,'dBm','30.0',-29.75),
  ('retained-75-I1-dBm',75,'dBm','28.2',-31.5),
 ]:
