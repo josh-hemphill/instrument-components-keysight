@@ -274,6 +274,18 @@ that subset. See the compiled composition examples for
 
 ## Counter/spectrum corrections after 0.4.0-alpha.1
 
-The0.4.0-alpha.2 cohort adds53132A timed TINT stop-event holdoff and3585B sweep-time programming plus unit-aware dBm/dBV reference levels and full capture. Basic CH1→CH2 TINT already existed. See [the correction specification](spec/counter-spectrum-gaps.md) for supported precision, explicit commissioning and compatibility. Use new `FetchSpectrum` for unit-aware results; old `FetchTrace` and scalar marker amplitudes (MarkerY) remain dBm; MarkerX retains Hz. This work requires the matching updated SDK and has no physical hardware validation. Use its versioned release and cohort manifest to verify publication.
+The0.4.0-alpha.2 cohort adds53132A timed TINT stop-event holdoff and3585B sweep-time programming plus unit-aware dBm/dBV reference levels and full capture. Basic CH1→CH2 TINT already existed. See [the correction specification](spec/counter-spectrum-gaps.md) for supported precision, explicit commissioning and compatibility. Use new `FetchSpectrum` for unit-aware results; the published old `FetchTrace` and scalar marker amplitudes (MarkerY) remained dBm; MarkerX retains Hz. This work requires the matching updated SDK and has no physical hardware validation. Use its versioned release and cohort manifest to verify publication.
 
 The unreleased [procedure feedback additions](spec/procedure-feedback.md) cover common-input TINT, event-relative triggers, HP5334 conditioning, independent chassis analog-bus opening, zero-span time traces and qualified fixed-DC polling. Adopt them with the matching neutral SDK and application migration guidance; existing published alpha.2 artifacts are immutable.
+
+
+### 3585B scalar marker amplitudes
+
+The extended 3585B factory returns the native absolute marker amplitude
+with `Unit.Dbm` or `Unit.Dbv`. Read the returned `Quantity.Unit` before
+applying limits or exporting a value. dBV works on high-impedance I1
+without a dBm calibration basis. A dBm marker on known I1 requires the
+retained I2 or I3 basis. The driver preserves the native D2 numeric value
+and the selected A or B trace. The commissioned legacy scalar factory
+and the old `FetchTrace` result remain dBm. The newer extended behavior
+requires the matching SDK contract. [Protocol and evidence](spec/counter-spectrum-gaps.md#unit-aware-scalar-marker-follow-up)

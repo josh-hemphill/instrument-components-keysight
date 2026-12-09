@@ -35,6 +35,7 @@ pub(super) struct State {
     captured: Option<Metadata>,
     amplitudes: Vec<f64>,
     legacy_capture: bool,
+    marker_unit: Option<SpectrumAmplitudeUnit>,
 }
 #[derive(Clone, Copy)]
 pub(super) enum Check {
@@ -44,13 +45,15 @@ pub(super) enum Check {
     Ready,
     IfReady,
     Scalar(Unit),
+    MarkerY,
     Status,
     Serial,
     Point(f64),
     RefGuard(f64, SpectrumAmplitudeUnit),
     RefActual(f64, SpectrumAmplitudeUnit),
     Units(bool),
-    MarkerUnits(bool),
+    MarkerGuard,
+    MarkerMetadata(bool),
     SettingStatus(bool),
     SweepGuard(f64),
     SweepActual(f64),
@@ -697,7 +700,7 @@ impl Core {
                 SpectrumAnalyzerMarkerX | SpectrumAnalyzerMarkerY | SpectrumAnalyzerMarkerPeak => {
                     let mut steps = vec![status()];
                     if matches!(r, SpectrumAnalyzerMarkerY) {
-                        steps.push(raw("D7,T4", Check::Units(true), 173));
+                        steps.push(raw("D7,T4", Check::MarkerGuard, 173));
                     }
                     steps.extend([
                         Step::Write("DG".into()),
@@ -707,7 +710,7 @@ impl Core {
                         Step::Write("CL".into()),
                         raw(
                             "D7,T4",
-                            Check::MarkerUnits(matches!(r, SpectrumAnalyzerMarkerY)),
+                            Check::MarkerMetadata(matches!(r, SpectrumAnalyzerMarkerY)),
                             173,
                         ),
                     ]);
@@ -716,11 +719,11 @@ impl Core {
                     } else {
                         steps.push(Step::Query(
                             "D2,T6".into(),
-                            Check::Scalar(if matches!(r, SpectrumAnalyzerMarkerX) {
-                                Unit::Hertz
+                            if matches!(r, SpectrumAnalyzerMarkerX) {
+                                Check::Scalar(Unit::Hertz)
                             } else {
-                                Unit::Dbm
-                            }),
+                                Check::MarkerY
+                            },
                         ));
                     }
                     steps.push(status());
@@ -1044,13 +1047,22 @@ impl Core {
                     return Err(bad());
                 }
             }
-            Check::MarkerUnits(legacy) => {
+            Check::MarkerGuard => {
                 let m = metadata(b)?;
-                if legacy {
+                if m.unit == SpectrumAmplitudeUnit::Dbm
+                    && s.input == Some(1_000_000.0)
+                    && s.calibration.is_none()
+                {
+                    return Err(bad());
+                }
+                s.marker_unit = Some(m.unit);
+            }
+            Check::MarkerMetadata(check_amplitude) => {
+                let m = metadata(b)?;
+                if check_amplitude {
                     let field = std::str::from_utf8(&b[71..85]).map_err(|_| malformed())?;
-                    if m.unit != SpectrumAmplitudeUnit::Dbm
-                        || log_level(field, "").map(|(_, unit)| unit)
-                            != Ok(SpectrumAmplitudeUnit::Dbm)
+                    if Some(m.unit) != s.marker_unit
+                        || log_level(field, "").map(|(_, unit)| unit) != Ok(m.unit)
                     {
                         return Err(bad());
                     }
@@ -1229,8 +1241,19 @@ impl Core {
                     dbm_calibration_impedance_ohms: s.calibration,
                 })));
             }
-            Check::Scalar(_) => return Err(malformed()),
+            Check::Scalar(_) | Check::MarkerY => return Err(malformed()),
         }
         Ok(None)
+    }
+
+    pub(super) fn marker_unit(&self) -> Result<Unit> {
+        match self.state.lock().unwrap().marker_unit {
+            Some(SpectrumAmplitudeUnit::Dbm) => Ok(Unit::Dbm),
+            Some(SpectrumAmplitudeUnit::Dbv) => Ok(Unit::Dbv),
+            None => Err(error(
+                ErrorKind::DriverContractViolation,
+                "3585B marker amplitude requires verified units",
+            )),
+        }
     }
 }

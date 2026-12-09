@@ -125,3 +125,38 @@ The implementation extends the approved specification fixture set from89 to123 c
 The five additional setter regressions preserve native half-tenth endpoints and compare the retained span, avoiding subtraction of floating-point start/stop values. They cover span, center, start, stop and paired range settings.
 
 Premerge regression cases also require numeric REF/RANGE values before their absolute unit suffixes in complete173-byte D7 frames (typed Parse, no ST dispatch), and reject stale precise99.8SEC observations for requested100/100.2s while retaining legitimate coarse display and collision cases.
+
+
+## Unit-aware scalar marker follow-up
+
+In the extended factory, `MarkerY` retains its operation ID and
+`Quantity` return type. The scalar's physical unit is now `Dbm` or
+`Dbv`, matching the analyzer's verified absolute logarithmic display
+unit. `MarkerX` remains Hz. The original commissioned dBm-only scalar
+factory and legacy `FetchTrace` contract retain their scope.
+
+A read-only D7 guard checks REF and RANGE before changing display modes.
+High-impedance I1 may return dBV with no prior I2/I3. If I1 is known and
+dBm is displayed, require the session's last 50 Ω or 75 Ω calibration.
+The HP analyzer has already applied that basis to native dBm. Do not
+apply a second 75 Ω correction or assume a load for dBV. D7 after
+DG, OF0, NL0, CN0 and CL verifies that the display unit is unchanged and
+the marker itself has the same absolute logarithmic unit. Relative,
+linear, absent or disagreeing marker units fail before D2; the selected
+trace stays selected. D2,T6 uses the existing fixed record, timeout and
+status checks. Both frequency and amplitude are still decoded.
+
+The source is HP 03585-90017 for serial prefix 3008A00860 and above
+(Keysight 9018-05816, SHA-256
+`ac28f40bf94e7ef6f411f616d014d487b1ae3bf2043c1595f756fa118feab009`).
+PDF pp. 150 and 153 distinguish physical I1 from the retained dBm basis.
+PDF pp. 221–222 distinguish absolute A/B, relative A−B and marker
+quantization. PDF pp. 268–271 identify D2 and D3 as displayed values and
+D7 as separate metadata fields. PDF p. 277 defines the T6 trigger mode.
+[HP 3585B operating and programming manual](https://www.keysight.com/content/dam/keysight/en/doc/gate/user-manuals/9018-05816.pdf)
+
+The shared gap fixtures cover dBV on uncalibrated I1, prior 50 Ω and
+75 Ω calibration in I1, the native dBm values for both known bases,
+matching full-spectrum results, unit drift and relative-unit refusal.
+The fixture values are synthetic. Firmware behavior and electrical
+accuracy still require physical bench verification.
