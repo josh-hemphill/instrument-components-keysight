@@ -117,7 +117,7 @@ analyzer.SetReferenceLevel(-20.0, SpectrumAmplitudeUnit.Dbv);
 var capture = analyzer.FetchSpectrum(); // inspect AmplitudeUnit; PeakBins are bins
 ```
 
-Rust uses counter.set_time_interval_stop_delay(Some(0.00101)), None and analyzer.set_reference_level(-20.0,SpectrumAmplitudeUnit::Dbv); async entry points preserve semantics. FetchSpectrum publishes Spectrum.v2 via the new OpenTAP Capture Unit-aware Spectrum step. Update exporter/limits to inspect AmplitudeUnit and preserve bin/impedance/provenance metadata. Old FetchTrace and the old Fetch Spectrum step remain dBm; call old SetRefLevel(dbm) before those plans when needed. Old Marker Peak composite requires dBm. Unsupported fine timers, external/event arms, four-digit remote reference fractions, linear volts, standalone unit selection and dBV scalar marker remain explicit limitations; exact long stored sweep time needs a better hardware readback/bench qualification, not a synthetic guarantee.
+Rust uses counter.set_time_interval_stop_delay(Some(0.00101)), None and analyzer.set_reference_level(-20.0,SpectrumAmplitudeUnit::Dbv); async entry points preserve semantics. FetchSpectrum publishes Spectrum.v2 via the new OpenTAP Capture Unit-aware Spectrum step. Update exporter/limits to inspect AmplitudeUnit and preserve bin/impedance/provenance metadata. Old FetchTrace and the old Fetch Spectrum step remain dBm; call old SetRefLevel(dbm) before those plans when needed. The published Marker Peak composite required dBm. For the current extended driver and matching SDK, use the unit-aware scalar contract below. Unsupported fine timers, external/event arms, four-digit remote reference fractions, linear volts and standalone unit selection remain explicit limitations; exact long stored sweep time needs a better hardware readback/bench qualification, not a synthetic guarantee.
 
 
 ## Implementation boundary probes
@@ -148,7 +148,7 @@ linear, absent or disagreeing marker units fail before D2; the selected
 trace stays selected. D2,T6 uses the existing fixed record, timeout and
 status checks. Both frequency and amplitude are still decoded.
 
-The source is HP 03585-90017 for serial prefix 3008A00860 and above
+The source is HP 03585-90017 for serial 3008A00860 and above
 (Keysight 9018-05816, SHA-256
 `ac28f40bf94e7ef6f411f616d014d487b1ae3bf2043c1595f756fa118feab009`).
 PDF pp. 150 and 153 distinguish physical I1 from the retained dBm basis.
