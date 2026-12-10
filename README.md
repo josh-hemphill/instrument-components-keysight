@@ -1,8 +1,8 @@
 # Instrument Components Keysight drivers
 
-Preview release candidate **0.4.0-alpha.3** targets the matching Instrument Components SDK. It includes passive configured capability inspection and the 332x high-impedance and 33120A registration updates. Check the versioned prerelease for public package availability. Hardware verification is pending.
+**0.4.0-alpha.3** is published with the matching Instrument Components SDK. It includes passive configured capability inspection, 332x high-impedance programming and the explicit 33120A factory registration path. Physical hardware verification is pending. [GitHub prerelease](https://github.com/josh-hemphill/instrument-components-keysight/releases/tag/driver-v0.4.0-alpha.3)
 
-For applications pinned to 0.4.0-alpha.2, see the versioned [integration handoff](https://github.com/josh-hemphill/instrument-components/blob/v0.4.0-alpha.2/docs/releases/0.4.0-alpha.2/INTEGRATION.md).
+See the [alpha.3 integration handoff](https://github.com/josh-hemphill/instrument-components/blob/latest/docs/releases/0.4.0-alpha.3/INTEGRATION.md) for the exact SDK, OpenTAP and helper package versions.
 
 Passive inspection evaluates commissioned initial operations against the message
 capabilities supplied by the caller. It performs no connector or device I/O.
@@ -11,11 +11,18 @@ bound switch channels. Use the registry's execution modes to check how a factory
 can be opened.
 
 
-## Published baseline and source follow-up
+## Install the published preview
 
-The `0.4.0-alpha.1` SDK and driver packages are published. This branch adds the counter/spectrum follow-up described [below](#counterspectrum-corrections-after-040-alpha1), which targets the matching0.4.0-alpha.2 SDK; check that prerelease for actual public availability. Historical0.3 installation commands below remain explicitly labelled. The [0.4 integration guide](https://github.com/josh-hemphill/instrument-components/blob/66c3316a601da98a5f2eca2f16fc132a10a676b9/docs/releases/0.4.0-alpha.1/INTEGRATION.md) describes host composition.
+```sh
+cargo add instrument-driver-keysight@=0.4.0-alpha.3
+dotnet add package InstrumentComponents.Drivers.Keysight --version "[0.4.0-alpha.3]"
+```
 
-The table below describes the published 0.4 expansion of the earlier 0.3 subsets. The later counter/spectrum additions require a new matching package cohort; publication and hardware validation remain separate gates. The older release tables below describe the baseline, not the expanded development API. See the [development contracts](spec/extended-capabilities.md) for model/option applicability, native commands, recovery and deliberate exclusions.
+## Qualified 0.4 operations
+
+The table summarizes the 0.4 expansion. See the [model and operation contracts](spec/extended-capabilities.md)
+for current applicability, native commands and recovery, and the
+[procedure feedback additions](spec/procedure-feedback.md) for later refinements.
 
 | Model | Published 0.4 additions |
 |---|---|
@@ -29,33 +36,21 @@ The table below describes the published 0.4 expansion of the earlier 0.3 subsets
 Applications compose `Source332xFactory` with existing factories through `Drivers.Compose` (Rust `compose_factories`), replacing the canonical identity registrations. Select the persistent amplitude unit explicitly before programming; programming does not hide a unit switch. New stateful operations require a connector that enforces exclusive whole-operation ownership, such as the SDK's shared GPIB coordinator. Close does not shut down outputs or open relays.
 
 
-Independently packaged Rust (`instrument-driver-keysight`) and .NET (`InstrumentComponents.Drivers.Keysight`)
-Published 0.4.0-alpha.1 source-derived profiles and procedural drivers are available. The current counter/spectrum source follow-up is unreleased;
-no devices in this library have physical bench validation yet.
-
-## Install the published 0.3 baseline (historical API)
-
-```sh
-cargo add instrument-driver-keysight@=0.3.0-alpha.1
-dotnet add package InstrumentComponents.Drivers.Keysight --version "[0.3.0-alpha.1]"
-```
-
-Use the [complete hardware-free Rust/C# guide](https://github.com/josh-hemphill/instrument-components/blob/v0.3.0-alpha.1/docs-site/docs/getting-started.md) before connecting equipment. It uses exact public package versions and an in-memory development connector. Select this family's factories explicitly; adding a package never probes or opens hardware. The [release source tag](https://github.com/josh-hemphill/instrument-components-keysight/tree/driver-v0.3.0-alpha.1) selects the coordinated release once published; HP/Agilent additions below are included in the 0.3 target.
-
+Use the [hardware-free package example](https://github.com/josh-hemphill/instrument-components/tree/v0.4.0-alpha.3/validation/public-preview)
+to test explicit factory registration before connecting equipment.
 
 Models and aliases are passive hints carried forward from main commit
 `5eb92b17f775d326e5a3542ee40855b156321745`: 33220A, 33522B, 33622A, 34401A, 34410A, 34461A, 34465A, 34970A, 34972A, 53131A, 53220A, 53230A, DSOX2024A, DSOX3024T, E36312A, E3631A, E3640A, N6705C, N9010B, N9020B, N9030B, U2000A, U2001A, U2002A, U2004A.
 See `provenance/identities.json` for every manufacturer alias and the source
 resolution, and `provenance/source.json` for frozen source hashes. A hint is not
-a claim that every listed model implements these commands. Suspicious inherited
-identities, including Keithley's E36312A hint, are preserved as unvalidated data.
+a claim that every listed model implements these commands.
 
 Applications explicitly register `sync_factories` / `native_factories` in Rust,
 or `Drivers.Factories` / `Drivers.NativeFactories` in C#. Connector ownership,
 serialization, cancellation, recovery and class views use the public SDK. No
 runtime assembly loading, reflection activation, or core registry installation
 is required. Multiple class views share the same opened handle. Factories have
-one canonical identity for equivalent aliases; the 2602B is one DMM+PSU factory.
+one canonical identity for equivalent aliases.
 
 Supported channel IDs are inherited hints, not complete physical inventories.
 Supply and generator outputs are unknown by default: metadata channel count and
@@ -72,8 +67,6 @@ modeled outputs. Temperature results default to Unknown physical units, also
 through Read/Fetch; no Celsius assumption or unit configuration command is sent.
 Generic remote-sense enable/disable maps Internal to OFF and External to ON,
 following the legacy source documentation. N6705 sense remains unsupported.
-DMM6500 ranged measurements explicitly preserve the old generic wire commands;
-this source-derived behavior still requires device evidence.
 
 `profiles.json` holds the generated SCPI wire plans; `src/hp5334.rs` and `Hp5334.cs` implement native HP counter behavior separately. `cases.json` is a separately
 specified golden traffic/value corpus; its generation never reads production
@@ -105,7 +98,7 @@ The committed exact wire cases now execute through endpoint bindings, including 
 
 ## Native HP subsets in the 0.3 release target
 
-The historical `0.2.0-alpha.1` distribution does **not** contain the HP backends or added DAQ/RF contracts. The coordinated **0.3.0-alpha.1** target includes manual-derived subsets for HP 5334A/B, 3497A, 8920A/B and 8921A. Their implementation reviews are retained under `spec/review`; the current distribution gate reviews the actual new package consumers before publication. All remain hardware-unvalidated. HP, Agilent and Keysight implementations share this external package; core contains neutral contracts and standards tooling. Use the exact matching 0.3 SDK and driver versions, and check the matching release for publication status.
+The historical `0.2.0-alpha.1` distribution does **not** contain the HP backends or added DAQ/RF contracts. The historical **0.3.0-alpha.1** release introduced manual-derived subsets for HP 5334A/B, 3497A, 8920A/B and 8921A. Their historical implementation reviews are retained under `spec/review`. Physical hardware validation remains pending. HP, Agilent and Keysight implementations share this external package; core contains neutral contracts and standards tooling. For current integrations, use the matching alpha.3 packages shown above.
 
 The counters support frequency on A/B, period on A, gate time 0.001–99.999 s, logical channel selection and explicit initialization. Optional C, totalize and the remaining modes are not advertised. Each model has a distinct factory ID. Do not register these through generic SCPI fallback or infer model identity from the ambiguous native ID response. See [5334A](spec/legacy/HP5334A.md) and [5334B](spec/legacy/HP5334B.md) for exact commands, state changes and limits.
 
@@ -175,7 +168,7 @@ The [independent acceptance shards](spec/acceptance) add481 cases (53DAQ,1528920
 
 ## Agilent scalar and module subsets in the 0.3 release target
 
-The coordinated **0.3.0-alpha.1** target includes manual-derived, hardware-unvalidated subsets for **34401A, 33120A, 53132A, 3585B and 34980A with 34937A/34922A/34950A**. The historical 0.2 distribution excludes them. The release is subject to current package execution and distribution review; source preparation alone is not evidence of public availability. Register the explicit factories below: inherited passive hints and generic profiles do not qualify these models. The old generic 34401A profile is retained only in provenance and replaced by its explicit factory.
+The historical **0.3.0-alpha.1** release introduced manual-derived, hardware-unvalidated subsets for **34401A, 33120A, 53132A, 3585B and 34980A with 34937A/34922A/34950A**. The historical 0.2 distribution excludes them. Register the explicit factories below: inherited passive hints and generic profiles do not qualify these models. The old generic 34401A profile is retained only in provenance and replaced by its explicit factory.
 
 | Device | Explicit factory | Supported subset / prerequisites |
 |---|---|---|
@@ -247,7 +240,7 @@ bound empty-output inventory may also compose the standard no-op shutdown plan;
 that is not device shutdown or a claim about undeclared auxiliary outputs.
 
 
-## Source follow-up for 332x high-impedance load and 33120A registration
+## 332x high-impedance load and 33120A registration
 
 For a commissioned 33210A or 33220A, pass `Source332xFactory.HighImpedanceLoadOhms`
 to C# `FunctionGenerator.SetLoad`, or `source332x::HIGH_IMPEDANCE_LOAD_OHMS`
@@ -274,22 +267,30 @@ that subset. See the compiled composition examples for
 
 ## Counter/spectrum corrections after 0.4.0-alpha.1
 
-The0.4.0-alpha.2 cohort adds53132A timed TINT stop-event holdoff and3585B sweep-time programming plus unit-aware dBm/dBV reference levels and full capture. Basic CH1→CH2 TINT already existed. See [the correction specification](spec/counter-spectrum-gaps.md) for supported precision, explicit commissioning and compatibility. Use new `FetchSpectrum` for unit-aware results; the published old `FetchTrace` and scalar marker amplitudes (MarkerY) remained dBm; MarkerX retains Hz. This work requires the matching updated SDK and has no physical hardware validation. Use its versioned release and cohort manifest to verify publication.
+The published 0.4.0-alpha.2 packages added 53132A timed TINT stop-event
+holdoff, 3585B sweep-time programming, and unit-aware reference levels and
+full capture. The alpha.3 packages include these corrections. Use
+`FetchSpectrum` for dBm or dBV results. In alpha.3, `FetchTrace` and `MarkerY`
+report dBm, and `MarkerX` reports Hz. See the
+[correction specification](spec/counter-spectrum-gaps.md) for commissioning
+and precision.
 
-The unreleased [procedure feedback additions](spec/procedure-feedback.md) cover common-input TINT, event-relative triggers, HP5334 conditioning, independent chassis analog-bus opening, zero-span time traces and qualified fixed-DC polling. Adopt them with the matching neutral SDK and application migration guidance; existing published alpha.2 artifacts are immutable.
+The alpha.3 [procedure feedback additions](spec/procedure-feedback.md) cover
+common-input TINT, event-relative triggers, HP 5334A/B input conditioning,
+independent chassis analog-bus opening, zero-span time traces and qualified
+fixed-DC polling.
 
+### 3585B scalar marker amplitudes in current source
 
-### 3585B scalar marker amplitudes
-
-The extended 3585B factory returns the native absolute marker amplitude
-with `Unit.Dbm` or `Unit.Dbv`. Read the returned `Quantity.Unit` before
+With the matching SDK source, the extended 3585B factory returns the native
+absolute marker amplitude with `Unit.Dbm` or `Unit.Dbv`. Read `Quantity.Unit` before
 applying limits or exporting a value. dBV works on high-impedance I1
 without a dBm calibration basis. A dBm marker on known I1 requires the
 retained I2 or I3 basis. The driver preserves the native D2 numeric value
 and the selected A or B trace. For a stored trace, verify that the start
 and stop frequencies, reference level, and vertical scale still match
-the settings used to plot it. The scalar carries only value and unit.
+the settings used to plot it. The scalar carries value, unit, and measurement status.
 Track trace identity, acquisition freshness and any dBm calibration
 basis separately when applying limits. The commissioned legacy scalar factory
 and the old `FetchTrace` result remain dBm. The newer extended behavior
-requires the matching SDK contract. [Protocol and evidence](spec/counter-spectrum-gaps.md#unit-aware-scalar-marker-follow-up)
+awaits a matching package release and hardware verification. [Protocol and evidence](spec/counter-spectrum-gaps.md#unit-aware-scalar-marker-follow-up)
