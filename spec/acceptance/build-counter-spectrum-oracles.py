@@ -158,8 +158,13 @@ calls,script=marker_setup(None)
 case('hp3585b','marker-uncalibrated-I1-dBm',[*calls,marker_y],
      [*script,status(),raw('D7,T4',meta())],error='InvalidArgument')
 dbv=meta(unit='dBV',rng='17.0')
-for label,after in [('disagrees-with-REF',dbv.replace('-42.75 dBV','-42.75 dBm')),
-                    ('REF-drift',meta()),('relative-dB',dbv.replace('-42.75 dBV','-42.75 dB '))]:
+for label,after in [
+ ('disagrees-with-REF',dbv.replace('-42.75 dBV','-42.75 dBm')),
+ ('REF-drift',meta()),
+ ('relative-dB',dbv.replace('-42.75 dBV','-42.75 dB ')),
+ ('linear-voltage',dbv.replace('-42.75 dBV','  0.01 Vr ')),
+ ('missing-unit',dbv.replace('-42.75 dBV','-42.75    ')),
+]:
  case('hp3585b','marker-'+label,[marker_y],
       [status(),raw('D7,T4',dbv),*marker_normal,raw('D7,T4',after)],error='Device')
 

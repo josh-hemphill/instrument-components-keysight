@@ -159,6 +159,7 @@ D7 as separate metadata fields. PDF p. 277 defines the T6 trigger mode.
 
 The shared gap fixtures cover dBV on uncalibrated I1, prior 50 Ω and
 75 Ω calibration in I1, the native dBm values for both known bases,
-matching full-spectrum results, unit drift and relative-unit refusal.
+matching full-spectrum results, unit drift, and refusal of relative,
+linear or missing marker units before D2.
 The fixture values are synthetic. Firmware behavior and electrical
 accuracy still require physical bench verification.

@@ -16750,6 +16750,108 @@
       "expectedError": "Device"
     },
     {
+      "id": "keysight.hp3585b|G|marker-linear-voltage",
+      "calls": [
+        {
+          "operation": "SpectrumAnalyzerMarkerY",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "response": "REF -10.0 dBV \r\nMARKER 1 000 000.0 Hz    \r\n5 dB/DIV \r\nRANGE 17.0 dBV \r\n-42.75 dBV    \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n",
+          "maxBytes": 173
+        },
+        {
+          "kind": "write",
+          "message": "DG"
+        },
+        {
+          "kind": "write",
+          "message": "OF0"
+        },
+        {
+          "kind": "write",
+          "message": "NL0"
+        },
+        {
+          "kind": "write",
+          "message": "CN0"
+        },
+        {
+          "kind": "write",
+          "message": "CL"
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "response": "REF -10.0 dBV \r\nMARKER 1 000 000.0 Hz    \r\n5 dB/DIV \r\nRANGE 17.0 dBV \r\n  0.01 Vr     \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n",
+          "maxBytes": 173
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Device"
+    },
+    {
+      "id": "keysight.hp3585b|G|marker-missing-unit",
+      "calls": [
+        {
+          "operation": "SpectrumAnalyzerMarkerY",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "status",
+          "value": 0
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "response": "REF -10.0 dBV \r\nMARKER 1 000 000.0 Hz    \r\n5 dB/DIV \r\nRANGE 17.0 dBV \r\n-42.75 dBV    \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n",
+          "maxBytes": 173
+        },
+        {
+          "kind": "write",
+          "message": "DG"
+        },
+        {
+          "kind": "write",
+          "message": "OF0"
+        },
+        {
+          "kind": "write",
+          "message": "NL0"
+        },
+        {
+          "kind": "write",
+          "message": "CN0"
+        },
+        {
+          "kind": "write",
+          "message": "CL"
+        },
+        {
+          "kind": "raw",
+          "message": "D7,T4",
+          "response": "REF -10.0 dBV \r\nMARKER 1 000 000.0 Hz    \r\n5 dB/DIV \r\nRANGE 17.0 dBV \r\n-42.75        \r\nSTART 950 000.0 Hz    \r\nSTOP 1 050 000.0 Hz \r\nRBW 1 KHz  \r\nVBW 300 Hz \r\nST 1.0 SEC  \r\n",
+          "maxBytes": 173
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Device"
+    },
+    {
       "id": "keysight.hp3585b|G|sweep-exact-decimal-0.19 SEC",
       "calls": [
         {
