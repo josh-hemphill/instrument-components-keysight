@@ -345,6 +345,10 @@ mod rigol;
 mod siglent;
 mod tektronix;
 fn run() -> Result<()> {
+    let voltage = instrument_analysis::dbm_to_dbv(0.0, 1000.0).expect("explicit 1 kΩ conversion");
+    assert_eq!(voltage.unit, SpectrumAmplitudeUnit::Dbv);
+    assert_eq!(voltage.value, 0.0);
+    println!("PASS composed analysis helper with explicit impedance");
     matching()?;
     synchronous()?;
     #[cfg(feature = "async")]
