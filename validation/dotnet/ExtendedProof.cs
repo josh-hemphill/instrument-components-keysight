@@ -31,19 +31,21 @@ Console.WriteLine($"PASS extended registered scenarios: {verified}, injected tim
 }
 static IEnumerable<(CatalogCase,bool)> Cases(){foreach(var test in ExtendedDrivers.GeneratedCases.Create().Concat(GapDrivers.GeneratedCases.Create())){yield return(test,false);if(test.ExpectedError is not null)continue;for(var i=0;i<test.Script.Count;i++){var step=test.Script[i];if(step.Kind is not("write" or "query" or "raw" or "status" or "clear"))continue;yield return(test with{Id=test.Id+"|timeout-"+i,Script=test.Script.Take(i).Append(step with{Failure=DriverErrorKind.Timeout}).Append(ScriptStep.Close()).ToArray()},true);}}}
 static async Task GapGuardHealth(){
- foreach(var test in GapDrivers.GeneratedCases.Create().Where(c=>(c.Id.Contains("legacy-dbv-refused-",StringComparison.Ordinal)||c.Id.EndsWith("marker-relative-A-minus-B",StringComparison.Ordinal))))foreach(var mode in Enumerable.Range(0,4)){
+ foreach(var test in GapDrivers.GeneratedCases.Create().Where(c=>c.Id.Split('|')[^1] is
+  "legacy-dbv-refused-SpectrumAnalyzerFetchTrace" or "marker-uncalibrated-I1-dBm"
+  or "marker-relative-A-minus-B" or "marker-linear-voltage" or "marker-missing-unit"))foreach(var mode in Enumerable.Range(0,4)){
   var recovery=test.ExpectedError==DriverErrorKind.Device?new[]{new ScriptStep("clear"),new ScriptStep("status",Response:"0")}:Array.Empty<ScriptStep>();
   var steps=test.Script.Take(test.Script.Count-1).Concat(recovery).Concat(new[]{new ScriptStep("status",Response:"0"),new ScriptStep("write","I2"),new ScriptStep("status",Response:"0"),ScriptStep.Close()});
   var script=new Script(steps,new(65536,EndOfMessage:true,RawMessages:true,StatusByte:true,AddressedClear:true,BoundedQueries:true,ExclusiveSession:true));var endpoint=new Endpoint("hpib","guard-health");var registry=new DriverRegistry([Factory("keysight.hp3585b",endpoint,script)]);var candidate=new DeviceCandidate(endpoint,new());var select=new DriverSelection(DriverId:"keysight.hp3585b");
   var sync=mode==0?registry.Open(candidate,select):null;var native=mode==1?await registry.OpenNativeAsync(candidate,select):null;var worker=mode>=2?await registry.OpenWorkerAsync(candidate,select):null;
   Task<CatalogReply> Invoke(CatalogRequest r)=>mode==0?Task.FromResult(sync!.Invoke(r)):mode==1?native!.InvokeAsync(r):mode==2?worker!.InvokeAsync(r):Task.FromResult(worker!.Invoke(r));
   try{foreach(var request in test.Calls.Take(test.Calls.Count-1))await Invoke(request);try{await Invoke(test.Calls.Last());throw new InvalidOperationException("Guard accepted");}catch(DriverException e){Require(e.Kind==test.ExpectedError,"Guard kind");}
-   if(test.ExpectedError==DriverErrorKind.Device){try{await Invoke(new SpectrumAnalyzerSetInputImpedanceRequest(50));throw new InvalidOperationException("Uncertain session reused");}catch(DriverException e){Require(e.Kind==DriverErrorKind.SessionNeedsRecovery,"Post-write relative quarantine");}await Invoke(new DeviceClearRequest());}
+   if(test.ExpectedError==DriverErrorKind.Device){try{await Invoke(new SpectrumAnalyzerSetInputImpedanceRequest(50));throw new InvalidOperationException("Uncertain session reused");}catch(DriverException e){Require(e.Kind==DriverErrorKind.SessionNeedsRecovery,"Post-write marker quarantine");}await Invoke(new DeviceClearRequest());}
    await Invoke(new SpectrumAnalyzerSetInputImpedanceRequest(50));}
   finally{if(sync is not null)sync.Close();else if(native is not null)await native.CloseAsync();else await worker!.CloseAsync();}
   script.AssertComplete();if(mode>=2)script.AssertThreadAffinity();
  }
- Console.WriteLine("PASS dBV healthy refusal and post-write relative marker quarantine/clear across four frontends");
+ Console.WriteLine("PASS read-only refusals stay usable and post-write marker failures require clear across four frontends");
 }
 static IDriverFactory Factory(string id,Endpoint e,Script script){
  if(id=="keysight.34401a"||id=="keysight.53132a")return new InstrumentComponents.Drivers.Keysight.QualifiedScpiFactory(id=="keysight.34401a"?InstrumentComponents.Drivers.Keysight.QualifiedScpiModel.Agilent34401A:InstrumentComponents.Drivers.Keysight.QualifiedScpiModel.Agilent53132A,[new(e,id=="keysight.34401a"?InstrumentComponents.Drivers.Keysight.QualifiedScpiCommissioning.GpibScpiRevision2Confirmed:InstrumentComponents.Drivers.Keysight.QualifiedScpiCommissioning.GpibScpiConfirmed)],script,script);

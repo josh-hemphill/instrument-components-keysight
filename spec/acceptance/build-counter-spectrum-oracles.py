@@ -81,7 +81,7 @@ for before_unit,unit,level,text,rng in [('dBm','dBV',-20,'-20','17.0'),('dBV','d
 for level in [-137.9,-100.1,.001,61,-161]:case('hp3585b','reference-invalid-'+str(level),[call('SpectrumAnalyzerSetReferenceLevel',level=level,amplitude_unit='Dbv')],[],error='InvalidArgument')
 case('hp3585b','reference-wrong-unit',[call('SpectrumAnalyzerSetReferenceLevel',level=-20,amplitude_unit='Dbv')],[status(),d6(),raw('D7,T4',meta()),w('RL-20DV'),status(),d6(),raw('D7,T4',meta(ref='-20.0'))],error='Device')
 case('hp3585b','reference-native-range-rejection',[call('SpectrumAnalyzerSetReferenceLevel',level=50,amplitude_unit='Dbv')],[status(),d6(),raw('D7,T4',meta()),w('RL50DV'),status(),d6(32,10)],error='Device')
-for op in ['SpectrumAnalyzerFetchTrace','SpectrumAnalyzerMarkerY']:
+for op in ['SpectrumAnalyzerFetchTrace']:
  calls=[call('SpectrumAnalyzerSetInputImpedance',ohms=50),call(op)]
  case('hp3585b','legacy-dbv-refused-'+op,calls,[status(),w('I2'),status(),status(),raw('D7,T4',meta(unit='dBV',rng='17.0'))],error='InvalidArgument')
 
@@ -115,6 +115,58 @@ for label,relative in [('selected-B-absolute',False),('relative-A-minus-B',True)
  script=[status(),raw('D7,T4',meta()),w('DG'),w('OF0'),w('NL0'),w('CN0'),w('CL'),raw('D7,T4',m)]
  if not relative:script +=[q('D2,T6',marker_dump),status()]
  case('hp3585b','marker-'+label,[call('SpectrumAnalyzerMarkerY')],script,dict(kind='quantity',value=-42.75,unit='Dbm'),error='Device' if relative else None)
+
+# 03585-90017 PDF150/153/221/222/268–271/277: the absolute marker owns
+# the native D2 scale. Keep physical I1 and the retained dBm basis distinct.
+marker_y = call('SpectrumAnalyzerMarkerY')
+marker_normal = [w(command) for command in ('DG','OF0','NL0','CN0','CL')]
+i1 = call('SpectrumAnalyzerSetInputImpedance', ohms=1_000_000)
+def marker_setup(termination):
+ calls=[];script=[]
+ if termination:
+  calls.append(call('SpectrumAnalyzerSetInputImpedance',ohms=termination))
+  script.extend([status(),w('I2' if termination==50 else 'I3'),status()])
+ calls.append(i1);script.extend([status(),w('I1'),status()])
+ return calls,script
+
+for label,term,unit,range_level,value in [
+ ('uncalibrated-I1-dBV',None,'dBV','17.0',-42.75),
+ ('retained-50-I1-dBV',50,'dBV','17.0',-42.75),
+ ('retained-75-I1-dBV',75,'dBV','17.0',-42.75),
+ ('retained-50-I1-dBm',50,'dBm','30.0',-29.75),
+ ('retained-75-I1-dBm',75,'dBm','28.2',-31.5),
+]:
+ calls,script=marker_setup(term)
+ m=meta(unit=unit,rng=range_level).replace(f'-42.75 {unit}',f'{value:.2f} {unit}')
+ result=dict(kind='quantity',value=value,unit='Dbm' if unit=='dBm' else 'Dbv')
+ payload=f'+  1000000.0,-{abs(value):7.2f}E-0'
+ case('hp3585b','marker-'+label,[*calls,marker_y],
+      [*script,status(),raw('D7,T4',m),*marker_normal,raw('D7,T4',m),q('D2,T6',payload),status()],result)
+ if label in ('uncalibrated-I1-dBV','retained-75-I1-dBm'):
+  trace=','.join([payload[13:]]*1001)+'\r\n'
+  capture=dict(kind='spectrum_capture',frequencies=[950000+i*100 for i in range(1001)],
+               amplitudes=[value]*1001,start=950000,stop=1050000,rbw=1000,vbw=300,
+               filterEnabled=True,reference=-10,dbPerDivision=5,representation='PeakBins',
+               binWidth=100,inputImpedance=1_000_000,calibrationImpedance=term if unit=='dBm' else None,
+               amplitudeUnit=result['unit'],reportedSweepTime=1)
+  case('hp3585b','matching-fetch-'+label,[*calls,call('SpectrumAnalyzerFetchSpectrum')],
+       [*script,status(),*[w(command) for command in NORMAL],raw('D7,T4',m),w('S2'),w('CQ'),
+        w('S2'),status(8),w('CC'),d6(),raw('D7,T4',m),raw('D3,T4',trace,12013),
+        raw('D7,T4',m),d6()],capture)
+
+calls,script=marker_setup(None)
+case('hp3585b','marker-uncalibrated-I1-dBm',[*calls,marker_y],
+     [*script,status(),raw('D7,T4',meta())],error='InvalidArgument')
+dbv=meta(unit='dBV',rng='17.0')
+for label,after in [
+ ('disagrees-with-REF',dbv.replace('-42.75 dBV','-42.75 dBm')),
+ ('REF-drift',meta()),
+ ('relative-dB',dbv.replace('-42.75 dBV','-42.75 dB ')),
+ ('linear-voltage',dbv.replace('-42.75 dBV','  0.01 Vr ')),
+ ('missing-unit',dbv.replace('-42.75 dBV','-42.75    ')),
+]:
+ case('hp3585b','marker-'+label,[marker_y],
+      [status(),raw('D7,T4',dbv),*marker_normal,raw('D7,T4',after)],error='Device')
 
 # Decimal records must be on their native display grids before conversion, never rounded into them.
 for requested,display in [(.2,'0.19 SEC'),(.2,'0.201 SEC'),(2,'2.04 SEC')]:

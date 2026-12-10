@@ -2,7 +2,9 @@
 
 This specification supersedes S1, S2 and S3. It addresses the three independent reviews of each revision; they remain in the record. Source baselines are core f00e8b3072beb2e1166a1e2438bbb03cc0364cdf and Keysight 3c5817bfd95c1599ec09e94d7b5af05d95cf65a5. This is software qualification against manuals and synthetic transports. No physical instrument was tested. Implementation and reviewable PRs are authorized; these changes are not yet merged or published. Windows x64 execution gates merge readiness.
 
-## What exists and what changes
+The original correction below describes the alpha.2/alpha.3 implementation. The [unit-aware scalar marker follow-up](#unit-aware-scalar-marker-follow-up) supersedes its MarkerY and Marker Peak unit restrictions for the extended factory.
+
+## What existed and what changed in alpha.2
 
 | Feature | Released behavior | Correction |
 |---|---|---|
@@ -45,7 +47,7 @@ SpectrumCapture uses neutral Amplitudes and ReferenceLevel with one explicit Amp
 
 Old SpectrumTrace fields, old operations, PhaseI table names, saved step types and Spectrum.v1 AmplitudeDbm/ReferenceLevelDbm stay unchanged. The existing SpectrumAnalyzerFetchSpectrumStep invokes old FetchTrace and remains dBm. Add a distinct SpectrumAnalyzerCaptureSpectrumStep for new FetchSpectrum, plus CounterSetTimeIntervalStopDelayStep and SpectrumAnalyzerSetReferenceLevelStep. New Spectrum.v2 columns: NominalFrequencyHz,Amplitude. Metadata: SchemaVersion2,AmplitudeUnit(dBm/dBV),ReferenceLevel,ReportedSweepTimeSeconds plus existing bandwidth, representation, impedance and request/driver/commissioning provenance. Other tables keep SchemaVersion1. No limit engine may interpret v2 amplitudes without their unit.
 
-Old MarkerY remains dBm-only. Before any mutation it reads metadata and refuses dBV with InvalidArgument; no false dBm result. It preserves the currently selected absolute Trace A or B. Keep the baseline DG,OF0,NL0,CN0,CL normalization for Peak/X/Y; do not issue TA/TB/AB selection changes in MarkerY. After normalization, read D7 and require the marker-amplitude field itself (offset71,width14) to parse as absolute dBm before D2; REF/RANGE alone are insufficient because A−B may still show relative dB with an absolute reference. Refuse relative data instead of switching traces. A relative-unit failure detected after the baseline normalization writes is Device with recovery required, not a healthy InvalidArgument; prove that D2 is not sent, subsequent normal operations are quarantined, and explicit DeviceClear permits reuse. Initial dBV guards run before those writes and remain healthy InvalidArgument. This keeps the old OpenTAP Peak→X→Y composite on the selected trace and prevents a B-frequency/A-amplitude pair. MarkerX and stored peak selection may operate in either logarithmic unit, but the old OpenTAP Marker Peak composite also calls MarkerY and therefore requires dBm. A new unit-aware scalar marker API, linear volts and standalone unit switching are excluded; full dBV bins are available through FetchSpectrum. Scalar commissioning stays its original explicitly commissioned dBm subset, without new capabilities.
+In the published alpha.2/alpha.3 driver, MarkerY remained dBm-only. Before any mutation it reads metadata and refuses dBV with InvalidArgument; no false dBm result. It preserves the currently selected absolute Trace A or B. Keep the baseline DG,OF0,NL0,CN0,CL normalization for Peak/X/Y; do not issue TA/TB/AB selection changes in MarkerY. After normalization, read D7 and require the marker-amplitude field itself (offset71,width14) to parse as absolute dBm before D2; REF/RANGE alone are insufficient because A−B may still show relative dB with an absolute reference. Refuse relative data instead of switching traces. A relative-unit failure detected after the baseline normalization writes is Device with recovery required, not a healthy InvalidArgument; prove that D2 is not sent, subsequent normal operations are quarantined, and explicit DeviceClear permits reuse. Initial dBV guards run before those writes and remain healthy InvalidArgument. This keeps the old OpenTAP Peak→X→Y composite on the selected trace and prevents a B-frequency/A-amplitude pair. MarkerX and stored peak selection may operate in either logarithmic unit, but the old OpenTAP Marker Peak composite also calls MarkerY and therefore requires dBm. A new unit-aware scalar marker API, linear volts and standalone unit switching are excluded; full dBV bins are available through FetchSpectrum. Scalar commissioning stays its original explicitly commissioned dBm subset, without new capabilities.
 
 Capabilities: extended analyzer new operations require the same exclusive/bounded raw/status/end-of-message transport as existing trace/configuration; capture maxbody12013. Counter retains exclusive-session requirement. Required-operation admission must reject unsupported models/routes before opening transport. Current published0.4.0-alpha.1 cannot provide new APIs; paired source SDK+driver proofs are required. Coordinated version bump/publication follows source review, with all consuming package pins migrated together; no overwriting existing versions/tags or installed-package evidence for changed source.
 
@@ -76,7 +78,7 @@ Concrete manual-derived fixture author: vendor spec/acceptance/build-counter-spe
 | Full sweep domain and decimal arithmetic | G/sweep-0.2/0.6/99.8/100.2/999.8/1000/1002/1014/2000/7920/99999.8/100000/999999; explicit shared16.7MIN collision; G/span-bound-* uses1.1→1.2Hz and exact ceiling |
 | Native status and display mismatch | G/sweep-status-* tests12,14,UNCAL,unlocked,calibration,trip,overload,invalidB5; G/sweep-inconsistent-display and sweep-display-grid-* including99.8→100SEC; allow ordinary active sweeping. Wide-span short-sweep fixtures use manual preset30kHz RBW/30kHz VBW with40MHz span, not narrow filters with implausible clean calibration |
 | Units, digit width and cross-unit programming | G/reference-* includes physically valid17.0dBV pre-range converting to30.0dBm at50ohms, and fixed-width -138.0dBV display while RL wire is -138DV; reference-invalid--137.9/-100.1, reference-wrong-unit, reference-native-range-rejection; G/range-dbv-*50/75/high-Z and two half-tie glyphs |
-| New typed capture and old schema | G/capture-dBm/dBV/dBv full1001bins at5dB/div (the -42.75dB fixture lies on its .05dB marker grid; do not pair that value with10dB/div .1dB resolution, HP PDF222); unit-drift,mixed-units,linear-unit; legacy-dbv-refused-FetchTrace/MarkerY and same-handle successful follow-up across four frontends; marker-selected-B-absolute has no trace-selection writes, marker-relative-A-minus-B refuses D2 with Device/quarantine after normalization, and handwritten same-handle probes prove quarantine then addressed-clear recovery; existing dBm full traces and marker regressions. D3 leading blank fixture is -  42.75E-0 per manual, not invented leading-zero output. unit-drift changes only REF/RANGE/marker unit glyphs, retaining every numeric value and reported duration, to isolate unit coherence |
+| New typed capture and old schema | G/capture-dBm/dBV/dBv full1001bins at5dB/div (the -42.75dB fixture lies on its .05dB marker grid; do not pair that value with10dB/div .1dB resolution, HP PDF222); unit-drift,mixed-units,linear-unit; legacy-dbv-refused-FetchTrace and same-handle successful follow-up across four frontends; marker-selected-B-absolute has no trace-selection writes, marker-relative-A-minus-B refuses D2 with Device/quarantine after normalization, and handwritten same-handle probes prove quarantine then addressed-clear recovery; existing dBm full traces and marker regressions. D3 leading blank fixture is -  42.75E-0 per manual, not invented leading-zero output. unit-drift changes only REF/RANGE/marker unit glyphs, retaining every numeric value and reported duration, to isolate unit coherence |
 | Public API/OpenTAP | neutral extended OpenTAP oracle adds three nondefault new steps through direct/saved reload and sync/native; capture v2 checks unit/columns/schema, existing v1 unchanged; invalid reply/snapshot/enum tests; required-operation/route inventory |
 
 Commands use source-built tools, not an assumed installed executable:
@@ -115,7 +117,7 @@ analyzer.SetReferenceLevel(-20.0, SpectrumAmplitudeUnit.Dbv);
 var capture = analyzer.FetchSpectrum(); // inspect AmplitudeUnit; PeakBins are bins
 ```
 
-Rust uses counter.set_time_interval_stop_delay(Some(0.00101)), None and analyzer.set_reference_level(-20.0,SpectrumAmplitudeUnit::Dbv); async entry points preserve semantics. FetchSpectrum publishes Spectrum.v2 via the new OpenTAP Capture Unit-aware Spectrum step. Update exporter/limits to inspect AmplitudeUnit and preserve bin/impedance/provenance metadata. Old FetchTrace and the old Fetch Spectrum step remain dBm; call old SetRefLevel(dbm) before those plans when needed. Old Marker Peak composite requires dBm. Unsupported fine timers, external/event arms, four-digit remote reference fractions, linear volts, standalone unit selection and dBV scalar marker remain explicit limitations; exact long stored sweep time needs a better hardware readback/bench qualification, not a synthetic guarantee.
+Rust uses counter.set_time_interval_stop_delay(Some(0.00101)), None and analyzer.set_reference_level(-20.0,SpectrumAmplitudeUnit::Dbv); async entry points preserve semantics. FetchSpectrum publishes Spectrum.v2 via the new OpenTAP Capture Unit-aware Spectrum step. Update exporter/limits to inspect AmplitudeUnit and preserve bin/impedance/provenance metadata. Old FetchTrace and the old Fetch Spectrum step remain dBm; call old SetRefLevel(dbm) before those plans when needed. The published Marker Peak composite required dBm. For the current extended driver and matching SDK, use the unit-aware scalar contract below. Unsupported fine timers, external/event arms, four-digit remote reference fractions, linear volts and standalone unit selection remain explicit limitations; exact long stored sweep time needs a better hardware readback/bench qualification, not a synthetic guarantee.
 
 
 ## Implementation boundary probes
@@ -125,3 +127,47 @@ The implementation extends the approved specification fixture set from89 to123 c
 The five additional setter regressions preserve native half-tenth endpoints and compare the retained span, avoiding subtraction of floating-point start/stop values. They cover span, center, start, stop and paired range settings.
 
 Premerge regression cases also require numeric REF/RANGE values before their absolute unit suffixes in complete173-byte D7 frames (typed Parse, no ST dispatch), and reject stale precise99.8SEC observations for requested100/100.2s while retaining legitimate coarse display and collision cases.
+
+
+## Unit-aware scalar marker follow-up
+
+In the extended factory, `MarkerY` retains its operation ID and
+`Quantity` return type. The scalar's physical unit is now `Dbm` or
+`Dbv`, matching the analyzer's verified absolute logarithmic display
+unit. `MarkerX` remains Hz. The original commissioned dBm-only scalar
+factory and legacy `FetchTrace` contract retain their scope.
+
+The `D7,T4` guard selects the HP-IB dump and trigger mode and checks REF
+and RANGE before changing display settings.
+High-impedance I1 may return dBV with no prior I2/I3. If I1 is known and
+dBm is displayed, require the session's last 50 Ω or 75 Ω calibration.
+The HP analyzer has already applied that basis to native dBm. Do not
+apply a second 75 Ω correction or assume a load for dBV. D7 after
+DG, OF0, NL0, CN0 and CL verifies that the display unit is unchanged and
+the marker itself has the same absolute logarithmic unit. Relative,
+linear, absent or disagreeing marker units fail before D2; the selected
+trace stays selected. D2,T6 uses the existing fixed record, timeout and
+status checks. Both frequency and amplitude are still decoded.
+
+The analyzer interprets stored traces using the current horizontal and
+vertical display settings. Match the displayed start and stop
+frequencies, reference level and vertical scale to the settings used
+when the trace was plotted. `Quantity` carries the value and physical
+unit. Track trace identity, acquisition freshness and the retained dBm
+calibration basis separately when a procedure depends on them.
+
+The source is HP 03585-90017 for serial 3008A00860 and above
+(Keysight 9018-05816, SHA-256
+`ac28f40bf94e7ef6f411f616d014d487b1ae3bf2043c1595f756fa118feab009`).
+PDF pp. 150 and 153 distinguish physical I1 from the retained dBm basis.
+PDF pp. 221–222 distinguish absolute A/B, relative A−B and marker
+quantization. PDF pp. 268–271 identify D2 and D3 as displayed values and
+D7 as separate metadata fields. PDF p. 277 defines the T6 trigger mode.
+[HP 3585B operating and programming manual](https://www.keysight.com/content/dam/keysight/en/doc/gate/user-manuals/9018-05816.pdf)
+
+The shared gap fixtures cover dBV on uncalibrated I1, prior 50 Ω and
+75 Ω calibration in I1, the native dBm values for both known bases,
+matching full-spectrum results, unit drift, and refusal of relative,
+linear or missing marker units before D2.
+The fixture values are synthetic. Firmware behavior and electrical
+accuracy still require physical bench verification.

@@ -440,11 +440,15 @@ impl Engine for Core {
         })
     }
     fn decode(&self, check: trace::Check, body: &str) -> Result<Option<CatalogReply>> {
-        let trace::Check::Scalar(unit) = check else {
-            return Err(error(
-                ErrorKind::DriverContractViolation,
-                "Raw trace decoder required",
-            ));
+        let unit = match check {
+            trace::Check::Scalar(unit) => unit,
+            trace::Check::MarkerY => self.marker_unit()?,
+            _ => {
+                return Err(error(
+                    ErrorKind::DriverContractViolation,
+                    "Raw trace decoder required",
+                ))
+            }
         };
         let b = body.as_bytes();
         let parse = || {
