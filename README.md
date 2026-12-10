@@ -270,8 +270,8 @@ that subset. See the compiled composition examples for
 The published 0.4.0-alpha.2 packages added 53132A timed TINT stop-event
 holdoff, 3585B sweep-time programming, and unit-aware reference levels and
 full capture. The alpha.3 packages include these corrections. Use
-`FetchSpectrum` for dBm or dBV results. The legacy `FetchTrace` and MarkerY
-report dBm, and MarkerX reports Hz. See the
+`FetchSpectrum` for dBm or dBV results. In alpha.3, `FetchTrace` and `MarkerY`
+report dBm, and `MarkerX` reports Hz. See the
 [correction specification](spec/counter-spectrum-gaps.md) for commissioning
 and precision.
 
@@ -279,3 +279,18 @@ The alpha.3 [procedure feedback additions](spec/procedure-feedback.md) cover
 common-input TINT, event-relative triggers, HP 5334A/B input conditioning,
 independent chassis analog-bus opening, zero-span time traces and qualified
 fixed-DC polling.
+
+### 3585B scalar marker amplitudes in current source
+
+With the matching SDK source, the extended 3585B factory returns the native
+absolute marker amplitude with `Unit.Dbm` or `Unit.Dbv`. Read `Quantity.Unit` before
+applying limits or exporting a value. dBV works on high-impedance I1
+without a dBm calibration basis. A dBm marker on known I1 requires the
+retained I2 or I3 basis. The driver preserves the native D2 numeric value
+and the selected A or B trace. For a stored trace, verify that the start
+and stop frequencies, reference level, and vertical scale still match
+the settings used to plot it. The scalar carries value, unit, and measurement status.
+Track trace identity, acquisition freshness and any dBm calibration
+basis separately when applying limits. The commissioned legacy scalar factory
+and the old `FetchTrace` result remain dBm. The newer extended behavior
+awaits a matching package release and hardware verification. [Protocol and evidence](spec/counter-spectrum-gaps.md#unit-aware-scalar-marker-follow-up)

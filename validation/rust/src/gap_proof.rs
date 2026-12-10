@@ -172,7 +172,16 @@ pub async fn run() -> Result<()> {
 
 pub async fn read_only_guard_health() -> Result<()> {
     for test in super::gap_cases::cases().into_iter().filter(|c| {
-        c.id.contains("legacy-dbv-refused-") || c.id.ends_with("marker-relative-A-minus-B")
+        matches!(
+            c.id.rsplit('|').next(),
+            Some(
+                "legacy-dbv-refused-SpectrumAnalyzerFetchTrace"
+                    | "marker-uncalibrated-I1-dBm"
+                    | "marker-relative-A-minus-B"
+                    | "marker-linear-voltage"
+                    | "marker-missing-unit"
+            )
+        )
     }) {
         for mode in 0..4 {
             let mut steps = test.script[..test.script.len() - 1].to_vec();
@@ -312,6 +321,6 @@ pub async fn read_only_guard_health() -> Result<()> {
             script.assert_complete()?;
         }
     }
-    println!("PASS dBV legacy guard refuses acquisition and preserves usable same-handle IO across four frontends");
+    println!("PASS read-only refusals stay usable and post-write marker failures require clear across four frontends");
     Ok(())
 }
