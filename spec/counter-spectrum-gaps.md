@@ -148,6 +148,13 @@ linear, absent or disagreeing marker units fail before D2; the selected
 trace stays selected. D2,T6 uses the existing fixed record, timeout and
 status checks. Both frequency and amplitude are still decoded.
 
+The analyzer interprets stored traces using the current horizontal and
+vertical display settings. Match the displayed start and stop
+frequencies, reference level and vertical scale to the settings used
+when the trace was plotted. `Quantity` carries the value and physical
+unit. Track trace identity, acquisition freshness and the retained dBm
+calibration basis separately when a procedure depends on them.
+
 The source is HP 03585-90017 for serial 3008A00860 and above
 (Keysight 9018-05816, SHA-256
 `ac28f40bf94e7ef6f411f616d014d487b1ae3bf2043c1595f756fa118feab009`).

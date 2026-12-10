@@ -286,6 +286,10 @@ with `Unit.Dbm` or `Unit.Dbv`. Read the returned `Quantity.Unit` before
 applying limits or exporting a value. dBV works on high-impedance I1
 without a dBm calibration basis. A dBm marker on known I1 requires the
 retained I2 or I3 basis. The driver preserves the native D2 numeric value
-and the selected A or B trace. The commissioned legacy scalar factory
+and the selected A or B trace. For a stored trace, verify that the start
+and stop frequencies, reference level, and vertical scale still match
+the settings used to plot it. The scalar carries only value and unit.
+Track trace identity, acquisition freshness and any dBm calibration
+basis separately when applying limits. The commissioned legacy scalar factory
 and the old `FetchTrace` result remain dBm. The newer extended behavior
 requires the matching SDK contract. [Protocol and evidence](spec/counter-spectrum-gaps.md#unit-aware-scalar-marker-follow-up)
