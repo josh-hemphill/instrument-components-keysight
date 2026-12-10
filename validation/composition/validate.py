@@ -8,7 +8,7 @@ hosted CI artifacts and from public-registry validation.
 import argparse,importlib.util,hashlib,json,os,platform,re,shutil,struct,subprocess,tomllib,zipfile
 from pathlib import Path
 import xml.etree.ElementTree as ET
-from instrument_driver_tools.feeds import prepare,extract,VERSION
+from instrument_driver_tools.feeds import HELPERS_DOTNET, HELPERS_RUST, VERSION, extract, package_version, prepare
 from qualification_logs import execute_logged
 from fixture_staging import stage_csharp_program,stage_csharp_helper,stage_rust_helper
 ROOT=Path(__file__).resolve().parent
@@ -33,10 +33,14 @@ def audit_driver_rust(directory,goldens):
  if package['version']!=VERSION or package['name'] not in {'instrument-driver-'+v for v in VENDORS}:raise ValueError('Driver Rust identity boundary')
  audit_driver_dependencies(package['name'],deps)
  expected={k for k in goldens if k.startswith('src/') or k=='generated/profiles.rs'}
+ if package['name']=='instrument-driver-tektronix':
+  expected.update(k for k in goldens if k.startswith('spec/afg/') or k=='validation/afg-coverage.md')
  members={str(p.relative_to(directory)).replace('\\','/') for p in directory.rglob('*') if p.is_file()}
  metadata={'Cargo.toml','Cargo.toml.orig','Cargo.lock','.cargo_vcs_info.json','README.md','LICENSE-MIT','LICENSE-APACHE'}
  if members-expected-metadata:raise ValueError('Non-production member bundled in driver: '+str(sorted(members-expected-metadata)))
- if {n for n in members if n.startswith('src/') or n=='generated/profiles.rs'}!=expected:raise ValueError('Unmatched shipped Rust source member')
+ missing = expected - members
+ if missing:
+  raise ValueError('Missing locked Rust package members: '+str(sorted(missing)))
  for file in sorted(expected):
   if source_sha(directory/file)!=goldens[file]:raise ValueError('Rust implementation differs from locked source: '+file)
 def audit_driver_nuget(archive,name):
@@ -130,9 +134,42 @@ def main():
   if procedure.exists():(dotnet/(name+'ProcedureCases.cs')).write_text(procedure.read_text(encoding='utf-8').replace('namespace ProcedureDrivers','namespace Procedure'+name),encoding='utf-8')
   gaps=source/'generated/gaps/GeneratedCases.cs'
   if gaps.exists():(dotnet/(name+'GapCases.cs')).write_text(gaps.read_text(encoding='utf-8').replace('namespace GapDrivers','namespace Gap'+name),encoding='utf-8')
- names=['instrument-components','instrument-api','instrument-runtime','instrument-scpi','instrument-testkit']+['instrument-driver-'+v for v in VENDORS]
- manifest='[package]\nname="all-device-composition"\nversion="0.0.0"\nedition="2021"\npublish=false\n[workspace]\n[dependencies]\n'+''.join(n+'="='+VERSION+'"\n' for n in names)+'tokio={version="1",features=["rt","macros","time","sync"],optional=true}\n[features]\ndefault=[]\nasync=['+','.join(json.dumps(n+'/async') for n in names)+',"dep:tokio"]\n';manifest+='[profile.release.package.all-device-composition]\nopt-level=0\n';(rust/'Cargo.toml').write_text(manifest, encoding='utf-8')
- template=(a.sources/'keysight/validation/dotnet/DriverProof.csproj').read_text(encoding='utf-8');template=template[:template.index('<ItemGroup>')]+'<PropertyGroup><RestorePackagesWithLockFile>true</RestorePackagesWithLockFile></PropertyGroup><ItemGroup>'+''.join('<PackageReference Include="'+n+'" Version="['+VERSION+']"/>' for n in ['InstrumentComponents','InstrumentComponents.Runtime','InstrumentComponents.TestKit']+['InstrumentComponents.Drivers.'+v.title() for v in VENDORS])+'</ItemGroup></Project>';(dotnet/'Composition.csproj').write_text(template.replace('net8.0',a.framework), encoding='utf-8')
+ names = [
+  'instrument-components', 'instrument-api', 'instrument-runtime', 'instrument-scpi', 'instrument-testkit',
+  *('instrument-driver-'+vendor for vendor in VENDORS), *sorted(HELPERS_RUST),
+ ]
+ async_features = [name+'/async' for name in names if name!='instrument-analysis']+['dep:tokio']
+ dependencies = ''.join(name+'="='+package_version(name)+'"\n' for name in names)
+ manifest = f'''[package]
+name="all-device-composition"
+version="0.0.0"
+edition="2021"
+publish=false
+[workspace]
+[dependencies]
+{dependencies}tokio={{version="1",features=["rt","macros","time","sync"],optional=true}}
+[features]
+default=[]
+async={json.dumps(async_features)}
+[profile.release.package.all-device-composition]
+opt-level=0
+'''
+ (rust/'Cargo.toml').write_text(manifest, encoding='utf-8')
+ dotnet_names = [
+  'InstrumentComponents', 'InstrumentComponents.Runtime', 'InstrumentComponents.TestKit',
+  *('InstrumentComponents.Drivers.'+vendor.title() for vendor in VENDORS), *sorted(HELPERS_DOTNET),
+ ]
+ references = ''.join(
+  '<PackageReference Include="'+name+'" Version="['+package_version(name)+']"/>'
+  for name in dotnet_names
+ )
+ template = (a.sources/'keysight/validation/dotnet/DriverProof.csproj').read_text(encoding='utf-8')
+ header = template[:template.index('<ItemGroup>')].replace('net8.0',a.framework)
+ project = (
+  header+'<PropertyGroup><RestorePackagesWithLockFile>true</RestorePackagesWithLockFile></PropertyGroup>'
+  '<ItemGroup>'+references+'</ItemGroup></Project>'
+ )
+ (dotnet/'Composition.csproj').write_text(project, encoding='utf-8')
  shutil.copy2(feed['nugetConfig'],dotnet/'NuGet.Config')
  env=dict(os.environ,CARGO_HOME=feed['CARGO_HOME'],CARGO_TARGET_DIR=str(out/'cargo-target'),NUGET_PACKAGES=str(out/'nuget-cache'),NUGET_HTTP_CACHE_PATH=str(out/'nuget-http-cache'),DOTNET_CLI_HOME=str(out/'dotnet-home'),DOTNET_NOLOGO='1',DOTNET_CLI_TELEMETRY_OPTOUT='1');records=[];publicPackages=[]
  if a.public_registry:
@@ -149,7 +186,7 @@ def main():
  rust_expected={name:expected[name] for name in names};origins={}
  archives=[*a.sdk_artifacts.rglob('*.crate'),*a.driver_artifacts.rglob('*.crate')]
  for name,digest in rust_expected.items():
-  matches=[p for p in archives if p.name==name+'-'+VERSION+'.crate' and sha(p)==digest]
+  matches=[p for p in archives if p.name==name+'-'+package_version(name)+'.crate' and sha(p)==digest]
   if len(matches)!=1:raise ValueError('Missing/ambiguous original composition crate: '+name)
   origins[name]=dependency_validation.original_crate(matches[0])
  for feature in [[],['--features','async']]:
@@ -163,11 +200,23 @@ def main():
   shutil.copy2(rust/'Cargo.lock',out/('rust-'+tag+'.Cargo.lock'))
  if a.public_registry:
   lockData=tomllib.loads((rust/'Cargo.lock').read_text(encoding='utf-8'))
+  installed = sorted(
+   (p['name'],p['version']) for p in lockData['package'] if p['name'].startswith('instrument-')
+  )
+  if installed!=sorted((name,package_version(name)) for name in names):
+   raise ValueError('Unexpected public Cargo package closure')
   for package in lockData['package']:
    if package['name'] in names:
     if package.get('source')!='registry+https://github.com/rust-lang/crates.io-index':raise ValueError('Expected public crates.io implementation')
     archives=list(Path(env['CARGO_HOME']).glob('registry/cache/*/'+package['name']+'-'+package['version']+'.crate'))
     if len(archives)!=1 or sha(archives[0])!=package['checksum']:raise ValueError('Actual installed crate identity mismatch')
+    # Cargo regenerates these files when packing against the public registry.
+    excluded={'Cargo.lock','.cargo_vcs_info.json'}
+    installed = dependency_validation.original_crate(archives[0])
+    actual_payload = {path:digest for path,digest in installed.items() if path not in excluded}
+    expected_payload = {path:digest for path,digest in origins[package['name']].items() if path not in excluded}
+    if actual_payload!=expected_payload:
+     raise ValueError('Public crate differs from qualified package: '+package['name'])
     if package['name'].startswith('instrument-driver-'):
      vendor=package['name'].removeprefix('instrument-driver-');entry=next(e for e in lock['drivers'] if e['vendor']==vendor)
      inspected=out/'public-inspected'/vendor;extract(archives[0],inspected);directory=inspected/(package['name']+'-'+package['version'])
@@ -175,7 +224,7 @@ def main():
     publicPackages.append(dict(ecosystem='Cargo',name=package['name'],version=package['version'],archiveSha256=sha(archives[0]),registryChecksum=package['checksum']))
  rid='win-x64' if os.name=='nt' else 'linux-x64';native=out/'native'
  run('nuget-restore',['dotnet','restore','Composition.csproj','-r',rid,'--configfile',dotnet/'NuGet.Config'],dotnet)
- required_nuget={'InstrumentComponents','InstrumentComponents.Abstractions','InstrumentComponents.Runtime','InstrumentComponents.Scpi','InstrumentComponents.TestKit'}|{'InstrumentComponents.Drivers.'+v.title() for v in VENDORS}
+ required_nuget=set(dotnet_names)|{'InstrumentComponents.Abstractions','InstrumentComponents.Scpi'}
  if not a.public_registry:consumed_phases['nuget']=dependency_validation.nuget_assets(dotnet/'obj/project.assets.json',Path(env['NUGET_PACKAGES']),expected,'',False,required_nuget)
  publish=['dotnet','publish','Composition.csproj','-c','Release','-r',rid,'--self-contained','true','-o',native,'--no-restore'];run('native-publish',publish,dotnet)
  if not a.public_registry and consumed_phases['nuget']!=dependency_validation.nuget_assets(dotnet/'obj/project.assets.json',Path(env['NUGET_PACKAGES']),expected,'',False,required_nuget):raise ValueError('NuGet composition inputs changed during publish')
@@ -183,11 +232,15 @@ def main():
  assets=json.loads((dotnet/'obj/project.assets.json').read_text(encoding='utf-8'))
  if any(v['type']!='package' for v in assets['libraries'].values()):raise ValueError('ProjectReference in app')
  if a.public_registry:
+  installed = sorted(
+   tuple(key.split('/')) for key in assets['libraries'] if key.startswith('InstrumentComponents')
+  )
+  if installed!=sorted((name,package_version(name)) for name in required_nuget):
+   raise ValueError('Unexpected public NuGet package closure')
   for key in assets['libraries']:
    name,version=key.split('/')
    if name.startswith('InstrumentComponents'):
     archive=Path(env['NUGET_PACKAGES'])/name.lower()/version.lower()/(name.lower()+'.'+version.lower()+'.nupkg')
-    if version!=VERSION:raise ValueError('Unexpected installed NuGet version')
     payload=audit_driver_nuget(archive,name) if name.startswith('InstrumentComponents.Drivers.') else None
     publicPackages.append(dict(ecosystem='NuGet',name=name,version=version,archiveSha256=sha(archive),canonicalPayloadSha256=payload))
  binary=native/('Composition.exe' if os.name=='nt' else 'Composition');data=binary.read_bytes()

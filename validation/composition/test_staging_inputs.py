@@ -23,6 +23,7 @@ class StagingTests(unittest.TestCase):
             validator=base/'validator/tools';validator.mkdir(parents=True);(validator/'validate-driver-cohort.py').write_bytes(b'# validation API is not reached before the intentional next audit\n')
             (root/'device-cohort.json').write_text(json.dumps(dict(validator=dict(scripts={'validate-driver-cohort.py':hashlib.sha256((validator/'validate-driver-cohort.py').read_bytes()).hexdigest()}))))
             feeds=types.ModuleType('instrument_driver_tools.feeds');feeds.VERSION=VERSION
+            feeds.HELPERS_DOTNET=set();feeds.HELPERS_RUST=set();feeds.package_version=lambda name:VERSION
             feeds.prepare=lambda *args:dict(cargoRegistry=str(registry),nugetFeed=str(nuget),packages={'instrument-api':'c'*64})
             def extract(*args):
                 target=registry/('instrument-driver-siglent-'+VERSION);target.mkdir()

@@ -20,6 +20,9 @@ internal static class Composition{
     CompositionProof.Tektronix.TdsFixture.Factory(io,true)];
  private static DeviceCandidate Candidate(Identity identity)=>new(new("scpi","fixture"),identity);
  internal static async Task Run(){
+    var voltage=InstrumentComponents.Analysis.Calculations.DbmToDbv(0,1000);
+    Require(voltage.Unit==SpectrumAmplitudeUnit.Dbv&&voltage.Value==0,"Explicit impedance conversion");
+    Console.WriteLine("PASS composed analysis helper with explicit impedance");
     var empty=new Script([]);var factories=Factories(empty);var registry=new DriverRegistry(factories);var hints=0;var usb=0;
     foreach(var f in factories)foreach(var rule in f.Descriptor.Rules){Identity identity;
         if(rule is ExactIdentityRule idn){hints++;identity=new(idn.Manufacturer,idn.Model);}else if(rule is ExactProductRule product){usb++;identity=new(VendorId:product.VendorId,ProductId:product.ProductId);}else throw new InvalidOperationException("Unexpected hint");
