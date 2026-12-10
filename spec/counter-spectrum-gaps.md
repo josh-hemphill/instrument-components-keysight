@@ -137,7 +137,8 @@ In the extended factory, `MarkerY` retains its operation ID and
 unit. `MarkerX` remains Hz. The original commissioned dBm-only scalar
 factory and legacy `FetchTrace` contract retain their scope.
 
-A read-only D7 guard checks REF and RANGE before changing display modes.
+The `D7,T4` guard selects the HP-IB dump and trigger mode and checks REF
+and RANGE before changing display settings.
 High-impedance I1 may return dBV with no prior I2/I3. If I1 is known and
 dBm is displayed, require the session's last 50 Ω or 75 Ω calibration.
 The HP analyzer has already applied that basis to native dBm. Do not
