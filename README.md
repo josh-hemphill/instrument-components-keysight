@@ -1,10 +1,10 @@
 # Instrument Components Keysight drivers
 
-This source builds the **0.4.0-alpha.4** prerelease with the matching SDK. Physical hardware verification remains pending. [Alpha.4 integration and commissioning](https://github.com/josh-hemphill/instrument-components/blob/v0.4.0-alpha.4/docs/releases/0.4.0-alpha.4/INTEGRATION.md)
+**0.4.0-alpha.4** is published for Rust and .NET. Use the matching **0.4.0-alpha.4** Instrument Components SDK. Physical hardware verification remains pending.
 
-**0.4.0-alpha.3** is published with the matching Instrument Components SDK. It includes passive configured capability inspection, 332x high-impedance programming and the explicit 33120A factory registration path. Physical hardware verification is pending. [GitHub prerelease](https://github.com/josh-hemphill/instrument-components-keysight/releases/tag/driver-v0.4.0-alpha.3)
+[Driver prerelease](https://github.com/josh-hemphill/instrument-components-keysight/releases/tag/driver-v0.4.0-alpha.4) · [SDK integration and commissioning](https://github.com/josh-hemphill/instrument-components/blob/v0.4.0-alpha.4/docs/releases/0.4.0-alpha.4/INTEGRATION.md)
 
-See the [alpha.4 integration handoff](https://github.com/josh-hemphill/instrument-components/blob/latest/docs/releases/0.4.0-alpha.4/INTEGRATION.md) for the exact SDK, OpenTAP and helper package versions.
+The package supports passive configured capability inspection, 332x high-impedance programming and explicit 33120A factory registration.
 
 Passive inspection evaluates commissioned initial operations against the message
 capabilities supplied by the caller. It performs no connector or device I/O.
@@ -12,8 +12,9 @@ Numeric inventory is available for HP3497A's bound DVM inputs and the 34980A's
 bound switch channels. Use the registry's execution modes to check how a factory
 can be opened.
 
+## Install the published preview
 
-## Install alpha.4 when published
+Register the selected factories explicitly in your application.
 
 ```sh
 cargo add instrument-driver-keysight@=0.4.0-alpha.4
