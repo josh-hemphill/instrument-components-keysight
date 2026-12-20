@@ -17,6 +17,7 @@ on:
         type: boolean
         default: false
   pull_request:
+    branches: [latest, staging]
     types: [opened, synchronize, reopened, labeled]
     paths: ['validation/composition/**', 'validation/bench/**', '.github/workflows/composition.yml']
 permissions:
@@ -29,7 +30,8 @@ jobs:
   composition:
     if: >-
       github.event_name != 'pull_request' ||
-      ((contains(github.event.pull_request.labels.*.name, 'ci-full') ||
+      ((github.base_ref == 'latest' ||
+        contains(github.event.pull_request.labels.*.name, 'ci-full') ||
         contains(github.event.pull_request.labels.*.name, 'ci-rehearsal')) &&
        (github.event.action != 'labeled' ||
         github.event.label.name == 'ci-full' ||
