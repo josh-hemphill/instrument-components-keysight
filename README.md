@@ -1,8 +1,8 @@
 # Instrument Components Keysight drivers
 
-**0.4.0-alpha.4** is published for Rust and .NET. Use the matching **0.4.0-alpha.4** Instrument Components SDK. Physical hardware verification remains pending.
+**0.4.0-alpha.5** is published for Rust and .NET. Use the matching **0.4.0-alpha.5** Instrument Components SDK. Physical hardware verification remains pending.
 
-[Driver prerelease](https://github.com/josh-hemphill/instrument-components-keysight/releases/tag/driver-v0.4.0-alpha.4) · [SDK integration and commissioning](https://github.com/josh-hemphill/instrument-components/blob/v0.4.0-alpha.4/docs/releases/0.4.0-alpha.4/INTEGRATION.md)
+[Driver prerelease](https://github.com/josh-hemphill/instrument-components-keysight/releases/tag/driver-v0.4.0-alpha.5) · [SDK integration and commissioning](https://github.com/josh-hemphill/instrument-components/blob/v0.4.0-alpha.5/docs/releases/0.4.0-alpha.5/INTEGRATION.md)
 
 The package supports passive configured capability inspection, 332x high-impedance programming and explicit 33120A factory registration.
 
@@ -17,8 +17,8 @@ can be opened.
 Register the selected factories explicitly in your application.
 
 ```sh
-cargo add instrument-driver-keysight@=0.4.0-alpha.4
-dotnet add package InstrumentComponents.Drivers.Keysight --version "[0.4.0-alpha.4]"
+cargo add instrument-driver-keysight@=0.4.0-alpha.5
+dotnet add package InstrumentComponents.Drivers.Keysight --version "[0.4.0-alpha.5]"
 ```
 
 ## Qualified 0.4 operations
@@ -39,7 +39,7 @@ for current applicability, native commands and recovery, and the
 Applications compose `Source332xFactory` with existing factories through `Drivers.Compose` (Rust `compose_factories`), replacing the canonical identity registrations. Select the persistent amplitude unit explicitly before programming; programming does not hide a unit switch. New stateful operations require a connector that enforces exclusive whole-operation ownership, such as the SDK's shared GPIB coordinator. Close does not shut down outputs or open relays.
 
 
-Use the [hardware-free package example](https://github.com/josh-hemphill/instrument-components/tree/v0.4.0-alpha.4/validation/public-preview)
+Use the [hardware-free package example](https://github.com/josh-hemphill/instrument-components/tree/v0.4.0-alpha.5/validation/public-preview)
 to test explicit factory registration before connecting equipment.
 
 Models and aliases are passive hints carried forward from main commit
